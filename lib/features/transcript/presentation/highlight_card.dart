@@ -180,7 +180,8 @@ class _TimestampPill extends StatelessWidget {
       shape: const StadiumBorder(),
       pressedScale: 0.96,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        constraints: const BoxConstraints(minHeight: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: ShapeDecoration(
           color: isActive ? t.originalSoft : t.sunk,
           shape: StadiumBorder(
@@ -225,7 +226,8 @@ class _RemixPill extends StatelessWidget {
       pressedScale: 0.96,
       washColor: t.youSoft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        constraints: const BoxConstraints(minHeight: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: ShapeDecoration(
           color: t.sunk,
           shape: StadiumBorder(side: BorderSide(color: t.line)),

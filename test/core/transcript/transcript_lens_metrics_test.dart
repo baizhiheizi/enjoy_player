@@ -47,6 +47,12 @@ void main() {
     expect(_phone.takesLeftInset, 0);
   });
 
+  test('pitch contour height matches Phase 1 72px phone / 88px desktop', () {
+    expect(_phone.pitchHeight, 72);
+    expect(_desktop.pitchHeight, 88);
+    expect(_video.pitchHeight, 88);
+  });
+
   testWidgets('video column scope selects the video surface', (tester) async {
     late TranscriptLensMetrics inside;
     late TranscriptLensMetrics outside;

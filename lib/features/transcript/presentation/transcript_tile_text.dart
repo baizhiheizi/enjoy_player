@@ -75,6 +75,11 @@ class TranscriptTileText extends StatelessWidget {
         ? metrics.contextFontSize(lensDistance)
         : metrics.lineFontSize(active: isActive);
     final emphasized = (loopActive || isActive) && !inLens;
+    final rawTracking = loopActive
+        ? bodyFontSize * metrics.loopLetterSpacingEm
+        : emphasized
+        ? bodyFontSize * metrics.listenLetterSpacingEm
+        : null;
     final baseBody = typography.bodyStyle.copyWith(
       height: loopActive
           ? metrics.loopLineHeight
@@ -83,11 +88,9 @@ class TranscriptTileText extends StatelessWidget {
           : metrics.plainLineHeight,
       fontSize: bodyFontSize,
       fontWeight: emphasized ? FontWeight.w500 : FontWeight.w400,
-      letterSpacing: loopActive
-          ? bodyFontSize * metrics.loopLetterSpacingEm
-          : emphasized
-          ? bodyFontSize * metrics.listenLetterSpacingEm
-          : null,
+      letterSpacing: rawTracking == null
+          ? null
+          : enjoyLetterSpacing(context, rawTracking),
     );
     final secondaryTypographyStyle = typography.secondaryStyle.copyWith(
       height: loopActive

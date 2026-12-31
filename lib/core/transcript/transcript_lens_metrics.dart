@@ -164,7 +164,7 @@ class TranscriptLensMetrics {
   double get loopLabelBottomGap => 10;
   double get loopRecordingTopGap => isPhone ? 14 : 16;
   double get pitchTopGap => isPhone ? 16 : 18;
-  double get pitchHeight => isPhone ? 52 : 64;
+  double get pitchHeight => isPhone ? 72 : 88;
 
   /// Left inset of the takes strip, aligned with the loop text column.
   double get takesLeftInset =>

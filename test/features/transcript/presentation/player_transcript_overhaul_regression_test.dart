@@ -1,4 +1,6 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -17,7 +19,9 @@ import 'package:enjoy_player/features/transcript/application/transcript_lines_pr
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_recording_progress.dart';
+import 'package:enjoy_player/features/transcript/presentation/highlight_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_editor_line_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_empty_state.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_panel.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_scrollable_list.dart';
@@ -415,6 +419,121 @@ void main() {
       find.byKey(const ValueKey('transcript-highlights-segmented')),
       findsNothing,
     );
+  });
+
+  testWidgets('TranscriptEditorLineCard uses tabular UI text for line label', (
+    tester,
+  ) async {
+    final draft = TranscriptEditorCueDraft(
+      line: const TranscriptLine(text: 'Hello', startMs: 0, durationMs: 1000),
+      text: 'Hello',
+      start: '0.00',
+      duration: '1.00',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: _theme(),
+        locale: const Locale('zh'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: TranscriptEditorLineCard(
+            draft: draft,
+            index: 0,
+            saving: false,
+            onChanged: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final zh = await AppLocalizations.delegate.load(const Locale('zh'));
+    final label = tester.widget<Text>(
+      find.text(zh.transcriptEditorLineLabel(0)),
+    );
+    expect(label.style?.fontFamily, isNot(kGeistMonoFamily));
+    expect(
+      label.style?.fontFeatures,
+      contains(const FontFeature.tabularFigures()),
+    );
+  });
+
+  testWidgets('TranscriptTileText zeroes letterSpacing in Arabic locale', (
+    tester,
+  ) async {
+    const line = TranscriptLine(
+      text: 'مرحبا بالعالم',
+      startMs: 0,
+      durationMs: 2000,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: _theme(),
+          locale: const Locale('ar'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: TranscriptTileText(
+              line: line,
+              mediaId: 'm-ar',
+              primaryPlain: 'مرحبا بالعالم',
+              secondaryText: null,
+              lineFg: Colors.black,
+              isActive: true,
+              selectable: false,
+              useAligned: false,
+              isRevealed: true,
+              loopActive: false,
+              inLens: false,
+              lensDistance: 0,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final text = tester.widget<Text>(find.text('مرحبا بالعالم'));
+    expect(text.textSpan?.style?.letterSpacing, 0);
+  });
+
+  testWidgets('HighlightCard remix pill meets 36px touch height', (
+    tester,
+  ) async {
+    const item = MediaHighlightItem(
+      id: 'h-touch',
+      cueIndex: 0,
+      startMs: 4000,
+      endMs: 6500,
+      text: 'Let me sleep on it.',
+      reusableChunk: 'sleep on it',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: _theme(),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: HighlightCard(
+            item: item,
+            selected: false,
+            onToggleSelected: () {},
+            onJump: () {},
+            onRemix: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    final pill = find.ancestor(
+      of: find.text(en.remixAction),
+      matching: find.byType(Container),
+    );
+    expect(tester.getSize(pill.first).height, greaterThanOrEqualTo(36));
   });
 }
 

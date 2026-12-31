@@ -148,10 +148,10 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
         children: [
           Text(
             l10n.transcriptEditorLineLabel(index),
-            style: enjoyMonoStyle(
-              context,
-              size: 12,
-              weight: FontWeight.w500,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: hasError ? t.danger : t.ink3,
             ),
           ),

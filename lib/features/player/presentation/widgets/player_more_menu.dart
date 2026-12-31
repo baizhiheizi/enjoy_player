@@ -230,13 +230,15 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                           await context.push(AppRoutes.youtubeLogin);
                         }),
                       ),
-                    const _MenuDivider(),
-                    PlayerMenuRow(
-                      key: const ValueKey('player-more-shortcuts'),
-                      label: l10n.playerMoreKeyboardShortcuts,
-                      trailing: const EnjoyKeycap(label: '?'),
-                      onTap: () => onChoose(showHotkeysHelpDialog),
-                    ),
+                    if (!phone) ...[
+                      const _MenuDivider(),
+                      PlayerMenuRow(
+                        key: const ValueKey('player-more-shortcuts'),
+                        label: l10n.playerMoreKeyboardShortcuts,
+                        trailing: const EnjoyKeycap(label: '?'),
+                        onTap: () => onChoose(showHotkeysHelpDialog),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -271,6 +273,7 @@ class PlayerMenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final phone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     return EnjoyPressable(
       onTap: enabled ? onTap : null,
       autofocus: autofocus,
@@ -279,7 +282,7 @@ class PlayerMenuRow extends StatelessWidget {
       washColor: t.sunk,
       semanticsLabel: label,
       child: SizedBox(
-        height: 40,
+        height: phone ? 44 : 40,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Opacity(
