@@ -3983,7 +3983,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftFullReportAction => '完整报告';
 
   @override
-  String get craftTapRecordHint => '点紫圆跟读';
+  String get craftTapRecordHint => '跟读';
 
   @override
   String get craftRecordingLabel => '正在录音…';
@@ -4860,4 +4860,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '丢弃';
+
+  @override
+  String get craftNotesTipHeader => '表达提示';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    return '已收藏 $count 个词块到生词本';
+  }
+
+  @override
+  String get craftReleaseToReview => '松开 确认草稿';
+
+  @override
+  String get craftDraftLimitReachedNotice => '录音已达时长上限，已自动停止。';
 }

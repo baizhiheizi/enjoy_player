@@ -54,29 +54,29 @@ class CraftInlineFailure extends StatelessWidget {
     final theme = Theme.of(context);
     final action = _action(context);
 
-    return Padding(
-      padding: EdgeInsets.only(top: t.space12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            failure.message(l10n),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: t.scoreBad,
-              height: 1.4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          failure.message(l10n),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: t.danger,
+            height: 1.4,
+          ),
+        ),
+        if (action != null) ...[
+          SizedBox(height: t.space4),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: EnjoyButton.ghost(
+              size: EnjoyButtonSize.small,
+              onPressed: action.onPressed,
+              child: Text(action.label),
             ),
           ),
-          if (action != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: EnjoyButton.ghost(
-                size: EnjoyButtonSize.small,
-                onPressed: action.onPressed,
-                child: Text(action.label),
-              ),
-            ),
         ],
-      ),
+      ],
     );
   }
 }

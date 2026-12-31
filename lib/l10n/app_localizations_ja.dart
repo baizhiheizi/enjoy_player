@@ -4056,7 +4056,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftFullReportAction => '詳細レポート';
 
   @override
-  String get craftTapRecordHint => 'タップして音読';
+  String get craftTapRecordHint => '音読';
 
   @override
   String get craftRecordingLabel => '録音中…';
@@ -4942,4 +4942,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '破棄';
+
+  @override
+  String get craftNotesTipHeader => '表現のヒント';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    return '$count 件のフレーズを語彙に保存しました';
+  }
+
+  @override
+  String get craftReleaseToReview => '離して下書きを確認';
+
+  @override
+  String get craftDraftLimitReachedNotice => '録音時間の上限に達したため、自動的に停止しました。';
 }

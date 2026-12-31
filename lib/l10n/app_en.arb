@@ -2832,7 +2832,7 @@
   "craftCopyExpressionAction": "Copy expression",
   "craftMoreActionsTooltip": "More actions",
   "craftFullReportAction": "Full report",
-  "craftTapRecordHint": "Tap to shadow",
+  "craftTapRecordHint": "Shadow",
   "craftRecordingLabel": "Recording…",
   "craftDayCountLabel": "{day} · {count}",
   "@craftDayCountLabel": {
@@ -3450,5 +3450,16 @@
   "craftTranscribingLongAudio": "Transcribing long recording…",
   "craftLongAudioUploadFailed": "Could not upload or transcribe recording. You can retry without re-recording.",
   "craftRetryUpload": "Retry upload",
-  "craftDiscardUpload": "Discard"
+  "craftDiscardUpload": "Discard",
+  "craftNotesTipHeader": "Expression tip",
+  "craftAllChunksSaved": "{count, plural, =1{Saved 1 phrase to Vocabulary} other{Saved {count} phrases to Vocabulary}}",
+  "@craftAllChunksSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "craftReleaseToReview": "Release to review draft",
+  "craftDraftLimitReachedNotice": "Recording reached the time limit and stopped automatically."
 }

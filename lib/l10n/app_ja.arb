@@ -1293,7 +1293,7 @@
   "craftCopyExpressionAction": "表現をコピー",
   "craftMoreActionsTooltip": "その他の操作",
   "craftFullReportAction": "詳細レポート",
-  "craftTapRecordHint": "タップして音読",
+  "craftTapRecordHint": "音読",
   "craftRecordingLabel": "録音中…",
   "craftDayCountLabel": "{day} · {count}",
   "craftShortAccuracy": "正確",
@@ -1542,5 +1542,9 @@
   "craftTranscribingLongAudio": "長い録音を文字起こし中…",
   "craftLongAudioUploadFailed": "アップロードまたは文字起こしに失敗しました。録り直さずに再試行できます。",
   "craftRetryUpload": "アップロードを再試行",
-  "craftDiscardUpload": "破棄"
+  "craftDiscardUpload": "破棄",
+  "craftNotesTipHeader": "表現のヒント",
+  "craftAllChunksSaved": "{count} 件のフレーズを語彙に保存しました",
+  "craftReleaseToReview": "離して下書きを確認",
+  "craftDraftLimitReachedNotice": "録音時間の上限に達したため、自動的に停止しました。"
 }

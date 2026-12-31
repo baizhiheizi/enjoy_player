@@ -180,6 +180,7 @@ final class CraftEntriesState {
     this.targetLanguage = 'en-US',
     this.selectedVoiceId,
     this.voices = kFallbackCraftVoices,
+    this.isLoadingVoices = false,
     this.proUnlocked = false,
     this.capabilities = CraftVoicesCapabilities.defaults,
     this.streamingEntry,
@@ -214,6 +215,7 @@ final class CraftEntriesState {
   final String targetLanguage;
   final String? selectedVoiceId;
   final List<CraftVoiceSpec> voices;
+  final bool isLoadingVoices;
   final bool proUnlocked;
   final CraftVoicesCapabilities capabilities;
   final CraftEntryModel? streamingEntry;
@@ -272,6 +274,7 @@ final class CraftEntriesState {
     String? selectedVoiceId,
     bool clearSelectedVoice = false,
     List<CraftVoiceSpec>? voices,
+    bool? isLoadingVoices,
     bool? proUnlocked,
     CraftVoicesCapabilities? capabilities,
     CraftEntryModel? streamingEntry,
@@ -321,6 +324,7 @@ final class CraftEntriesState {
         ? null
         : (selectedVoiceId ?? this.selectedVoiceId),
     voices: voices ?? this.voices,
+    isLoadingVoices: isLoadingVoices ?? this.isLoadingVoices,
     proUnlocked: proUnlocked ?? this.proUnlocked,
     capabilities: capabilities ?? this.capabilities,
     streamingEntry: clearStreamingEntry
@@ -383,6 +387,7 @@ final class CraftEntriesState {
           other.targetLanguage == targetLanguage &&
           other.selectedVoiceId == selectedVoiceId &&
           listEquals(other.voices, voices) &&
+          other.isLoadingVoices == isLoadingVoices &&
           other.proUnlocked == proUnlocked &&
           other.capabilities == capabilities &&
           other.streamingEntry == streamingEntry &&
@@ -418,6 +423,7 @@ final class CraftEntriesState {
     targetLanguage,
     selectedVoiceId,
     Object.hashAll(voices),
+    isLoadingVoices,
     proUnlocked,
     capabilities,
     streamingEntry,

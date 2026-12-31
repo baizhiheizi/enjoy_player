@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_meter.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_hold_to_talk_hud.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_narrow_input_row.dart';
@@ -117,6 +118,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
         limitReached: _limitReachedNotifier,
         maxSeconds: widget.maxDurationSeconds,
         asrCreditsPerMinute: widget.asrCreditsPerMinute,
+        reviewBeforeCraft: widget.reviewBeforeCraft,
         getElapsedMs: widget.getElapsedMs,
       ),
     );
@@ -138,6 +140,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
     _holdStartGlobalY = details.globalPosition.dy;
     _holdModeNotifier.value = CraftHoldGestureMode.send;
     _limitReachedNotifier.value = false;
+    Haptics.impactMedium(context);
     widget.onStartCapture();
     _showHoldOverlay();
   }
@@ -153,6 +156,7 @@ class _CraftInputDockState extends State<CraftInputDock> {
               : CraftHoldGestureMode.send);
     if (nextMode != _holdModeNotifier.value) {
       _holdModeNotifier.value = nextMode;
+      Haptics.selection(context);
     }
   }
 

@@ -20,6 +20,7 @@ class CraftHoldToTalkHud extends StatefulWidget {
     required this.limitReached,
     this.maxSeconds = craftCaptureLimitSeconds,
     this.asrCreditsPerMinute = 640,
+    this.reviewBeforeCraft = false,
     this.getElapsedMs,
     super.key,
   });
@@ -29,6 +30,7 @@ class CraftHoldToTalkHud extends StatefulWidget {
   final ValueNotifier<bool> limitReached;
   final int maxSeconds;
   final int asrCreditsPerMinute;
+  final bool reviewBeforeCraft;
   final int Function()? getElapsedMs;
 
   @override
@@ -73,8 +75,11 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final inactivePillFill = t.video.withValues(alpha: 0.92);
+    final inactivePillBorder = t.onYou.withValues(alpha: 0.28);
+
     return Material(
-      color: t.scrim,
+      color: t.video.withValues(alpha: 0.80),
       child: ValueListenableBuilder<CraftHoldGestureMode>(
         valueListenable: widget.gestureMode,
         builder: (context, mode, _) {
@@ -83,13 +88,16 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
           final cardColor = cancelling
               ? t.danger
               : (locking ? t.brandInk : t.you);
+          final sendCopy = widget.reviewBeforeCraft
+              ? l10n.craftReleaseToReview
+              : l10n.craftReleaseToSend;
 
           return Column(
             children: [
               Expanded(
                 child: Center(
                   child: AnimatedContainer(
-                    duration: t.motionFast,
+                    duration: enjoyMotionDuration(context, t.motionFast),
                     width: 240,
                     padding: EdgeInsets.all(t.space20),
                     decoration: ShapeDecoration(
@@ -105,14 +113,24 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                         ValueListenableBuilder<double>(
                           valueListenable: widget.amplitude,
                           builder: (context, db, _) {
+                            final level = craftCaptureLevelFromDb(db);
                             return ClipRRect(
                               borderRadius: BorderRadius.circular(t.radiusFull),
-                              child: LinearProgressIndicator(
-                                value: craftCaptureLevelFromDb(db),
-                                minHeight: 8,
-                                color: t.onYou,
-                                backgroundColor: t.onYou.withValues(
-                                  alpha: 0.25,
+                              child: Container(
+                                height: 8,
+                                color: t.onYou.withValues(alpha: 0.25),
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FractionallySizedBox(
+                                  widthFactor: level,
+                                  heightFactor: 1,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: t.onYou,
+                                      borderRadius: BorderRadius.circular(
+                                        t.radiusFull,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             );
@@ -222,10 +240,12 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                         vertical: t.space8,
                       ),
                       decoration: ShapeDecoration(
-                        color: locking
-                            ? t.brandInk
-                            : t.paper.withValues(alpha: 0.2),
-                        shape: const StadiumBorder(),
+                        color: locking ? t.brandInk : inactivePillFill,
+                        shape: StadiumBorder(
+                          side: locking
+                              ? BorderSide.none
+                              : BorderSide(color: inactivePillBorder),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -254,10 +274,12 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                         vertical: t.space8,
                       ),
                       decoration: ShapeDecoration(
-                        color: cancelling
-                            ? t.danger
-                            : t.paper.withValues(alpha: 0.2),
-                        shape: const StadiumBorder(),
+                        color: cancelling ? t.danger : inactivePillFill,
+                        shape: StadiumBorder(
+                          side: cancelling
+                              ? BorderSide.none
+                              : BorderSide(color: inactivePillBorder),
+                        ),
                       ),
                       child: Text(
                         cancelling
@@ -292,9 +314,7 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                 child: Text(
                   cancelling
                       ? l10n.craftReleaseToCancel
-                      : (locking
-                            ? l10n.craftReleaseToLock
-                            : l10n.craftReleaseToSend),
+                      : (locking ? l10n.craftReleaseToLock : sendCopy),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: cancelling

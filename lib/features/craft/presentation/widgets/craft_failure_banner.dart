@@ -32,9 +32,9 @@ class CraftFailureBanner extends StatelessWidget {
     return EnjoyCard(
       elevated: false,
       color: Theme.of(context).colorScheme.errorContainer,
-      padding: EdgeInsets.symmetric(horizontal: t.space12, vertical: t.space8),
+      padding: EdgeInsets.all(t.space12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
@@ -68,9 +68,12 @@ class CraftFailureBanner extends StatelessWidget {
               ],
             ),
           ),
+          SizedBox(width: t.space8),
           EnjoyIconButton(
             icon: EnjoyIcons.close,
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            variant: EnjoyButtonVariant.ghost,
+            size: 36,
             onPressed: onDismiss,
           ),
         ],

@@ -8,13 +8,17 @@ import 'dart:math' as math;
 
 import 'package:azure_speech/azure_speech.dart';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
+import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_surface_segmentation.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:forced_alignment/forced_alignment.dart';
 
 export 'package:enjoy_player/features/craft/presentation/widgets/craft_surface_segmentation.dart'
     show
@@ -26,6 +30,108 @@ export 'package:enjoy_player/features/craft/presentation/widgets/craft_surface_s
 part 'craft_alignment_matcher.dart';
 
 const Object _nullAlignedWordsSentinel = Object();
+
+typedef CraftPhonemizeFn = Future<List<PhonemeWord>?> Function(
+  String text,
+  String language,
+);
+
+final L1Store<(String language, String text), Object> _phonemizeFallbackMemo =
+    L1Store<(String language, String text), Object>(capacity: 256);
+
+@visibleForTesting
+void clearCraftPhonemizeCacheForTest() => _phonemizeFallbackMemo.clear();
+
+/// Synchronously checks the phonemize fallback cache for `(language, text)`.
+/// Returns `null` on cache miss or when phonemize produced no labels.
+List<TranscriptWord>? peekCraftPhonemizedWords(String language, String text) {
+  final cached = _phonemizeFallbackMemo.peek((language, text));
+  if (cached == null || identical(cached, _nullAlignedWordsSentinel)) {
+    return null;
+  }
+  return cached as List<TranscriptWord>;
+}
+
+/// Whether `(language, text)` already has a cached phonemize lookup result
+/// (including negative results).
+bool hasCraftPhonemizedWordsCacheEntry(String language, String text) =>
+    _phonemizeFallbackMemo.peekNoTouch((language, text)) != null;
+
+/// Derives per-word IPA labels for [text] via on-device eSpeak phonemization
+/// when forced-alignment phones are absent (e.g. Concise / Formal variants).
+Future<List<TranscriptWord>?> resolveCraftPhonemizedWords(
+  String language,
+  String text, {
+  CraftPhonemizeFn? phonemize,
+}) async {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return null;
+  final key = (language, text);
+  final cached = _phonemizeFallbackMemo.peek(key);
+  if (cached != null) {
+    return identical(cached, _nullAlignedWordsSentinel)
+        ? null
+        : cached as List<TranscriptWord>;
+  }
+  final phonemeWords = await (phonemize ?? _defaultCraftPhonemize)(
+    trimmed,
+    language,
+  );
+  final derived = phonemeWords == null
+      ? null
+      : craftAlignedWordsFromPhonemize(text, phonemeWords);
+  _phonemizeFallbackMemo.put(key, derived ?? _nullAlignedWordsSentinel);
+  return derived;
+}
+
+Future<List<PhonemeWord>?> _defaultCraftPhonemize(
+  String text,
+  String language,
+) async {
+  final alignLang = alignmentLanguageForCraft(language);
+  if (alignLang == null || !espeakFfiIsAvailable()) return null;
+  final outcome = await phonemizeLines(texts: [text], language: alignLang);
+  if (outcome case PhonemizeSuccess(:final lines) when lines.isNotEmpty) {
+    final words = lines.first.words;
+    return words.isEmpty ? null : words;
+  }
+  return null;
+}
+
+/// Maps [phonemeWords] onto verbatim surface tokens of [text], keeping
+/// trailing/leading punctuation attached to its word.
+List<TranscriptWord>? craftAlignedWordsFromPhonemize(
+  String text,
+  List<PhonemeWord> phonemeWords,
+) {
+  final coarseTokens = text
+      .split(craftIpaWhitespacePattern)
+      .where((t) => t.isNotEmpty)
+      .toList(growable: false);
+  if (coarseTokens.isEmpty || phonemeWords.isEmpty) return null;
+  final items = <_AlignmentItem>[
+    for (final pw in phonemeWords)
+      if (normalizeCraftWord(pw.text) case final norm when norm.isNotEmpty)
+        _AlignmentItem(
+          normWord: norm,
+          phones: pw.phones.isEmpty ? null : pw.phones,
+        ),
+  ];
+  if (items.isEmpty) return null;
+  final matched =
+      _matchAlignmentToSurface(coarseTokens, items) ??
+      _matchAlignmentLoose(coarseTokens, items);
+  final words = <TranscriptWord>[
+    for (var i = 0; i < coarseTokens.length; i++)
+      _buildSurfaceTranscriptWord(
+        surfaceToken: coarseTokens[i],
+        tokenIndex: i,
+        alignment: matched[i],
+        azureWord: null,
+      ),
+  ];
+  return transcriptWordsHavePhones(words) ? words : null;
+}
 
 /// Builds [TranscriptWord]s with [TranscriptPhone] labels for [entry], or
 /// returns `null` when neither alignment nor assessment carries phones.

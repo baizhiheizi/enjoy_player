@@ -59,14 +59,16 @@ extension _CraftEntriesActions on CraftEntriesController {
 
   Future<void> _switchVariantImpl(
     CraftEntryModel entry,
-    CraftVariant variant,
-  ) async {
+    CraftVariant variant, {
+    double? speed,
+  }) async {
     focusEntry(entry.id);
     final originatingUserId = _currentUserId();
     final currentSession = _sessionEnv.guard(originatingUserId);
     await _playbackCoordinator.switchVariant(
       entry,
       variant,
+      speed: speed,
       selectedVoiceId: _state.selectedVoiceId,
       defaultVoiceId: _state.activeVoice?.id,
     );
@@ -94,6 +96,17 @@ extension _CraftEntriesActions on CraftEntriesController {
 
   Future<void> _toggleFocusedMiniEchoImpl() =>
       _withFocusedEntry(toggleMiniEcho);
+
+  Future<void> _toggleMiniEchoImpl(CraftEntryModel entry) async {
+    if (!_state.canToggleEcho(entry.id)) return;
+    if (_state.startingEchoEntryId == entry.id) {
+      await cancelMiniEcho(entry.id);
+    } else if (_state.recordingEchoEntryId == entry.id) {
+      await stopMiniEchoAndAssess(entry);
+    } else {
+      await startMiniEcho(entry);
+    }
+  }
 
   Future<void> _toggleFocusedTakePlaybackImpl() =>
       _withFocusedEntry(toggleTakePlayback);

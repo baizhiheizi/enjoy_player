@@ -7505,7 +7505,7 @@ abstract class AppLocalizations {
   /// No description provided for @craftTapRecordHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap to shadow'**
+  /// **'Shadow'**
   String get craftTapRecordHint;
 
   /// No description provided for @craftRecordingLabel.
@@ -9016,6 +9016,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get craftDiscardUpload;
+
+  /// No description provided for @craftNotesTipHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Expression tip'**
+  String get craftNotesTipHeader;
+
+  /// No description provided for @craftAllChunksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Saved 1 phrase to Vocabulary} other{Saved {count} phrases to Vocabulary}}'**
+  String craftAllChunksSaved(int count);
+
+  /// No description provided for @craftReleaseToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to review draft'**
+  String get craftReleaseToReview;
+
+  /// No description provided for @craftDraftLimitReachedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording reached the time limit and stopped automatically.'**
+  String get craftDraftLimitReachedNotice;
 }
 
 class _AppLocalizationsDelegate

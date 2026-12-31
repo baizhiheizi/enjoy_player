@@ -422,14 +422,16 @@ final class CraftEntryPlaybackCoordinator {
   Future<void> switchVariant(
     CraftEntryModel entry,
     CraftVariant variant, {
+    double? speed,
     String? selectedVoiceId,
     String? defaultVoiceId,
   }) async {
+    final targetSpeed = normalizeCraftPlaybackSpeed(speed ?? _lastSpeed);
     if (entry.activeVariant == variant) {
       await togglePlay(
         entry,
         variant: variant,
-        speed: _lastSpeed,
+        speed: targetSpeed,
         selectedVoiceId: selectedVoiceId,
         defaultVoiceId: defaultVoiceId,
       );
@@ -452,7 +454,7 @@ final class CraftEntryPlaybackCoordinator {
     await playEntryAudioAndAlign(
       updated,
       variant: variant,
-      speed: kCraftNormalSpeed,
+      speed: targetSpeed,
       selectedVoiceId: selectedVoiceId,
       defaultVoiceId: defaultVoiceId,
     );

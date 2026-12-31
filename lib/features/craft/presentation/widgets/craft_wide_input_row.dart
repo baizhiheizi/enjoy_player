@@ -191,6 +191,7 @@ class CraftWideInputRow extends StatelessWidget {
                             textFieldChild!,
                             SizedBox(width: t.space8),
                             EnjoyIconButton(
+                              key: const ValueKey('craft-open-text-composer'),
                               icon: EnjoyIcons.expand,
                               tooltip: l10n.craftComposerExpand,
                               variant: EnjoyButtonVariant.ghost,
@@ -256,24 +257,41 @@ class CraftReviewBeforeTogglePill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(t.radiusFull),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: ShapeDecoration(
-            color: enabled ? t.brandSoft : Colors.transparent,
-            shape: const StadiumBorder(),
+            color: enabled ? t.brandSoft : t.paper,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: enabled ? t.brandInk.withValues(alpha: 0.4) : t.line,
+              ),
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                enabled ? EnjoyIcons.check : EnjoyIcons.eye,
-                size: 12,
-                color: enabled ? t.brandInk : t.ink3,
+              Container(
+                width: 14,
+                height: 14,
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: enabled ? t.brandInk : Colors.transparent,
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(4),
+                    side: BorderSide(
+                      color: enabled ? t.brandInk : t.ink3,
+                      width: 1.2,
+                    ),
+                  ),
+                ),
+                child: enabled
+                    ? Icon(EnjoyIcons.check, size: 10, color: t.onYou)
+                    : null,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 6),
               Text(
                 l10n.craftReviewBeforeTranslatingToggle,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: enabled ? t.brandInk : t.ink3,
+                  color: enabled ? t.brandInk : t.ink2,
                   fontWeight: FontWeight.w500,
                 ),
               ),

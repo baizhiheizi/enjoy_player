@@ -127,11 +127,43 @@ class _CraftCapturingRowState extends State<CraftCapturingRow> {
     }
   }
 
+  Widget _buildMeterBar(EnjoyThemeTokens t) {
+    return ValueListenableBuilder<double>(
+      valueListenable: widget.amplitude,
+      builder: (context, amplitudeDb, _) {
+        final level = widget.isPaused
+            ? 0.15
+            : craftCaptureLevelFromDb(amplitudeDb);
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(t.radiusFull),
+          child: Container(
+            height: 6,
+            color: t.sunk,
+            alignment: AlignmentDirectional.centerStart,
+            child: FractionallySizedBox(
+              key: const ValueKey('craft-capture-meter-fill'),
+              widthFactor: level,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: widget.isPaused ? t.line : t.you,
+                  borderRadius: BorderRadius.circular(t.radiusFull),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final isCompact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final showPauseControl = widget.onPause != null || widget.onResume != null;
+    final pauseEnabled = widget.isCapturing && !widget.isLimitReached;
 
     return ValueListenableBuilder<int>(
       valueListenable: _elapsedSeconds,
@@ -148,108 +180,112 @@ class _CraftCapturingRowState extends State<CraftCapturingRow> {
           elapsedSeconds: secs,
         );
 
+        final meterAndClock = Row(
+          children: [
+            Icon(
+              EnjoyIcons.waveformFill,
+              size: 18,
+              color: widget.isPaused ? t.ink3 : t.youInk,
+            ),
+            SizedBox(width: t.space8),
+            Expanded(child: _buildMeterBar(t)),
+            if (estimatedCredits > 0) ...[
+              SizedBox(width: t.space8),
+              Container(
+                key: const ValueKey('craft-live-asr-cost'),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: ShapeDecoration(
+                  color: t.sunk,
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  l10n.craftLiveAsrCreditsEstimate(estimatedCredits.toString()),
+                  style: enjoyMonoStyle(
+                    context,
+                    size: 11,
+                    weight: FontWeight.w500,
+                    color: t.ink2,
+                  ),
+                ),
+              ),
+            ],
+            SizedBox(width: t.space8),
+            Text(
+              '${formatCraftClock(secs)} / ${formatCraftClock(_maxSeconds)}',
+              style: enjoyMonoStyle(
+                context,
+                size: 12,
+                weight: FontWeight.w600,
+                color: nearLimit
+                    ? t.brandInk
+                    : (widget.isPaused ? t.ink3 : t.youInk),
+              ),
+            ),
+          ],
+        );
+
+        final cancelBtn = EnjoyIconButton(
+          icon: EnjoyIcons.close,
+          tooltip: l10n.craftCaptureCancel,
+          variant: EnjoyButtonVariant.ghost,
+          size: isCompact ? 44 : 36,
+          onPressed: widget.onCancel,
+        );
+
+        final pauseBtn = EnjoyIconButton(
+          key: const ValueKey('craft-capture-pause-toggle'),
+          icon: widget.isPaused ? EnjoyIcons.play : EnjoyIcons.pause,
+          tooltip: widget.isPaused
+              ? l10n.craftCaptureResume
+              : l10n.craftCapturePause,
+          variant: EnjoyButtonVariant.secondary,
+          size: isCompact ? 40 : 32,
+          onPressed: pauseEnabled
+              ? (widget.isPaused ? widget.onResume : widget.onPause)
+              : null,
+        );
+
+        final stopBtn = EnjoyButton.brand(
+          size: EnjoyButtonSize.small,
+          icon: widget.isLimitReached ? EnjoyIcons.check : EnjoyIcons.stop,
+          onPressed: widget.onStop,
+          child: Text(
+            widget.isLimitReached ? l10n.vocabularyDone : l10n.craftCaptureStop,
+          ),
+        );
+
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                EnjoyIconButton(
-                  icon: EnjoyIcons.close,
-                  tooltip: l10n.craftCaptureCancel,
-                  variant: EnjoyButtonVariant.ghost,
-                  onPressed: widget.onCancel,
-                ),
-                SizedBox(width: t.space8),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Icon(
-                        EnjoyIcons.waveformFill,
-                        size: 18,
-                        color: widget.isPaused ? t.ink3 : t.youInk,
-                      ),
-                      SizedBox(width: t.space8),
-                      Expanded(
-                        child: ValueListenableBuilder<double>(
-                          valueListenable: widget.amplitude,
-                          builder: (context, amplitudeDb, _) {
-                            return ClipRRect(
-                              borderRadius: BorderRadius.circular(t.radiusFull),
-                              child: LinearProgressIndicator(
-                                value: craftCaptureLevelFromDb(amplitudeDb),
-                                minHeight: 6,
-                                color: widget.isPaused ? t.line : t.you,
-                                backgroundColor: t.sunk,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      if (estimatedCredits > 0) ...[
-                        SizedBox(width: t.space8),
-                        Container(
-                          key: const ValueKey('craft-live-asr-cost'),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: ShapeDecoration(
-                            color: t.sunk,
-                            shape: const StadiumBorder(),
-                          ),
-                          child: Text(
-                            l10n.craftLiveAsrCreditsEstimate(
-                              estimatedCredits.toString(),
-                            ),
-                            style: enjoyMonoStyle(
-                              context,
-                              size: 11,
-                              weight: FontWeight.w500,
-                              color: t.ink2,
-                            ),
-                          ),
-                        ),
-                      ],
-                      SizedBox(width: t.space8),
-                      Text(
-                        '${formatCraftClock(secs)} / ${formatCraftClock(_maxSeconds)}',
-                        style: enjoyMonoStyle(
-                          context,
-                          size: 12,
-                          weight: FontWeight.w600,
-                          color: nearLimit
-                              ? t.brandInk
-                              : (widget.isPaused ? t.ink3 : t.youInk),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (showPauseControl) ...[
-                  SizedBox(width: t.space8),
-                  EnjoyIconButton(
-                    key: const ValueKey('craft-capture-pause-toggle'),
-                    icon: widget.isPaused ? EnjoyIcons.play : EnjoyIcons.pause,
-                    tooltip: widget.isPaused
-                        ? l10n.craftCaptureResume
-                        : l10n.craftCapturePause,
-                    variant: EnjoyButtonVariant.secondary,
-                    size: 32,
-                    onPressed: widget.isCapturing
-                        ? (widget.isPaused ? widget.onResume : widget.onPause)
-                        : null,
-                  ),
+            if (isCompact) ...[
+              meterAndClock,
+              SizedBox(height: t.space8),
+              Row(
+                children: [
+                  cancelBtn,
+                  const Spacer(),
+                  if (showPauseControl) ...[
+                    pauseBtn,
+                    SizedBox(width: t.space8),
+                  ],
+                  stopBtn,
                 ],
-                SizedBox(width: t.space8),
-                EnjoyButton.brand(
-                  size: EnjoyButtonSize.small,
-                  icon: EnjoyIcons.stop,
-                  onPressed: widget.onStop,
-                  child: Text(l10n.craftCaptureStop),
-                ),
-              ],
-            ),
+              ),
+            ] else
+              Row(
+                children: [
+                  cancelBtn,
+                  SizedBox(width: t.space8),
+                  Expanded(child: meterAndClock),
+                  if (showPauseControl) ...[
+                    SizedBox(width: t.space8),
+                    pauseBtn,
+                  ],
+                  SizedBox(width: t.space8),
+                  stopBtn,
+                ],
+              ),
             if (showExtendHint)
               Padding(
                 padding: EdgeInsetsDirectional.only(

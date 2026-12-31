@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -205,6 +206,14 @@ class CraftContextNoteEditor extends StatelessWidget {
                   borderRadius: BorderRadius.circular(t.radiusControl),
                   borderSide: BorderSide(color: t.line),
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(t.radiusControl),
+                  borderSide: BorderSide(color: t.line),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(t.radiusControl),
+                  borderSide: BorderSide(color: t.brandInk, width: 1.5),
+                ),
               ),
             ),
           ],
@@ -263,6 +272,162 @@ class CraftDraftCreditEstimateBar extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class CraftDraftInfoBanner extends StatelessWidget {
+  const CraftDraftInfoBanner({
+    required this.icon,
+    required this.text,
+    super.key,
+  });
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    return Container(
+      padding: EdgeInsets.all(t.space12),
+      decoration: ShapeDecoration(
+        color: t.brandSoft,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(t.radiusControl),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 16, color: t.brandInk),
+          ),
+          SizedBox(width: t.space8),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: t.brandInk),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CraftDraftReviewFooter extends StatelessWidget {
+  const CraftDraftReviewFooter({
+    required this.asSheet,
+    required this.isLong,
+    required this.canSubmit,
+    required this.isSubmitting,
+    required this.action,
+    required this.bottomInset,
+    required this.onCancel,
+    required this.onConfirmCard,
+    required this.onExtractCards,
+    required this.onTranslateToLibrary,
+    super.key,
+  });
+
+  final bool asSheet;
+  final bool isLong;
+  final bool canSubmit;
+  final bool isSubmitting;
+  final CraftLongPassageAction? action;
+  final double bottomInset;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirmCard;
+  final VoidCallback onExtractCards;
+  final VoidCallback onTranslateToLibrary;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final extractButton = EnjoyButton.secondary(
+      size: asSheet ? EnjoyButtonSize.medium : EnjoyButtonSize.small,
+      expand: asSheet,
+      onPressed: canSubmit ? onExtractCards : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (action == CraftLongPassageAction.extractCards) ...[
+            const LoadingIcon(size: 14),
+            const SizedBox(width: 6),
+          ],
+          Flexible(child: Text(l10n.craftDraftExtractCardsCta)),
+        ],
+      ),
+    );
+    final libraryButton = EnjoyButton.brand(
+      size: asSheet ? EnjoyButtonSize.medium : EnjoyButtonSize.small,
+      expand: asSheet,
+      onPressed: canSubmit ? onTranslateToLibrary : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (action == CraftLongPassageAction.libraryScript) ...[
+            LoadingIcon(size: 14, color: t.onYou),
+            const SizedBox(width: 6),
+          ],
+          Flexible(child: Text(l10n.craftDraftTranslateToLibraryCta)),
+        ],
+      ),
+    );
+    final confirmButton = EnjoyButton.brand(
+      size: asSheet ? EnjoyButtonSize.medium : EnjoyButtonSize.small,
+      expand: asSheet,
+      onPressed: canSubmit ? onConfirmCard : null,
+      child: Text(l10n.craftDraftConfirmCraftCta),
+    );
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        t.space16,
+        t.space12,
+        t.space16,
+        bottomInset,
+      ),
+      decoration: BoxDecoration(
+        color: t.ground,
+        border: Border(top: BorderSide(color: t.line)),
+      ),
+      child: asSheet
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (isLong) ...[
+                  libraryButton,
+                  SizedBox(height: t.space8),
+                  extractButton,
+                ] else
+                  confirmButton,
+              ],
+            )
+          : Wrap(
+              alignment: WrapAlignment.end,
+              spacing: t.space8,
+              runSpacing: t.space8,
+              children: [
+                EnjoyButton.ghost(
+                  size: EnjoyButtonSize.small,
+                  onPressed: isSubmitting ? null : onCancel,
+                  child: Text(
+                    MaterialLocalizations.of(context).cancelButtonLabel,
+                  ),
+                ),
+                if (isLong) ...[
+                  extractButton,
+                  libraryButton,
+                ] else
+                  confirmButton,
+              ],
+            ),
     );
   }
 }

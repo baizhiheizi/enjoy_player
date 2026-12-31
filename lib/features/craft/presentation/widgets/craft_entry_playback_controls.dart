@@ -8,7 +8,6 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_assessment_strips.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_recording_practice_bar.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +28,7 @@ class CraftEntryPlaybackControls extends StatelessWidget {
     required this.assessmentCompleteness,
     required this.assessmentFluency,
     required this.assessmentProsody,
+    this.isWide = false,
     this.playTooltip,
     this.recordTooltip,
     this.replayTooltip,
@@ -57,6 +57,7 @@ class CraftEntryPlaybackControls extends StatelessWidget {
   final int assessmentCompleteness;
   final int assessmentFluency;
   final int? assessmentProsody;
+  final bool isWide;
   final String? playTooltip;
   final String? recordTooltip;
   final String? replayTooltip;
@@ -73,6 +74,212 @@ class CraftEntryPlaybackControls extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
+    final primarySize = isWide ? 40.0 : 44.0;
+    final secondaryHeight = isWide ? 36.0 : 40.0;
+    final rateText = speedIsSlow ? '0.85' : '1.0';
+    final hasSecondary = hasTake || bestPronunciationScore != null;
+
+    final primaryControls = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: t.space8,
+      runSpacing: t.space8,
+      children: [
+        Tooltip(
+          message: playTooltip ?? l10n.play,
+          child: EnjoyPressable(
+            onTap: isLoadingAudio ? null : onTriggerPlay,
+            borderRadius: BorderRadius.circular(primarySize / 2),
+            pressedScale: 0.94,
+            semanticsLabel: playTooltip ?? l10n.play,
+            child: Container(
+              width: primarySize,
+              height: primarySize,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: t.originalSoft,
+                shape: BoxShape.circle,
+              ),
+              child: isLoadingAudio
+                  ? Icon(EnjoyIcons.hourglass, size: 17, color: t.originalInk)
+                  : Icon(
+                      isPlaying ? EnjoyIcons.pause : EnjoyIcons.play,
+                      size: 18,
+                      color: t.originalInk,
+                    ),
+            ),
+          ),
+        ),
+        Tooltip(
+          message: recordTooltip ?? l10n.craftMiniEchoTooltip,
+          child: EnjoyPressable(
+            key: const ValueKey('craft-shadow-record-pill'),
+            onTap: (isAssessingEcho || isEchoBusy) ? null : onToggleMiniEcho,
+            borderRadius: BorderRadius.circular(t.radiusFull),
+            pressedScale: 0.95,
+            semanticsLabel: recordTooltip ?? l10n.craftMiniEchoTooltip,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: primarySize),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: ShapeDecoration(
+                  color: t.youSoft,
+                  shape: StadiumBorder(side: BorderSide(color: t.youLine)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isAssessingEcho ? EnjoyIcons.hourglass : EnjoyIcons.mic,
+                      size: 16,
+                      color: t.youInk,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.craftTapRecordHint,
+                      style: tt.labelMedium?.copyWith(
+                        color: t.youInk,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Tooltip(
+          message: l10n.speed,
+          child: EnjoyPressable(
+            onTap: isLoadingAudio ? null : onToggleSpeed,
+            borderRadius: BorderRadius.circular(t.radiusFull),
+            semanticsLabel: l10n.playbackRateTimes(rateText),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: 52,
+                minHeight: secondaryHeight,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: speedIsSlow ? t.originalSoft : t.sunk,
+                  shape: StadiumBorder(
+                    side: speedIsSlow
+                        ? BorderSide(color: t.originalLine)
+                        : BorderSide.none,
+                  ),
+                ),
+                child: Text(
+                  '$rateText×',
+                  style: enjoyMonoStyle(
+                    context,
+                    size: 12.5,
+                    weight: FontWeight.w600,
+                    color: speedIsSlow ? t.originalInk : t.ink2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final secondaryControls = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: t.space8,
+      children: [
+        if (hasTake)
+          Tooltip(
+            message: replayTooltip ?? l10n.assessmentPlayMyRecording,
+            child: Semantics(
+              button: true,
+              label: l10n.assessmentPlayMyRecording,
+              child: EnjoyPressable(
+                onTap: onToggleTakePlayback,
+                borderRadius: BorderRadius.circular(primarySize / 2),
+                pressedScale: 0.94,
+                child: Container(
+                  width: isWide ? 36 : 44,
+                  height: isWide ? 36 : 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isPlayingTake ? t.you : t.youSoft,
+                    shape: BoxShape.circle,
+                    border: isPlayingTake ? null : Border.all(color: t.youLine),
+                  ),
+                  child: Icon(
+                    isPlayingTake ? EnjoyIcons.stop : EnjoyIcons.play,
+                    size: 14,
+                    color: isPlayingTake ? t.onYou : t.youInk,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (bestPronunciationScore != null)
+          Tooltip(
+            message: assessmentTooltip ?? l10n.assessmentView,
+            child: EnjoyPressable(
+              onTap: () => onViewAssessment(null),
+              borderRadius: BorderRadius.circular(t.radiusFull),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: secondaryHeight),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: t.ground,
+                    shape: StadiumBorder(side: BorderSide(color: t.line)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${bestPronunciationScore!.round()}',
+                        style: enjoyMonoStyle(
+                          context,
+                          size: 13,
+                          weight: FontWeight.w600,
+                          color: t.ink,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      CraftScoreFourBarMeter(score: bestPronunciationScore!),
+                      const SizedBox(width: 5),
+                      Text(
+                        '×$practiceCount',
+                        style: enjoyMonoStyle(
+                          context,
+                          size: 11,
+                          weight: FontWeight.w500,
+                          color: t.ink3,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        EnjoyIcons.chevronRightDirectional,
+                        size: 12,
+                        color: t.ink3,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -83,185 +290,15 @@ class CraftEntryPlaybackControls extends StatelessWidget {
             onStop: onToggleMiniEcho,
           )
         else
-          Row(
-            children: [
-              Tooltip(
-                message: playTooltip ?? '',
-                child: EnjoyPressable(
-                  onTap: isLoadingAudio ? null : onTriggerPlay,
-                  borderRadius: BorderRadius.circular(21),
-                  pressedScale: 0.94,
-                  semanticsLabel: playTooltip ?? l10n.play,
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: t.originalSoft,
-                      shape: BoxShape.circle,
-                    ),
-                    child: isLoadingAudio
-                        ? Icon(
-                            EnjoyIcons.hourglass,
-                            size: 18,
-                            color: t.originalInk,
-                          )
-                        : Icon(
-                            isPlaying ? EnjoyIcons.pause : EnjoyIcons.play,
-                            size: 18,
-                            color: t.originalInk,
-                          ),
-                  ),
-                ),
-              ),
-              SizedBox(width: t.space8),
-              Tooltip(
-                message: recordTooltip ?? l10n.craftMiniEchoTooltip,
-                child: EnjoyPressable(
-                  onTap: (isAssessingEcho || isEchoBusy)
-                      ? null
-                      : onToggleMiniEcho,
-                  borderRadius: BorderRadius.circular(22),
-                  pressedScale: 0.94,
-                  semanticsLabel: recordTooltip ?? l10n.craftMiniEchoTooltip,
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: isAssessingEcho
-                          ? Icon(
-                              EnjoyIcons.hourglass,
-                              size: 20,
-                              color: t.youInk,
-                            )
-                          : const DockRecordRing(
-                              diskSize: 44,
-                              dotShape: DockRecordDotShape.circle,
-                            ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Tooltip(
-                message: l10n.speed,
-                child: EnjoyPressable(
-                  onTap: isLoadingAudio ? null : onToggleSpeed,
-                  borderRadius: BorderRadius.circular(t.radiusControl),
-                  washColor: t.sunk,
-                  child: Container(
-                    height: 34,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    alignment: Alignment.center,
-                    decoration: ShapeDecoration(
-                      color: speedIsSlow ? t.originalSoft : Colors.transparent,
-                      shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(t.radiusControl),
-                      ),
-                    ),
-                    child: Text(
-                      l10n.playbackRateTimes(speedIsSlow ? '0.85' : '1.0'),
-                      style: enjoyMonoStyle(
-                        context,
-                        size: 12.5,
-                        weight: FontWeight.w600,
-                        color: speedIsSlow ? t.originalInk : t.ink2,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (hasTake) ...[
-                Tooltip(
-                  message: replayTooltip ?? l10n.assessmentPlayMyRecording,
-                  child: Semantics(
-                    button: true,
-                    label: l10n.assessmentPlayMyRecording,
-                    child: EnjoyPressable(
-                      onTap: onToggleTakePlayback,
-                      borderRadius: BorderRadius.circular(17),
-                      pressedScale: 0.94,
-                      child: Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: t.you,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          isPlayingTake ? EnjoyIcons.stop : EnjoyIcons.play,
-                          size: 13,
-                          color: t.onYou,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (bestPronunciationScore != null) const SizedBox(width: 6),
-              ],
-              if (bestPronunciationScore != null)
-                Tooltip(
-                  message: assessmentTooltip ?? l10n.assessmentView,
-                  child: EnjoyPressable(
-                    onTap: () => onViewAssessment(null),
-                    borderRadius: BorderRadius.circular(t.radiusFull),
-                    child: Container(
-                      height: 34,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: ShapeDecoration(
-                        color: t.ground,
-                        shape: StadiumBorder(side: BorderSide(color: t.line)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '${bestPronunciationScore!.round()}',
-                            style: enjoyMonoStyle(
-                              context,
-                              size: 13,
-                              weight: FontWeight.w600,
-                              color: t.ink,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          CraftScoreFourBarMeter(
-                            score: bestPronunciationScore!,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '×$practiceCount',
-                            style: enjoyMonoStyle(
-                              context,
-                              size: 11,
-                              weight: FontWeight.w500,
-                              color: t.ink3,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                          Icon(
-                            EnjoyIcons.chevronRightDirectional,
-                            size: 12,
-                            color: t.ink3,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              else if (!hasTake)
-                Flexible(
-                  child: Text(
-                    l10n.craftTapRecordHint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: tt.labelSmall?.copyWith(color: t.ink3),
-                  ),
-                ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: t.space8,
+              runSpacing: t.space8,
+              children: [primaryControls, if (hasSecondary) secondaryControls],
+            ),
           ),
         if (hasTake &&
             !hasAssessmentDetail &&
@@ -283,6 +320,7 @@ class CraftEntryPlaybackControls extends StatelessWidget {
             completeness: assessmentCompleteness,
             fluency: assessmentFluency,
             prosody: assessmentProsody,
+            compact: !isWide,
             onOpenReport: () => onViewAssessment(null),
           ),
         ],

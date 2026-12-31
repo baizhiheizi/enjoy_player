@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_hero_expression_text.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 import 'package:material_ui/material_ui.dart';
 
 CraftEntryModel _repeatedWordEntry() => CraftEntryModel(
@@ -89,6 +91,61 @@ void main() {
       await tester.tap(find.text('Go').at(1));
       await tester.tap(find.text('Go').at(0));
       expect(tapped, const [Duration(milliseconds: 1500), Duration.zero]);
+    },
+  );
+
+  testWidgets(
+    'IPA mode wraps ruby layout in SelectionArea with >=8px spacing and 12px runSpacing',
+    (tester) async {
+      final entry = _repeatedWordEntry();
+      await tester.pumpWidget(
+        _wrap(
+          CraftHeroExpressionText(
+            entry: entry,
+            text: entry.naturalText,
+            isWide: false,
+            showIpa: true,
+            onTapFlaggedWord: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(SelectionArea), findsOneWidget);
+      final wrap = tester.widget<Wrap>(find.byType(Wrap));
+      expect(wrap.spacing, greaterThanOrEqualTo(8));
+      expect(wrap.runSpacing, 12);
+    },
+  );
+
+  testWidgets(
+    'concise and formal variants derive fallback IPA when showIpa is enabled',
+    (tester) async {
+      clearCraftPhonemizeCacheForTest();
+      addTearDown(clearCraftPhonemizeCacheForTest);
+
+      final entry = _repeatedWordEntry().copyWith(
+        activeVariant: CraftVariant.concise,
+      );
+      await tester.pumpWidget(
+        _wrap(
+          CraftHeroExpressionText(
+            entry: entry,
+            text: entry.conciseText,
+            isWide: false,
+            showIpa: true,
+            onTapFlaggedWord: (_) {},
+            phonemizeVariant: (text, language) async => const [
+              PhonemeWord(text: 'Go', phones: ['ɡ', 'oʊ']),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Go.'), findsOneWidget);
+      expect(find.text('goʊ'), findsOneWidget);
+      expect(find.byType(SelectionArea), findsOneWidget);
     },
   );
 }

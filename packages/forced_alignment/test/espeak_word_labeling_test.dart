@@ -127,6 +127,7 @@ void main() {
       ],
       phoneEvents: const [
         EspeakPhoneEvent(phone: 'ə', audioMs: 500, textPosition: 1),
+        EspeakPhoneEvent(phone: 'w', audioMs: 500, textPosition: 0),
       ],
       requireWordEvents: true,
     );
@@ -136,10 +137,96 @@ void main() {
       if (i + 1 < words.length) {
         expect(words[i].startTime, lessThanOrEqualTo(words[i + 1].startTime));
       }
+      for (final phone in words[i].phones) {
+        expect(phone.startTime, greaterThanOrEqualTo(words[i].startTime));
+        expect(phone.endTime, lessThanOrEqualTo(words[i].endTime));
+      }
     }
-    final withPhones = words.where((w) => w.phones.isNotEmpty).toList();
-    expect(withPhones, hasLength(1));
-    expect(withPhones.first.text, 'world');
+    expect(words[0].phones.map((p) => p.phone), ['ə']);
+    expect(words[1].phones.map((p) => p.phone), ['w']);
+  });
+
+  test('preserves tied-timestamp l/z order over >32 phones and prevents cross-word bleed', () {
+    const sentence = 'We still need to line up a few details on this proposal.';
+    final wordEvents = <EspeakWordEvent>[
+      const EspeakWordEvent(textPosition: 1, length: 2, audioMs: 0),
+      const EspeakWordEvent(textPosition: 4, length: 5, audioMs: 120),
+      const EspeakWordEvent(textPosition: 10, length: 4, audioMs: 380),
+      const EspeakWordEvent(textPosition: 15, length: 2, audioMs: 600),
+      const EspeakWordEvent(textPosition: 18, length: 4, audioMs: 700),
+      const EspeakWordEvent(textPosition: 23, length: 2, audioMs: 950),
+      const EspeakWordEvent(textPosition: 26, length: 1, audioMs: 1120),
+      const EspeakWordEvent(textPosition: 28, length: 3, audioMs: 1180),
+      const EspeakWordEvent(textPosition: 32, length: 7, audioMs: 1380),
+      const EspeakWordEvent(textPosition: 40, length: 2, audioMs: 1850),
+      const EspeakWordEvent(textPosition: 43, length: 4, audioMs: 1980),
+      const EspeakWordEvent(textPosition: 48, length: 8, audioMs: 2150),
+    ];
+    final phoneEvents = <EspeakPhoneEvent>[
+      const EspeakPhoneEvent(phone: 'w', audioMs: 0, textPosition: 1),
+      const EspeakPhoneEvent(phone: 'iː', audioMs: 60, textPosition: 1),
+      const EspeakPhoneEvent(phone: 's', audioMs: 120, textPosition: 4),
+      const EspeakPhoneEvent(phone: 't', audioMs: 180, textPosition: 4),
+      const EspeakPhoneEvent(phone: 'ˈɪ', audioMs: 250, textPosition: 4),
+      const EspeakPhoneEvent(phone: 'l', audioMs: 380, textPosition: 4),
+      const EspeakPhoneEvent(phone: 'n', audioMs: 380, textPosition: 10),
+      const EspeakPhoneEvent(phone: 'ˈiː', audioMs: 440, textPosition: 10),
+      const EspeakPhoneEvent(phone: 'd', audioMs: 540, textPosition: 10),
+      const EspeakPhoneEvent(phone: 't', audioMs: 600, textPosition: 15),
+      const EspeakPhoneEvent(phone: 'ə', audioMs: 650, textPosition: 15),
+      const EspeakPhoneEvent(phone: 'l', audioMs: 700, textPosition: 18),
+      const EspeakPhoneEvent(phone: 'ˈaɪ', audioMs: 780, textPosition: 18),
+      const EspeakPhoneEvent(phone: 'n', audioMs: 950, textPosition: 18),
+      const EspeakPhoneEvent(phone: 'ˌʌ', audioMs: 950, textPosition: 23),
+      const EspeakPhoneEvent(phone: 'p', audioMs: 1050, textPosition: 23),
+      const EspeakPhoneEvent(phone: 'ə', audioMs: 1120, textPosition: 26),
+      const EspeakPhoneEvent(phone: 'f', audioMs: 1180, textPosition: 28),
+      const EspeakPhoneEvent(phone: 'j', audioMs: 1240, textPosition: 28),
+      const EspeakPhoneEvent(phone: 'ˈuː', audioMs: 1300, textPosition: 28),
+      const EspeakPhoneEvent(phone: 'd', audioMs: 1380, textPosition: 32),
+      const EspeakPhoneEvent(phone: 'iː', audioMs: 1450, textPosition: 32),
+      const EspeakPhoneEvent(phone: 't', audioMs: 1540, textPosition: 32),
+      const EspeakPhoneEvent(phone: 'ˈeɪ', audioMs: 1620, textPosition: 32),
+      const EspeakPhoneEvent(phone: 'l', audioMs: 1750, textPosition: 32),
+      const EspeakPhoneEvent(phone: 'z', audioMs: 1750, textPosition: 32),
+      const EspeakPhoneEvent(phone: 'ɑː', audioMs: 1850, textPosition: 40),
+      const EspeakPhoneEvent(phone: 'n', audioMs: 1920, textPosition: 40),
+      const EspeakPhoneEvent(phone: 'ð', audioMs: 1980, textPosition: 43),
+      const EspeakPhoneEvent(phone: 'ɪ', audioMs: 2040, textPosition: 43),
+      const EspeakPhoneEvent(phone: 's', audioMs: 2100, textPosition: 43),
+      const EspeakPhoneEvent(phone: 'p', audioMs: 2150, textPosition: 48),
+      const EspeakPhoneEvent(phone: 'ɹ', audioMs: 2210, textPosition: 48),
+      const EspeakPhoneEvent(phone: 'ə', audioMs: 2270, textPosition: 48),
+      const EspeakPhoneEvent(phone: 'p', audioMs: 2340, textPosition: 48),
+      const EspeakPhoneEvent(phone: 'ˈoʊ', audioMs: 2420, textPosition: 48),
+      const EspeakPhoneEvent(phone: 'z', audioMs: 2540, textPosition: 48),
+      const EspeakPhoneEvent(phone: 'ə', audioMs: 2620, textPosition: 48),
+      const EspeakPhoneEvent(phone: 'l', audioMs: 2700, textPosition: 48),
+    ];
+    expect(phoneEvents.length, greaterThan(32));
+
+    final words = buildReferenceWords(
+      text: sentence,
+      duration: 2.8,
+      wordEvents: wordEvents,
+      phoneEvents: phoneEvents,
+    );
+    final byWord = {
+      for (final w in words) w.text: w.phones.map((p) => p.phone).toList(),
+    };
+    expect(byWord['still'], ['s', 't', 'ˈɪ', 'l']);
+    expect(byWord['need'], ['n', 'ˈiː', 'd']);
+    expect(byWord['line'], ['l', 'ˈaɪ', 'n']);
+    expect(byWord['up'], ['ˌʌ', 'p']);
+    expect(byWord['details'], ['d', 'iː', 't', 'ˈeɪ', 'l', 'z']);
+    expect(byWord['proposal'], ['p', 'ɹ', 'ə', 'p', 'ˈoʊ', 'z', 'ə', 'l']);
+    for (final word in words) {
+      for (final phone in word.phones) {
+        expect(phone.startTime, greaterThanOrEqualTo(word.startTime));
+        expect(phone.endTime, lessThanOrEqualTo(word.endTime));
+        expect(phone.startTime, lessThanOrEqualTo(phone.endTime));
+      }
+    }
   });
 
   test('no word events falls back to token spans', () {
