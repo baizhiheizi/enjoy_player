@@ -159,33 +159,31 @@ void main() {
   );
 
   testWidgets(
-    'over-target branch exposes a Flexible text so it wraps at narrow width',
+    'over-target branch renders without layout crash inside an unbounded Row',
     (tester) async {
       final env = await _build(tester);
       await _pump(
         tester,
-        ShadowRecordingCaptionRow(
-          elapsedSec: 5.0,
-          targetSec: 4.0,
-          overTarget: true,
-          overBySec: 1.0,
-          l10n: env.l10n,
-          tt: env.tt,
-          scheme: env.scheme,
-          tok: env.tok,
+        Row(
+          children: [
+            const Flexible(child: SizedBox(width: 120, height: 4)),
+            const SizedBox(width: 12),
+            ShadowRecordingCaptionRow(
+              elapsedSec: 5.0,
+              targetSec: 4.0,
+              overTarget: true,
+              overBySec: 1.0,
+              l10n: env.l10n,
+              tt: env.tt,
+              scheme: env.scheme,
+              tok: env.tok,
+            ),
+          ],
         ),
       );
 
-      final flexible = tester
-          .widgetList<Widget>(find.byType(Flexible))
-          .toList();
-      expect(flexible, isNotEmpty);
-      expect(
-        tester
-            .widgetList<Text>(find.byType(Text))
-            .any((t) => t.data == '+1.0s over target'),
-        isTrue,
-      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('+1.0s over target'), findsOneWidget);
     },
   );
 

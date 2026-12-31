@@ -8,7 +8,6 @@ import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
-import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/selected_word_panel.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -164,12 +163,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(PronounceIconButton), findsNothing);
+    expect(
+      find.byKey(const ValueKey('selected-word-original-pill')),
+      findsNothing,
+    );
 
     await tester.tap(find.text('hi').first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(PronounceIconButton), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('selected-word-original-pill')),
+      findsOneWidget,
+    );
     expect(find.byType(SelectedWordPanel), findsOneWidget);
   });
 
@@ -193,6 +198,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(playback.stopCount(), greaterThan(afterSelect));
-    expect(find.byType(PronounceIconButton), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('selected-word-original-pill')),
+      findsOneWidget,
+    );
   });
 }

@@ -6,11 +6,13 @@
 /// section's provider — and therefore never spends a credit.
 library;
 
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/lookup/application/lookup_credits_exhausted_provider.dart';
 import 'package:enjoy_player/features/lookup/presentation/lookup_credits_reporting.dart';
 import 'package:enjoy_player/features/lookup/presentation/lookup_section_error_widget.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_expansion_card.dart';
+import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_refresh_icon_button.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_section_auth_gate.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_section_shimmer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -26,6 +28,7 @@ class LookupSectionShell extends StatelessWidget {
     required this.surface,
     required this.bodyBuilder,
     this.leading,
+    this.headerTrailingBuilder,
     super.key,
   });
 
@@ -33,6 +36,7 @@ class LookupSectionShell extends StatelessWidget {
   final bool initiallyExpanded;
   final Widget? leading;
   final AuthRequiredSurface surface;
+  final WidgetBuilder? headerTrailingBuilder;
 
   /// Built inside the auth gate, so it runs only for a signed-in reader.
   final Widget Function(BuildContext context) bodyBuilder;
@@ -43,6 +47,7 @@ class LookupSectionShell extends StatelessWidget {
       title: title,
       initiallyExpanded: initiallyExpanded,
       leading: leading,
+      headerTrailingBuilder: headerTrailingBuilder,
       bodyBuilder: (_) => LookupSectionAuthGate(
         surface: surface,
         child: Builder(builder: bodyBuilder),
@@ -53,8 +58,8 @@ class LookupSectionShell extends StatelessWidget {
 
 /// A lookup sheet section whose body comes from a provider-backed value.
 ///
-/// Owns the whole async shell — the auth gate, the loading shimmer, the
-/// shared error surface and the credits bookkeeping — so a section only
+/// Owns the whole async shell — the auth gate, header refresh control, loading
+/// shimmer, shared error surface, and credits bookkeeping — so a section only
 /// describes its own body.
 class LookupAiSectionCard<T> extends ConsumerWidget {
   const LookupAiSectionCard({
@@ -95,6 +100,27 @@ class LookupAiSectionCard<T> extends ConsumerWidget {
       initiallyExpanded: initiallyExpanded,
       leading: leading,
       surface: surface,
+      headerTrailingBuilder: (_) => Consumer(
+        builder: (context, ref, _) {
+          final authPhase = ref.watch(
+            authCtrlProvider.select(lookupAuthGatePhase),
+          );
+          if (authPhase != LookupAuthGatePhase.signedIn) {
+            return const SizedBox.shrink();
+          }
+          final async = ref.watch(provider);
+          final hasData =
+              async.hasValue ||
+              (async.isLoading && peekInitialData?.call() != null);
+          if (!hasData) return const SizedBox.shrink();
+          return LookupRefreshIconButton(
+            key: ObjectKey(async),
+            l10n: l10n,
+            isRetrying: async.isRefreshing,
+            onRetry: onRetry,
+          );
+        },
+      ),
       bodyBuilder: (_) => Consumer(
         builder: (context, ref, _) {
           final async = ref.watch(provider);

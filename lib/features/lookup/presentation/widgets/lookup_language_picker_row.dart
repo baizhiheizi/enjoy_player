@@ -2,7 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
-import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/language_choice_sheet.dart';
@@ -90,7 +90,6 @@ class LookupLanguagePickerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
     final canSwap = !tagsEqual(sourceLanguage, targetLanguage);
@@ -98,29 +97,30 @@ class LookupLanguagePickerRow extends StatelessWidget {
         .where((x) => !tagsEqual(x, sourceLanguage))
         .toList(growable: false);
 
-    final outerRadius = BorderRadius.circular(t.radiusMd);
-    final r = t.radiusMd;
+    final r = t.radiusControl;
+    final outerRadius = BorderRadius.circular(r);
+    final barHeight = t.segmentHeight;
 
     Widget verticalRule() {
       return Container(
         width: 1,
         margin: EdgeInsets.symmetric(vertical: t.space8),
-        color: scheme.outlineVariant.withValues(alpha: 0.28),
+        color: t.line,
       );
     }
 
     Widget segment({
-      required BorderRadius borderRadius,
+      required BorderRadiusDirectional borderRadius,
       required String semanticsLabel,
       required String text,
       required VoidCallback? onTap,
     }) {
-      return EnjoyTappableSurface(
+      return EnjoyPressable(
         borderRadius: borderRadius,
         onTap: onTap,
         semanticsLabel: semanticsLabel,
         child: SizedBox(
-          height: 44,
+          height: barHeight,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: t.space12),
             child: Row(
@@ -132,15 +132,15 @@ class LookupLanguagePickerRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: tt.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                    style: tt.labelLarge?.copyWith(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: t.ink,
+                    ),
                   ),
                 ),
                 SizedBox(width: t.space4),
-                Icon(
-                  EnjoyIcons.chevronDown,
-                  size: 18,
-                  color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                ),
+                Icon(EnjoyIcons.chevronDown, size: 15, color: t.ink3),
               ],
             ),
           ),
@@ -149,25 +149,24 @@ class LookupLanguagePickerRow extends StatelessWidget {
     }
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: outerRadius,
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.25),
+      decoration: ShapeDecoration(
+        color: t.sunk,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: outerRadius,
+          side: BorderSide(color: t.line),
         ),
       ),
-      child: ClipRRect(
+      child: ClipRSuperellipse(
         borderRadius: outerRadius,
         child: SizedBox(
-          height: 44,
+          height: barHeight,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
                 child: segment(
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(r),
-                    bottomLeft: Radius.circular(r),
+                  borderRadius: BorderRadiusDirectional.horizontal(
+                    start: Radius.circular(r),
                   ),
                   semanticsLabel: l10n.lookupSourceLanguage,
                   text: _label(sourceLanguage),
@@ -177,19 +176,17 @@ class LookupLanguagePickerRow extends StatelessWidget {
               verticalRule(),
               Tooltip(
                 message: l10n.lookupSwapLanguages,
-                child: EnjoyTappableSurface(
+                child: EnjoyPressable(
                   borderRadius: BorderRadius.zero,
                   onTap: canSwap ? onSwap : null,
                   semanticsLabel: l10n.lookupSwapLanguages,
                   child: SizedBox(
-                    width: 44,
+                    width: 40,
                     child: Center(
                       child: Icon(
                         EnjoyIcons.swap,
-                        size: 22,
-                        color: canSwap
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+                        size: 18,
+                        color: canSwap ? t.ink2 : t.ink3.withValues(alpha: 0.4),
                       ),
                     ),
                   ),
@@ -198,9 +195,8 @@ class LookupLanguagePickerRow extends StatelessWidget {
               verticalRule(),
               Expanded(
                 child: segment(
-                  borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(r),
-                    bottomRight: Radius.circular(r),
+                  borderRadius: BorderRadiusDirectional.horizontal(
+                    end: Radius.circular(r),
                   ),
                   semanticsLabel: l10n.lookupTargetLanguage,
                   text: _label(targetLanguage),

@@ -1,4 +1,4 @@
-/// Preview sheet and orchestration for practice poster share flow.
+/// Preview sheet / desktop modal and orchestration for practice poster share flow.
 library;
 
 import 'dart:async';
@@ -7,9 +7,12 @@ import 'dart:math' as math;
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -24,12 +27,34 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double _kDesktopPosterModalWidth = 760;
+const double _kDesktopPosterColumnWidth = 300;
+const double _kDesktopTwoColumnMinWidth = 560;
+
 Future<void> showPracticePosterPreviewSheet(
   BuildContext context,
   WidgetRef ref, {
   required String mediaId,
 }) {
-  return showEnjoySheet<void>(
+  final t = EnjoyThemeTokens.of(context);
+  final wide = MediaQuery.sizeOf(context).width >= t.breakpointMedium;
+  if (wide) {
+    return showEnjoyDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => Dialog(
+        insetPadding: EdgeInsets.all(t.space24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: _kDesktopPosterModalWidth,
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.88,
+          ),
+          child: _PracticePosterPreviewSheet(mediaId: mediaId),
+        ),
+      ),
+    );
+  }
+  return showEnjoyAdaptiveSheet<void>(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,
@@ -62,6 +87,13 @@ class _PracticePosterPreviewSheetState
   }
 
   Future<void> _load() async {
+    if (_loadError != null || _data != null || _coverReady) {
+      setState(() {
+        _loadError = null;
+        _data = null;
+        _coverReady = false;
+      });
+    }
     try {
       final session = ref.read(playerControllerProvider);
       final echo = session?.mediaId == widget.mediaId
@@ -153,99 +185,248 @@ class _PracticePosterPreviewSheetState
     }
   }
 
+  Widget _buildPosterStage(
+    BuildContext context,
+    PracticePosterData data,
+    AppLocalizations l10n,
+    EnjoyThemeTokens t,
+  ) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(t.radiusCard),
+        child: RepaintBoundary(
+          key: _captureKey,
+          child: PracticePosterWidget(
+            data: data,
+            labels: _labels(l10n),
+            onCoverReady: () {
+              if (!mounted || _coverReady) return;
+              setState(() => _coverReady = true);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShareButton(AppLocalizations l10n) {
+    return EnjoyButton.brand(
+      expand: true,
+      icon: _exporting ? null : EnjoyIcons.share,
+      onPressed: _canExport ? () => unawaited(_onExport()) : null,
+      child: _exporting
+          ? const LoadingIcon(size: 20, color: Colors.white)
+          : Text(l10n.practicePosterShareAction),
+    );
+  }
+
+  Widget _buildErrorBody(AppLocalizations l10n, EnjoyThemeTokens t) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: t.space24),
+      child: ErrorState(
+        message: l10n.practicePosterLoadError,
+        onRetry: () => unawaited(_load()),
+      ),
+    );
+  }
+
+  Widget _buildWideDesktop(
+    BuildContext context,
+    AppLocalizations l10n,
+    EnjoyThemeTokens t,
+  ) {
+    final data = _data;
+    return Padding(
+      padding: EdgeInsets.all(t.space24),
+      child: _loadError != null
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.practicePosterPreviewTitle,
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 28,
+                          color: t.ink,
+                        ),
+                      ),
+                    ),
+                    EnjoyIconButton(
+                      icon: EnjoyIcons.close,
+                      variant: EnjoyButtonVariant.ghost,
+                      tooltip: l10n.lookupClose,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                _buildErrorBody(l10n, t),
+              ],
+            )
+          : data == null
+          ? SizedBox(
+              height: 420,
+              child: Center(
+                child: LoadingIcon(
+                  size: 28,
+                  strokeWidth: 2.5,
+                  color: t.brandInk,
+                ),
+              ),
+            )
+          : SizedBox(
+              height: math.min(
+                540.0,
+                math.max(360.0, MediaQuery.sizeOf(context).height * 0.72),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: _kDesktopPosterColumnWidth,
+                    child: Center(
+                      child: _buildPosterStage(context, data, l10n, t),
+                    ),
+                  ),
+                  SizedBox(width: t.space24),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.practicePosterPreviewTitle,
+                                style: enjoyDisplayStyle(
+                                  context,
+                                  size: 30,
+                                  color: t.ink,
+                                ),
+                              ),
+                            ),
+                            EnjoyIconButton(
+                              icon: EnjoyIcons.close,
+                              variant: EnjoyButtonVariant.ghost,
+                              tooltip: l10n.lookupClose,
+                              onPressed: () => Navigator.of(context).pop(),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: t.space8),
+                        Text(
+                          l10n.shadowReadingHint,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: t.ink2, height: 1.55),
+                        ),
+                        const Spacer(),
+                        _buildShareButton(l10n),
+                        SizedBox(height: t.space8),
+                        EnjoyButton.ghost(
+                          expand: true,
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text(l10n.lookupClose),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final data = _data;
-    final sheetMaxHeight = MediaQuery.sizeOf(context).height * 0.92;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= _kDesktopTwoColumnMinWidth) {
+          return _buildWideDesktop(context, l10n, t);
+        }
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          t.space16,
-          t.space8,
-          t.space16,
-          t.space16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: sheetMaxHeight),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: SheetDragHandle()),
-              SizedBox(height: t.space12),
-              Text(
-                l10n.practicePosterPreviewTitle,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
-                textAlign: TextAlign.center,
-              ),
-              SizedBox(height: t.space16),
-              if (_loadError != null)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: t.space24),
-                  child: Text(
-                    l10n.practicePosterLoadError,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: cs.error),
-                  ),
-                )
-              else if (data == null)
-                Expanded(
-                  child: Center(
-                    child: LoadingIcon(
-                      size: 28,
-                      strokeWidth: 2.5,
-                      color: cs.primary,
-                    ),
-                  ),
-                )
-              else ...[
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(bottom: t.space12),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final widthScale =
-                            constraints.maxWidth / practicePosterLogicalWidth;
-                        final scale = math.min(1.0, widthScale);
+        final data = _data;
+        final sheetMaxHeight = MediaQuery.sizeOf(context).height * 0.92;
+        final compactSheet =
+            MediaQuery.sizeOf(context).width < t.breakpointCompact;
 
-                        return Center(
-                          child: Transform.scale(
-                            scale: scale,
-                            alignment: Alignment.topCenter,
-                            child: RepaintBoundary(
-                              key: _captureKey,
-                              child: PracticePosterWidget(
-                                data: data,
-                                labels: _labels(l10n),
-                                onCoverReady: () {
-                                  if (!mounted || _coverReady) return;
-                                  setState(() => _coverReady = true);
-                                },
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              t.space16,
+              compactSheet ? t.space8 : t.space16,
+              t.space16,
+              t.space16 + MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: sheetMaxHeight),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (compactSheet) ...[
+                    const Center(child: SheetDragHandle()),
+                    SizedBox(height: t.space8),
+                  ],
+                  Row(
+                    children: [
+                      SizedBox(width: t.iconButtonSizePhone),
+                      Expanded(
+                        child: Text(
+                          l10n.practicePosterPreviewTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: t.ink,
                               ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      EnjoyIconButton(
+                        icon: EnjoyIcons.close,
+                        variant: EnjoyButtonVariant.ghost,
+                        size: t.iconButtonSizePhone,
+                        tooltip: l10n.lookupClose,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(height: t.space12),
-                EnjoyButton.brand(
-                  onPressed: _canExport ? _onExport : null,
-                  child: _exporting
-                      ? LoadingIcon(size: 20, color: cs.onPrimary)
-                      : Text(l10n.practicePosterShareAction),
-                ),
-              ],
-            ],
+                  SizedBox(height: t.space12),
+                  if (_loadError != null)
+                    _buildErrorBody(l10n, t)
+                  else if (data == null)
+                    Expanded(
+                      child: Center(
+                        child: LoadingIcon(
+                          size: 28,
+                          strokeWidth: 2.5,
+                          color: t.brandInk,
+                        ),
+                      ),
+                    )
+                  else ...[
+                    Expanded(
+                      child: Center(
+                        child: _buildPosterStage(context, data, l10n, t),
+                      ),
+                    ),
+                    SizedBox(height: t.space16),
+                    _buildShareButton(l10n),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

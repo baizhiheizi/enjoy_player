@@ -65,8 +65,43 @@ void main() {
         .firstWhere((t) => (t.children?.length ?? 0) == 3)
         .children!;
     expect(spans.length, 3);
-    expect(spans[1].style!.fontWeight, FontWeight.w700);
+    expect(spans[1].style!.fontWeight, FontWeight.w600);
+    expect(spans[1].style!.backgroundColor, isNotNull);
     expect((spans[1] as TextSpan).text, 'ferry');
+  });
+
+  testWidgets('highlights CJK words inside unspaced Chinese/Japanese lines', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const LookupRequest(
+        selectedText: '火车',
+        sourceLanguage: 'zh-CN',
+        targetLanguage: 'en-US',
+        sourceContext: LookupSourceContext(
+          isVideo: false,
+          startMs: 8000,
+          lineText: '我常坐的那班火车停运了。',
+        ),
+      ),
+    );
+
+    final richTexts = tester.widgetList<RichText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('lookup-source-context')),
+        matching: find.byType(RichText),
+      ),
+    );
+    final spans = richTexts
+        .map((r) => r.text as TextSpan)
+        .expand((root) => root.children ?? const <InlineSpan>[])
+        .whereType<TextSpan>()
+        .firstWhere((t) => (t.children?.length ?? 0) == 3)
+        .children!;
+    expect((spans[1] as TextSpan).text, '火车');
+    expect(spans[1].style!.fontWeight, FontWeight.w600);
+    expect(wholeWordIndexOf('フェリーで川を渡る', 'フェリー'), 0);
   });
 
   testWidgets('video requests use the video heading', (tester) async {
@@ -118,7 +153,7 @@ void main() {
         .whereType<TextSpan>()
         .toList();
     expect(
-      spans.where((s) => s.style?.fontWeight == FontWeight.w700),
+      spans.where((s) => s.style?.fontWeight == FontWeight.w600),
       isEmpty,
       reason: 'time inside timetable must not highlight',
     );

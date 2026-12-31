@@ -219,10 +219,15 @@ void main() {
     expect(container.read(echoPracticeSessionProvider).selectedTakeId, 't1');
   });
 
-  testWidgets('delete asks first, then deletes the take (R2)', (tester) async {
+  testWidgets('delete lives in the trailing menu and asks before deleting', (
+    tester,
+  ) async {
     final l10n = await _loadL10n();
     final (_, deleted) = await pumpList(tester);
 
+    expect(find.byKey(const ValueKey('take-delete-t1')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('take-more-t1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('take-delete-t1')));
     await tester.pumpAndSettle();
     expect(find.text(l10n.shadowRecordingDeleteConfirmTitle), findsOneWidget);
@@ -231,6 +236,19 @@ void main() {
     await tester.tap(find.text(l10n.shadowRecordingDelete).last);
     await tester.pumpAndSettle();
     expect(deleted, ['t1']);
+  });
+
+  testWidgets('scored take overflow menu exposes Re-assess alongside Delete', (
+    tester,
+  ) async {
+    final l10n = await _loadL10n();
+    await pumpList(tester);
+
+    await tester.tap(find.byKey(const ValueKey('take-more-t2')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.assessmentReassess), findsOneWidget);
+    expect(find.text(l10n.shadowRecordingDelete), findsOneWidget);
   });
 
   testWidgets('the pitch toggle flips the loop contour', (tester) async {

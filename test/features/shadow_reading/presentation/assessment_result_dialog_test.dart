@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_sheet.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/selected_word_panel.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,6 +239,47 @@ void main() {
       );
       expect(panel.word.word, 'had');
       expect(panel.word.pronunciationAssessment.accuracyScore, 41);
+    },
+  );
+
+  testWidgets(
+    'AssessmentResultSheet handles empty nBest safely without crashing',
+    (tester) async {
+      await tester.pumpWidget(
+        wrapAssessmentHarness(
+          AssessmentResultSheet(
+            assessment: parseAssessmentResult(kAssessmentResultEmptyJson),
+            localeTag: 'en-US',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.assessmentNoResultSummary), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'AssessmentResultSheet exposes Re-assess when onReassess is set',
+    (tester) async {
+      var calls = 0;
+      await tester.pumpWidget(
+        wrapAssessmentHarness(
+          AssessmentResultSheet(
+            assessment: parseAssessmentResult(kAssessmentResultJson),
+            localeTag: 'en-US',
+            onReassess: () => calls++,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('assessment-reassess-button')),
+      );
+      await tester.pump();
+      expect(calls, 1);
     },
   );
 }

@@ -193,8 +193,43 @@ void main() {
 
     expect(find.textContaining('Take 2'), findsOneWidget);
     expect(find.textContaining('· 92'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('takes-summary-score-meter')),
+      findsOneWidget,
+    );
     expect(find.text(l10n.assessmentLevelExcellent), findsOneWidget);
     expect(find.text('2 takes'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('takes-summary-play'))),
+      const Size(44, 44),
+    );
+  });
+
+  testWidgets('exposes pitch toggle pill even when takes is empty', (
+    tester,
+  ) async {
+    var toggled = 0;
+    final l10n = await _loadL10n();
+    await tester.pumpWidget(
+      _wrap(
+        db: db,
+        preview: preview,
+        child: ShadowTakeSummaryRow(
+          takes: const [],
+          selected: null,
+          onPlayOrPause: (_) {},
+          onOpenList: () {},
+          onTogglePitch: () => toggled++,
+          hasMedia: true,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.pitchContourTitle), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('takes-summary-pitch-toggle')));
+    await tester.pump();
+    expect(toggled, 1);
   });
 
   testWidgets('unscored take says it is not scored yet', (tester) async {

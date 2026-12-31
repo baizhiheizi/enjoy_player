@@ -2,6 +2,7 @@ library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
 import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
@@ -12,7 +13,6 @@ import 'package:enjoy_player/features/lookup/application/lookup_section_provider
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/lookup/presentation/lookup_section_refresh.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_ai_section_card.dart';
-import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_refresh_icon_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,30 +53,16 @@ class DictionaryLookupSection extends ConsumerWidget {
           .read(aiDictionaryCacheProvider)
           .peek(kind: AiKind.dictionary, key: lookupDictionaryCacheKey(params)),
       onRetry: forceRefresh,
-      bodyBuilder: (context, d, async) => _DictionaryBody(
-        d: d,
-        l10n: l10n,
-        refreshControl: LookupRefreshIconButton(
-          key: ObjectKey(async),
-          l10n: l10n,
-          isRetrying: async.isRefreshing,
-          onRetry: forceRefresh,
-        ),
-      ),
+      bodyBuilder: (context, d, async) => _DictionaryBody(d: d, l10n: l10n),
     );
   }
 }
 
 class _DictionaryBody extends StatelessWidget {
-  const _DictionaryBody({
-    required this.d,
-    required this.l10n,
-    required this.refreshControl,
-  });
+  const _DictionaryBody({required this.d, required this.l10n});
 
   final DictionaryResult d;
   final AppLocalizations l10n;
-  final Widget refreshControl;
 
   @override
   Widget build(BuildContext context) {
@@ -86,23 +72,12 @@ class _DictionaryBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Padding(
-                padding: EdgeInsetsDirectional.only(end: t.space40),
-                child: SelectableText(
-                  d.word,
-                  style: tt.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-              PositionedDirectional(top: 0, end: 0, child: refreshControl),
-            ],
+        SelectableText(
+          d.word,
+          style: tt.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: t.ink,
+            letterSpacing: enjoyLetterSpacing(context, -0.2),
           ),
         ),
         SizedBox(height: t.space12),

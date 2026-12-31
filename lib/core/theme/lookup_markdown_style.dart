@@ -1,4 +1,4 @@
-/// Dark-theme markdown styling for lookup sheet AI sections.
+/// Markdown styling for lookup sheet AI sections.
 library;
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
@@ -27,20 +27,24 @@ final class _LookupMarkdownCacheKey {
     required this.scheme,
     required this.textTheme,
     required this.monoStyle,
+    required this.sunk,
+    required this.line,
     required this.space4,
     required this.space8,
     required this.space12,
-    required this.space24,
+    required this.space16,
     required this.radiusSm,
   });
 
   final ColorScheme scheme;
   final TextTheme textTheme;
   final TextStyle? monoStyle;
+  final Color sunk;
+  final Color line;
   final double space4;
   final double space8;
   final double space12;
-  final double space24;
+  final double space16;
   final double radiusSm;
 
   @override
@@ -50,10 +54,12 @@ final class _LookupMarkdownCacheKey {
           scheme == other.scheme &&
           textTheme == other.textTheme &&
           monoStyle == other.monoStyle &&
+          sunk == other.sunk &&
+          line == other.line &&
           space4 == other.space4 &&
           space8 == other.space8 &&
           space12 == other.space12 &&
-          space24 == other.space24 &&
+          space16 == other.space16 &&
           radiusSm == other.radiusSm;
 
   @override
@@ -61,15 +67,17 @@ final class _LookupMarkdownCacheKey {
     scheme,
     textTheme,
     monoStyle,
+    sunk,
+    line,
     space4,
     space8,
     space12,
-    space24,
+    space16,
     radiusSm,
   );
 }
 
-/// Markdown styles aligned with Enjoy's dark UI.
+/// Markdown styles aligned with Enjoy's Duet theme.
 ///
 /// Avoids [MarkdownStyleSheet.fromTheme], which hard-codes light-blue
 /// blockquotes and other light-mode defaults that clash with our surfaces.
@@ -85,10 +93,12 @@ MarkdownStyleSheet buildLookupMarkdownStyleSheet(
     scheme: scheme,
     textTheme: textTheme,
     monoStyle: monoBase,
+    sunk: tokens.sunk,
+    line: tokens.line,
     space4: tokens.space4,
     space8: tokens.space8,
     space12: tokens.space12,
-    space24: tokens.space24,
+    space16: tokens.space16,
     radiusSm: tokens.radiusSm,
   );
   final cached = _lookupMarkdownStyleCache.peek(key);
@@ -112,8 +122,8 @@ MarkdownStyleSheet _buildLookupMarkdownStyleSheetUncached(
   EnjoyThemeTokens tokens,
 ) {
   final body = theme.textTheme.bodyMedium;
-  final calloutFill = scheme.surfaceContainerHigh;
-  final subtleBorder = scheme.outlineVariant.withValues(alpha: 0.35);
+  final calloutFill = tokens.sunk;
+  final subtleBorder = tokens.line;
   final monospaceSize = (body?.fontSize ?? 14) * 0.92;
 
   return MarkdownStyleSheet(
@@ -125,6 +135,7 @@ MarkdownStyleSheet _buildLookupMarkdownStyleSheetUncached(
     p: body?.copyWith(height: 1.45),
     blockSpacing: tokens.space8,
     h1: theme.textTheme.headlineSmall,
+    h1Padding: EdgeInsets.only(top: tokens.space12, bottom: tokens.space4),
     h2: theme.textTheme.titleLarge?.copyWith(
       fontWeight: FontWeight.w600,
       height: 1.2,
@@ -145,7 +156,7 @@ MarkdownStyleSheet _buildLookupMarkdownStyleSheetUncached(
     code: enjoyMonoStyle(
       context,
       size: monospaceSize,
-      weight: FontWeight.w400,
+      weight: FontWeight.w500,
     ).copyWith(backgroundColor: calloutFill, color: scheme.onSurface),
     blockquote: body?.copyWith(color: scheme.onSurfaceVariant, height: 1.45),
     blockquotePadding: EdgeInsets.fromLTRB(
@@ -157,12 +168,7 @@ MarkdownStyleSheet _buildLookupMarkdownStyleSheetUncached(
     blockquoteDecoration: BoxDecoration(
       color: calloutFill,
       borderRadius: BorderRadius.circular(tokens.radiusSm),
-      border: BorderDirectional(
-        start: BorderSide(
-          color: scheme.primary.withValues(alpha: 0.65),
-          width: 3,
-        ),
-      ),
+      border: Border.all(color: subtleBorder),
     ),
     codeblockPadding: EdgeInsets.all(tokens.space12),
     codeblockDecoration: BoxDecoration(
@@ -173,7 +179,7 @@ MarkdownStyleSheet _buildLookupMarkdownStyleSheetUncached(
     horizontalRuleDecoration: BoxDecoration(
       border: Border(top: BorderSide(color: subtleBorder)),
     ),
-    listIndent: tokens.space24,
+    listIndent: tokens.space16,
     listBullet: body?.copyWith(color: scheme.onSurfaceVariant),
     tableHead: body?.copyWith(fontWeight: FontWeight.w600),
     tableBody: body,

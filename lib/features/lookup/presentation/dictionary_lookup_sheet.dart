@@ -1,4 +1,4 @@
-/// Bottom sheet or wide dialog: translation, definition (dictionary), contextual translation.
+/// Bottom sheet or player margin panel: translation, definition, contextual translation.
 library;
 
 import 'dart:async';
@@ -6,11 +6,11 @@ import 'dart:math' as math;
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
-import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
@@ -21,18 +21,21 @@ import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/lookup/presentation/sections/contextual_translation_lookup_section.dart';
 import 'package:enjoy_player/features/lookup/presentation/sections/dictionary_lookup_section.dart';
 import 'package:enjoy_player/features/lookup/presentation/sections/translation_lookup_section.dart';
+import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_action_pills.dart';
+import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_auth_banner.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_credits_banner.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_credits_chip.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_language_picker_row.dart';
+import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_source_context_block.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
-import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
-import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
-import 'package:enjoy_player/features/vocabulary/presentation/add_to_vocabulary_control.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:enjoy_player/features/lookup/presentation/widgets/lookup_source_context_block.dart'
+    show LookupSourceContextBlock, wholeWordIndexOf;
 
 /// [bottomSheet] uses [DraggableScrollableSheet]; [dialog] uses a scroll view with bounded height.
 enum DictionaryLookupPresentation { bottomSheet, dialog }
@@ -162,9 +165,12 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
   Widget _mainColumn(ScrollController scrollCtrl) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final effectiveRequest = _effectiveRequest;
+    final isSheet =
+        widget.presentation == DictionaryLookupPresentation.bottomSheet;
+    final closeAction = widget.onClose ?? () => Navigator.pop(context);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -181,65 +187,99 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (widget.presentation == DictionaryLookupPresentation.bottomSheet)
-              const PaddedSheetDragHandle()
-            else
-              SizedBox(height: t.space8),
+            if (isSheet) ...[
+              const PaddedSheetDragHandle(),
+              constrain(
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(_hPad, 0, 8, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.lookupSheetTitle.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.labelSmall?.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: enjoyLetterSpacing(
+                              context,
+                              11 * 0.09,
+                            ),
+                            color: t.ink3,
+                          ),
+                        ),
+                      ),
+                      const Flexible(
+                        flex: 0,
+                        child: LookupCreditsChip(inline: true),
+                      ),
+                      SizedBox(width: t.space4),
+                      EnjoyIconButton(
+                        icon: EnjoyIcons.close,
+                        variant: EnjoyButtonVariant.ghost,
+                        size: t.iconButtonSizePhone,
+                        tooltip: l10n.lookupClose,
+                        onPressed: closeAction,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ] else
+              constrain(
+                PlayerMarginHeader(
+                  title: l10n.lookupSheetTitle,
+                  onClose: closeAction,
+                ),
+              ),
             constrain(
               Padding(
-                padding: const EdgeInsetsDirectional.only(start: _hPad, end: 4),
+                padding: EdgeInsets.fromLTRB(
+                  _hPad,
+                  isSheet ? 0 : 2,
+                  _hPad,
+                  t.space12,
+                ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
-                        l10n.lookupSheetTitle,
-                        style: tt.labelLarge?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w500,
+                      child: SelectableText(
+                        widget.request.selectedText,
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 28,
+                          height: 1.15,
+                          color: t.ink,
                         ),
                       ),
                     ),
-                    PronounceIconButton(
-                      text: widget.request.selectedText,
-                      localeTag: _sourceLanguage,
-                      surfaceId: PronounceSurfaceId.lookup,
-                    ),
-                    AddToVocabularyControl(request: effectiveRequest),
-                    EnjoyIconButton(
-                      icon: EnjoyIcons.copy,
-                      variant: EnjoyButtonVariant.ghost,
-                      size: 44,
-                      tooltip: l10n.lookupCopy,
-                      onPressed: () => _copySelection(context),
-                    ),
-                    EnjoyIconButton(
-                      icon: EnjoyIcons.close,
-                      variant: EnjoyButtonVariant.ghost,
-                      size: 44,
-                      tooltip: l10n.lookupClose,
-                      onPressed: widget.onClose ?? () => Navigator.pop(context),
-                    ),
+                    if (!isSheet) ...[
+                      SizedBox(width: t.space8),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: LookupCreditsChip(inline: true),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
             constrain(
               Padding(
-                padding: const EdgeInsets.fromLTRB(_hPad, 2, _hPad, 8),
-                child: SelectableText(
-                  widget.request.selectedText,
-                  style: tt.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
-                    letterSpacing: -0.3,
-                  ),
+                padding: EdgeInsets.fromLTRB(_hPad, 0, _hPad, t.space12),
+                child: LookupActionPillsRow(
+                  request: effectiveRequest,
+                  expandPills: isSheet,
+                  onCopy: () => unawaited(_copySelection(context)),
                 ),
               ),
             ),
             constrain(
               Padding(
-                padding: const EdgeInsets.fromLTRB(_hPad, 6, _hPad, 8),
+                padding: EdgeInsets.fromLTRB(_hPad, 0, _hPad, t.space12),
                 child: LookupLanguagePickerRow(
                   sourceLanguage: _sourceLanguage,
                   targetLanguage: _targetLanguage,
@@ -250,11 +290,7 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
                 ),
               ),
             ),
-            constrain(const LookupCreditsChip()),
-            Divider(
-              height: 1,
-              color: scheme.outlineVariant.withValues(alpha: 0.2),
-            ),
+            Divider(height: 1, color: t.line),
             Expanded(
               child: ListView(
                 controller: scrollCtrl,
@@ -262,14 +298,9 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
                   _hPad,
                   t.space12,
                   _hPad,
-                  t.space24,
+                  t.space24 + bottomInset,
                 ),
                 children: [
-                  if (widget.request.sourceContext != null)
-                    LookupSourceContextBlock(
-                      source: widget.request.sourceContext!,
-                      word: widget.request.selectedText,
-                    ),
                   Center(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
@@ -278,13 +309,31 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (widget.request.sourceContext != null)
+                            LookupSourceContextBlock(
+                              source: widget.request.sourceContext!,
+                              word: widget.request.selectedText,
+                            ),
+                          const LookupAuthBanner(),
                           _LookupCreditsBannerSlot(bottomSpace: t.space8),
-                          TranslationLookupSection(request: effectiveRequest),
-                          SizedBox(height: t.space8),
-                          DictionaryLookupSection(request: effectiveRequest),
-                          SizedBox(height: t.space8),
-                          ContextualTranslationLookupSection(
-                            request: effectiveRequest,
+                          LookupAuthScope(
+                            handledByBanner: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TranslationLookupSection(
+                                  request: effectiveRequest,
+                                ),
+                                SizedBox(height: t.space8),
+                                DictionaryLookupSection(
+                                  request: effectiveRequest,
+                                ),
+                                SizedBox(height: t.space8),
+                                ContextualTranslationLookupSection(
+                                  request: effectiveRequest,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -306,7 +355,7 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
     }
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.6,
+      initialChildSize: 0.65,
       minChildSize: 0.35,
       maxChildSize: 0.92,
       expand: false,
@@ -336,99 +385,6 @@ class _LookupCreditsBannerSlot extends ConsumerWidget {
         LookupCreditsBanner(message: message),
         SizedBox(height: bottomSpace),
       ],
-    );
-  }
-}
-
-final L1Store<String, RegExp> _wholeWordPatternCache = L1Store<String, RegExp>(
-  capacity: 64,
-);
-
-/// First occurrence of [word] in [line] as a whole word — not inside a
-/// longer run of letters (so `time` does not light up inside `timetable`).
-/// Unicode-aware: a CJK glyph counts as a boundary.
-int wholeWordIndexOf(String line, String word) {
-  if (word.isEmpty) return -1;
-  var pattern = _wholeWordPatternCache.peek(word);
-  if (pattern == null) {
-    pattern = RegExp(
-      '(?<!\\p{L})${RegExp.escape(word)}(?!\\p{L})',
-      caseSensitive: false,
-      unicode: true,
-    );
-    _wholeWordPatternCache.put(word, pattern);
-  }
-  return line.indexOf(pattern);
-}
-
-/// The board's "In this audio · 0:20" block: the line the word came from,
-/// with the looked-up word bolded.
-class LookupSourceContextBlock extends StatelessWidget {
-  const LookupSourceContextBlock({
-    required this.source,
-    required this.word,
-    super.key,
-  });
-
-  final LookupSourceContext source;
-  final String word;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final tt = Theme.of(context).textTheme;
-    final heading = source.isVideo
-        ? l10n.lookupInThisVideo(formatTranscriptTimestampMs(source.startMs))
-        : l10n.lookupInThisAudio(formatTranscriptTimestampMs(source.startMs));
-    final line = source.lineText;
-    final matchIndex = wholeWordIndexOf(line, word);
-
-    return Padding(
-      key: const ValueKey('lookup-source-context'),
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            heading.toUpperCase(),
-            style: tt.labelSmall?.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 11 * 0.09,
-              color: t.ink3,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text.rich(
-            TextSpan(
-              children: matchIndex < 0
-                  ? [TextSpan(text: line)]
-                  : [
-                      TextSpan(text: line.substring(0, matchIndex)),
-                      TextSpan(
-                        text: line.substring(
-                          matchIndex,
-                          matchIndex + word.length,
-                        ),
-                        style: tt.bodyMedium?.copyWith(
-                          fontSize: 14.5,
-                          height: 1.45,
-                          fontWeight: FontWeight.w700,
-                          color: t.ink2,
-                        ),
-                      ),
-                      TextSpan(text: line.substring(matchIndex + word.length)),
-                    ],
-            ),
-            style: tt.bodyMedium?.copyWith(
-              fontSize: 14.5,
-              height: 1.45,
-              color: t.ink2,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

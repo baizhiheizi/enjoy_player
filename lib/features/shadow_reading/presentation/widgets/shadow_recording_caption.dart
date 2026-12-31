@@ -1,5 +1,6 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
@@ -8,10 +9,8 @@ String _formatSecsOneDecimal(double seconds) {
   return seconds.toStringAsFixed(1);
 }
 
-/// Live recording caption `0.0 s / 1.2 s` (+ over-target error badge) with
-/// `Semantics`.
-///
-/// Extracted from `shadow_reading_panel.dart` — see issue #180.
+/// Live recording caption `0.0 s / 1.2 s` (+ over-target badge) with
+/// `Semantics`. Safe inside both bounded and unbounded horizontal parents.
 class ShadowRecordingCaptionRow extends StatelessWidget {
   const ShadowRecordingCaptionRow({
     required this.elapsedSec,
@@ -36,6 +35,7 @@ class ShadowRecordingCaptionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final monoStyle = enjoyMonoStyle(context, size: 12.5, color: tok.ink2);
     if (targetSec > 0) {
       return Semantics(
         label: l10n.shadowRecordingElapsedSemantics(
@@ -44,33 +44,39 @@ class ShadowRecordingCaptionRow extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: tok.space8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: tok.space8,
+            runSpacing: tok.space4,
             children: [
               Text(
                 l10n.shadowRecordingElapsedCountdown(
                   _formatSecsOneDecimal(elapsedSec),
                   _formatSecsOneDecimal(targetSec),
                 ),
-                style: tt.labelMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: monoStyle,
               ),
-              if (overTarget) ...[
-                SizedBox(width: tok.space8),
-                Icon(EnjoyIcons.dot, size: 8, color: scheme.error),
-                SizedBox(width: tok.space4),
-                Flexible(
-                  child: Text(
-                    l10n.shadowRecordingOverTarget(
-                      _formatSecsOneDecimal(overBySec),
+              if (overTarget)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(EnjoyIcons.dot, size: 8, color: tok.danger),
+                    SizedBox(width: tok.space4),
+                    Text(
+                      l10n.shadowRecordingOverTarget(
+                        _formatSecsOneDecimal(overBySec),
+                      ),
+                      style: enjoyMonoStyle(
+                        context,
+                        size: 11.5,
+                        color: tok.danger,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    style: tt.labelSmall?.copyWith(color: scheme.error),
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                  ),
+                  ],
                 ),
-              ],
             ],
           ),
         ),
@@ -80,9 +86,7 @@ class ShadowRecordingCaptionRow extends StatelessWidget {
     return Center(
       child: Text(
         l10n.shadowRecordingElapsedSeconds(_formatSecsOneDecimal(elapsedSec)),
-        style: tt.labelMedium?.copyWith(
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
+        style: monoStyle,
       ),
     );
   }

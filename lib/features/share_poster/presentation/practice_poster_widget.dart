@@ -49,117 +49,137 @@ class PracticePosterWidget extends StatelessWidget {
     final accent = generativeAccentForSeed(data.coverSeed);
     final hasQuote = data.quote != null && !data.quote!.isEmpty;
 
-    return SizedBox(
-      width: practicePosterLogicalWidth,
-      height: practicePosterLogicalHeight,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.gradientStartDark,
-              AppColors.gradientEndDark,
-              accent.withValues(alpha: 0.08),
-            ],
-            stops: const [0.0, 0.72, 1.0],
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  const EnjoyLogo(size: 28),
-                  const Spacer(),
-                  Text(
-                    labels.tagline,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.brandOnDark.withValues(alpha: 0.85),
-                      letterSpacing: 0.2,
-                    ),
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+      child: SizedBox(
+        width: practicePosterLogicalWidth,
+        height: practicePosterLogicalHeight,
+        child: ColoredBox(
+          color: AppColors.brandArtGround,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.brandArtGround,
+                  AppColors.gradientEndDark,
+                  Color.alphaBlend(
+                    accent.withValues(alpha: 0.12),
+                    AppColors.brandArtGround,
                   ),
                 ],
+                stops: const [0.0, 0.72, 1.0],
               ),
-              const SizedBox(height: 18),
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.32),
-                          blurRadius: 22,
-                          spreadRadius: -6,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const EnjoyLogo(size: 28),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          labels.tagline.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.72),
+                                letterSpacing: enjoyLetterSpacing(context, 1.0),
+                              ),
                         ),
-                      ],
-                    ),
-                    child: PracticePosterCover(
-                      data: data,
-                      onCoverReady: onCoverReady,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.14),
+                          ),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(1),
+                        child: ClipRSuperellipse(
+                          borderRadius: BorderRadius.circular(13),
+                          child: PracticePosterCover(
+                            data: data,
+                            onCoverReady: onCoverReady,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                data.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  height: 1.28,
-                  color: Colors.white,
-                ),
-              ),
-              if (hasQuote) ...[
-                const Spacer(),
-                _PracticePosterQuoteBlock(quote: data.quote!, accent: accent),
-                const Spacer(),
-              ] else
-                const Spacer(),
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatTile(
-                      value: '${data.takes}',
-                      label: labels.takesLabel,
+                  const SizedBox(height: 14),
+                  Text(
+                    data.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.28,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (hasQuote) ...[
+                    const Spacer(),
+                    _PracticePosterQuoteBlock(
+                      quote: data.quote!,
                       accent: accent,
                     ),
+                    const Spacer(),
+                  ] else
+                    const Spacer(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _StatTile(
+                          value: '${data.takes}',
+                          label: labels.takesLabel,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _StatTile(
+                          value: '${data.sentencesPracticed}',
+                          label: labels.sentencesLabel,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _StatTile(
+                          value: formatPracticeDurationMs(
+                            data.spokenDurationMs,
+                          ),
+                          label: labels.spokenLabel,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _StatTile(
-                      value: '${data.sentencesPracticed}',
-                      label: labels.sentencesLabel,
-                      accent: accent,
-                    ),
+                  const SizedBox(height: 14),
+                  Divider(
+                    height: 24,
+                    thickness: 1,
+                    color: Colors.white.withValues(alpha: 0.14),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _StatTile(
-                      value: formatPracticeDurationMs(data.spokenDurationMs),
-                      label: labels.spokenLabel,
-                      accent: accent,
-                    ),
-                  ),
+                  _PracticePosterFooter(labels: labels),
                 ],
               ),
-              const SizedBox(height: 14),
-              Divider(
-                height: 24,
-                thickness: 1,
-                color: accent.withValues(alpha: 0.18),
-              ),
-              _PracticePosterFooter(labels: labels, accent: accent),
-            ],
+            ),
           ),
         ),
       ),

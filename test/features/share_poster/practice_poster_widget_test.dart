@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
 import 'package:enjoy_player/features/share_poster/presentation/practice_poster_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,6 +64,50 @@ void main() {
     expect(find.text('5'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('2m 5s'), findsOneWidget);
+
+    final coloredBox = tester.widget<ColoredBox>(
+      find
+          .descendant(
+            of: find.byType(PracticePosterWidget),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(coloredBox.color, AppColors.brandArtGround);
+  });
+
+  testWidgets('PracticePosterWidget resists large system font scaling', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 760));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: Scaffold(
+              body: Center(
+                child: PracticePosterWidget(
+                  data: _data,
+                  labels: PracticePosterLabels(
+                    tagline: 'Very long localized shadow reading tagline',
+                    takesLabel: 'Takes',
+                    sentencesLabel: 'Sentences',
+                    spokenLabel: 'Spoken',
+                    qrHint: 'Scan to download Enjoy Player',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

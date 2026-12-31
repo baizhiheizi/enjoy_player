@@ -5,6 +5,7 @@ library;
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_progress_ring.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,9 @@ class OverallScoreRing extends StatelessWidget {
     required this.scheme,
     required this.tt,
     this.trailing,
+    this.diameter = 112,
+    this.showHeaderLabel = true,
+    this.showLevelPill = true,
     super.key,
   });
 
@@ -24,6 +28,9 @@ class OverallScoreRing extends StatelessWidget {
   final ColorScheme scheme;
   final TextTheme tt;
   final Widget? trailing;
+  final double diameter;
+  final bool showHeaderLabel;
+  final bool showLevelPill;
 
   @override
   Widget build(BuildContext context) {
@@ -31,52 +38,70 @@ class OverallScoreRing extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final level = assessmentScoreLevel(score);
     final color = assessmentScoreColor(t, level);
+    final trackColor = assessmentScoreBackground(t, level);
+    final strokeWidth = diameter <= 92 ? 7.0 : 8.5;
+    final numberSize = diameter <= 92 ? 32.0 : 40.0;
+
+    final ring = Semantics(
+      label: '$label: $score',
+      child: SizedBox(
+        width: diameter,
+        height: diameter,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            SizedBox.expand(
+              child: CustomPaint(
+                painter: EnjoyProgressRingPainter(
+                  progress: (score / 100).clamp(0.0, 1.0),
+                  trackColor: trackColor,
+                  progressColor: color,
+                  strokeWidth: strokeWidth,
+                ),
+              ),
+            ),
+            Text(
+              '$score',
+              style: enjoyDisplayStyle(
+                context,
+                size: numberSize,
+                color: t.ink,
+                height: 1,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!showHeaderLabel && !showLevelPill && trailing == null) {
+      return ring;
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label.toUpperCase(),
-          style: tt.labelSmall?.copyWith(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.88,
-            color: t.ink3,
+        if (showHeaderLabel) ...[
+          Text(
+            label.toUpperCase(),
+            style: tt.labelSmall?.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: enjoyLetterSpacing(context, 0.88),
+              color: t.ink3,
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: 132,
-          height: 132,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox.expand(
-                child: CircularProgressIndicator(
-                  value: (score / 100).clamp(0.0, 1.0),
-                  strokeWidth: 9,
-                  strokeCap: StrokeCap.round,
-                  backgroundColor: assessmentScoreBackground(t, level),
-                  color: color,
-                ),
-              ),
-              Text(
-                '$score',
-                style: enjoyDisplayStyle(
-                  context,
-                  size: 46,
-                  color: t.ink,
-                  height: 1,
-                ),
-              ),
-            ],
+          const SizedBox(height: 8),
+        ],
+        ring,
+        if (showLevelPill) ...[
+          const SizedBox(height: 10),
+          AssessmentLevelPill(
+            level: level,
+            label: assessmentScoreLevelLabel(l10n, level),
           ),
-        ),
-        const SizedBox(height: 12),
-        AssessmentLevelPill(
-          level: level,
-          label: assessmentScoreLevelLabel(l10n, level),
-        ),
-        if (trailing != null) ...[const SizedBox(height: 12), trailing!],
+        ],
+        if (trailing != null) ...[const SizedBox(height: 10), trailing!],
       ],
     );
   }
@@ -131,12 +156,14 @@ class ScoreBar extends StatelessWidget {
     required this.label,
     required this.value,
     required this.scheme,
+    this.compact = false,
     super.key,
   });
 
   final String label;
   final int value;
   final ColorScheme scheme;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -144,39 +171,58 @@ class ScoreBar extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final level = assessmentScoreLevel(value);
     final color = assessmentScoreColor(t, level);
+    final fraction = (value / 100).clamp(0.0, 1.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
             Expanded(
               child: Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: tt.bodyMedium?.copyWith(
+                  fontSize: compact ? 12.5 : 14,
                   fontWeight: FontWeight.w500,
                   color: t.ink2,
                 ),
               ),
             ),
+            const SizedBox(width: 6),
             Text(
               '$value',
               style: enjoyMonoStyle(
                 context,
-                size: 14,
+                size: compact ? 13 : 14,
                 weight: FontWeight.w600,
                 color: color,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: compact ? 4 : 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: (value / 100).clamp(0.0, 1.0),
-            minHeight: 6,
-            backgroundColor: assessmentScoreBackground(t, level),
-            color: color,
+          child: SizedBox(
+            height: compact ? 5 : 6,
+            child: ColoredBox(
+              color: assessmentScoreBackground(t, level),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: fraction,
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ],

@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_credits_notice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -27,11 +28,13 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pump();
 }
 
-Finder _idleRetryButton() =>
-    find.widgetWithIcon(TextButton, EnjoyIcons.refresh);
+Finder _idleRetryButton() => find.descendant(
+  of: find.byType(EnjoyButton),
+  matching: find.byIcon(EnjoyIcons.refresh),
+);
 
 Finder _busyRetryButton() => find.descendant(
-  of: find.byType(TextButton),
+  of: find.byType(EnjoyButton),
   matching: find.byType(LoadingIcon),
 );
 
@@ -52,7 +55,7 @@ void main() {
     expect(find.text('out of credits'), findsOneWidget);
     expect(find.text(_localizedRetryLabel(tester)), findsOneWidget);
     expect(find.byIcon(EnjoyIcons.wallet), findsOneWidget);
-    expect(find.byType(TextButton), findsOneWidget);
+    expect(find.byType(EnjoyButton), findsOneWidget);
     expect(_idleRetryButton(), findsOneWidget);
     expect(find.byType(LoadingIcon), findsNothing);
   });
@@ -70,7 +73,7 @@ void main() {
     await tester.pump();
     expect(taps, 1);
     expect(_busyRetryButton(), findsOneWidget);
-    final button = tester.widget<TextButton>(find.byType(TextButton));
+    final button = tester.widget<EnjoyButton>(find.byType(EnjoyButton));
     expect(button.onPressed, isNull);
   });
 
@@ -86,9 +89,9 @@ void main() {
     );
 
     expect(_busyRetryButton(), findsOneWidget);
-    final button = tester.widget<TextButton>(find.byType(TextButton));
+    final button = tester.widget<EnjoyButton>(find.byType(EnjoyButton));
     expect(button.onPressed, isNull);
-    await tester.tap(find.byType(TextButton), warnIfMissed: false);
+    await tester.tap(find.byType(EnjoyButton), warnIfMissed: false);
     await tester.pump();
     expect(taps, 0);
     expect(find.byType(LoadingIcon), findsOneWidget);
@@ -120,7 +123,7 @@ void main() {
       await tester.pumpWidget(_wrap(build()));
       await tester.pump();
       expect(find.byType(LoadingIcon), findsNothing);
-      final button = tester.widget<TextButton>(find.byType(TextButton));
+      final button = tester.widget<EnjoyButton>(find.byType(EnjoyButton));
       expect(button.onPressed, isNotNull);
 
       await tester.tap(_idleRetryButton());

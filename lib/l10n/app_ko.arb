@@ -347,7 +347,6 @@
   "hotkeysDescLibrarySearch": "검색에 포커스",
   "hotkeysDescCloseModal": "오버레이 닫기, 전체 화면 종료 또는 녹음 취소",
   "assessmentTitle": "발음 평가",
-  "assessmentDescription": "읽기에 대한 상세 채점입니다.",
   "assessmentRun": "발음 평가 실행",
   "assessmentView": "발음 평가 보기",
   "assessmentReassess": "다시 평가",
@@ -1240,8 +1239,6 @@
   "playerDictationPreviousAttempts": "이전 받아쓰기 ({count})",
   "playerDictationAttemptAccuracy": "정확도 {accuracy}%",
   "playerDictationRecordAgain": "다시 녹음",
-  "playerDictationRecordRetelling": "다시 말하기 녹음",
-  "playerDictationRecordRetellingHotkey": "다시 말하기 녹음 (R)",
   "playerDictationHeaderListen": "받아쓰기 — 듣고 다시 말하기",
   "playerDictationHeaderChecked": "받아쓰기 — 확인 완료",
   "playerDictationNoSpeechDetected": "음성이 감지되지 않았습니다",
@@ -1542,5 +1539,8 @@
   "craftTranscribingLongAudio": "긴 녹음 전사 중…",
   "craftLongAudioUploadFailed": "업로드 또는 전사에 실패했습니다. 다시 녹음하지 않고 재시도할 수 있습니다.",
   "craftRetryUpload": "업로드 재시도",
-  "craftDiscardUpload": "삭제"
+  "craftDiscardUpload": "삭제",
+  "assessmentVoiceOriginal": "원어민",
+  "assessmentVoiceMyTake": "내 녹음",
+  "pitchContourEmpty": "감지된 유성 음높이가 없습니다"
 }

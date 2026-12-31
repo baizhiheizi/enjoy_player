@@ -1083,9 +1083,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assessmentTitle => '발음 평가';
 
   @override
-  String get assessmentDescription => '읽기에 대한 상세 채점입니다.';
-
-  @override
   String get assessmentRun => '발음 평가 실행';
 
   @override
@@ -3885,12 +3882,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playerDictationRecordAgain => '다시 녹음';
 
   @override
-  String get playerDictationRecordRetelling => '다시 말하기 녹음';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => '다시 말하기 녹음 (R)';
-
-  @override
   String get playerDictationHeaderListen => '받아쓰기 — 듣고 다시 말하기';
 
   @override
@@ -4941,4 +4932,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '삭제';
+
+  @override
+  String get assessmentVoiceOriginal => '원어민';
+
+  @override
+  String get assessmentVoiceMyTake => '내 녹음';
+
+  @override
+  String get pitchContourEmpty => '감지된 유성 음높이가 없습니다';
 }

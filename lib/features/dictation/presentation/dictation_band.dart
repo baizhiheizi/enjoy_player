@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
+import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/domain/transcript_constants.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -42,6 +43,7 @@ class DictationBand extends StatefulWidget {
 
 class _DictationBandState extends State<DictationBand> {
   Timer? _peekTimer;
+  bool _hovering = false;
   List<DictationBandWord>? _cachedBandWords;
 
   void _syncBandWords() {
@@ -75,6 +77,7 @@ class _DictationBandState extends State<DictationBand> {
         (oldWidget.diffResult == null && widget.diffResult != null)) {
       _peekTimer?.cancel();
       _peekTimer = null;
+      _hovering = false;
     }
     if (widget.prebuiltWords != null) {
       _cachedBandWords = widget.prebuiltWords;
@@ -93,6 +96,13 @@ class _DictationBandState extends State<DictationBand> {
     super.dispose();
   }
 
+  void _setHover(bool value) {
+    runOutsideMouseTrackerIfMounted(() => mounted, () {
+      if (_hovering == value) return;
+      setState(() => _hovering = value);
+    });
+  }
+
   void _startPeek() {
     Haptics.impactMedium(context);
     _peekTimer?.cancel();
@@ -109,6 +119,12 @@ class _DictationBandState extends State<DictationBand> {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context);
     final diff = widget.diffResult;
+    final effectiveStyle =
+        widget.textStyle ??
+        (Theme.of(context).textTheme.titleMedium ??
+                DefaultTextStyle.of(context).style)
+            .copyWith(fontSize: 18);
+    final fontSize = effectiveStyle.fontSize ?? 18.0;
 
     if (diff == null) {
       final bandWords =
@@ -125,68 +141,52 @@ class _DictationBandState extends State<DictationBand> {
               words: bandWords,
               currentPlaybackMs: widget.currentPlaybackMs,
             );
-
-      if (_peekTimer != null) {
-        final peekStyle =
-            widget.textStyle ??
-            Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18);
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Semantics(
-            button: true,
-            onLongPress: _startPeek,
-            onTap: _startPeek,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onLongPress: _startPeek,
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    for (var i = 0; i < bandWords.length; i++) ...[
-                      if (i > 0) const TextSpan(text: ' '),
-                      TextSpan(text: bandWords[i].text, style: peekStyle),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      }
+      final peeking = _peekTimer != null || _hovering;
 
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Semantics(
-          button: true,
-          onLongPress: _startPeek,
-          onTap: _startPeek,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
+        child: MouseRegion(
+          onEnter: (_) => _setHover(true),
+          onExit: (_) => _setHover(false),
+          child: Semantics(
             onLongPress: _startPeek,
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (var i = 0; i < bandWords.length; i++)
-                  _buildMaskedWordBlock(
-                    word: bandWords[i],
-                    isActive: i == activeIndex,
-                    isPast: activeIndex != null && i < activeIndex,
-                    t: t,
-                  ),
-              ],
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPress: _startPeek,
+              child: peeking
+                  ? Text.rich(
+                      TextSpan(
+                        children: [
+                          for (var i = 0; i < bandWords.length; i++) ...[
+                            if (i > 0) const TextSpan(text: ' '),
+                            TextSpan(
+                              text: bandWords[i].text,
+                              style: effectiveStyle,
+                            ),
+                          ],
+                        ],
+                      ),
+                    )
+                  : Wrap(
+                      spacing: 6,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        for (var i = 0; i < bandWords.length; i++)
+                          _buildMaskedWordBlock(
+                            word: bandWords[i],
+                            isActive: i == activeIndex,
+                            isPast: activeIndex != null && i < activeIndex,
+                            barHeight: fontSize * 0.62,
+                            t: t,
+                          ),
+                      ],
+                    ),
             ),
           ),
         ),
       );
     }
-
-    final effectiveStyle =
-        widget.textStyle ??
-        (Theme.of(context).textTheme.titleMedium ??
-                DefaultTextStyle.of(context).style)
-            .copyWith(fontSize: 18);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,27 +215,32 @@ class _DictationBandState extends State<DictationBand> {
     required DictationBandWord word,
     required bool isActive,
     required bool isPast,
+    required double barHeight,
     required EnjoyThemeTokens t,
   }) {
-    Color bg;
-    Border? border;
+    final Color bg;
+    final BorderSide side;
 
     if (isActive) {
       bg = t.originalSoft;
-      border = Border.all(color: t.original, width: 1.5);
+      side = BorderSide(color: t.original, width: 1.5);
     } else if (isPast) {
-      bg = t.originalSoft.withValues(alpha: 0.5);
+      bg = t.original.withValues(alpha: 0.35);
+      side = BorderSide.none;
     } else {
-      bg = t.sunk;
+      bg = t.shape;
+      side = BorderSide.none;
     }
 
     return Container(
       width: word.blockWidth,
-      height: 14,
-      decoration: BoxDecoration(
+      height: barHeight,
+      decoration: ShapeDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(4),
-        border: border,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(4),
+          side: side,
+        ),
       ),
     );
   }
@@ -250,19 +255,22 @@ class _DictationBandState extends State<DictationBand> {
         return TextSpan(
           text: token.word,
           style: baseStyle.copyWith(
-            color: t.originalInk,
+            color: t.scoreGood,
             fontWeight: FontWeight.w600,
           ),
         );
       case DictationWordDiffOp.missed:
         return WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: t.danger.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(4),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: ShapeDecoration(
+              color: t.scoreBadContainer,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
             ),
             child: Text(
               '[${token.word}]',
@@ -275,20 +283,23 @@ class _DictationBandState extends State<DictationBand> {
         );
       case DictationWordDiffOp.extra:
         return WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: t.youSoft,
-              borderRadius: BorderRadius.circular(4),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: ShapeDecoration(
+              color: t.scoreWarnContainer,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
             ),
             child: Text(
               token.word,
               style: baseStyle.copyWith(
-                color: t.youInk,
+                color: t.scoreWarn,
                 decoration: TextDecoration.lineThrough,
-                decorationColor: t.youInk,
+                decorationColor: t.scoreWarn,
               ),
             ),
           ),
@@ -308,7 +319,7 @@ class _DictationBandState extends State<DictationBand> {
       children: [
         _legendItem(
           tt: tt,
-          color: t.originalInk,
+          color: t.scoreGood,
           label: l10n?.playerDictationLegendCorrect ?? 'Correct',
         ),
         _legendItem(
@@ -319,7 +330,7 @@ class _DictationBandState extends State<DictationBand> {
         ),
         _legendItem(
           tt: tt,
-          color: t.youInk,
+          color: t.scoreWarn,
           label: l10n?.playerDictationLegendExtra ?? 'Extra',
           lineThrough: true,
         ),
@@ -350,6 +361,7 @@ class _DictationBandState extends State<DictationBand> {
             color: color,
             fontWeight: FontWeight.w500,
             decoration: lineThrough ? TextDecoration.lineThrough : null,
+            decorationColor: color,
           ),
         ),
       ],
