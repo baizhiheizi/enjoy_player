@@ -1,8 +1,8 @@
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
-import 'package:enjoy_player/core/presentation/section_label.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
@@ -24,6 +24,11 @@ class LlmByokForm extends StatefulWidget {
     this.onPresetSelected,
     this.maskedApiKeyPreview,
     this.onFetchModels,
+    this.baseUrlError,
+    this.apiKeyError,
+    this.modelError,
+    this.onFieldChanged,
+    this.twoColumn = false,
   });
 
   final LlmApiSpec apiSpec;
@@ -40,6 +45,11 @@ class LlmByokForm extends StatefulWidget {
     required String apiKey,
   })?
   onFetchModels;
+  final String? baseUrlError;
+  final String? apiKeyError;
+  final String? modelError;
+  final VoidCallback? onFieldChanged;
+  final bool twoColumn;
 
   @override
   State<LlmByokForm> createState() => _LlmByokFormState();
@@ -51,161 +61,209 @@ class _LlmByokFormState extends State<LlmByokForm> {
   List<String> _fetchedModels = const [];
 
   @override
+  void didUpdateWidget(covariant LlmByokForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.apiSpec != widget.apiSpec) {
+      _fetchedModels = const [];
+      _fetchModelsError = null;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final presets = presetsForSpec(widget.apiSpec);
+    final monoStyle = enjoyMonoStyle(context, size: 13.5, color: t.ink);
+    final isOpenAi = widget.apiSpec == LlmApiSpec.openAiCompatible;
+
+    final protocolField = EnjoyDropdownField<LlmApiSpec>(
+      label: l10n.settingsAiProvidersLlmSpecLabel,
+      value: widget.apiSpec,
+      items: [
+        (LlmApiSpec.openAiCompatible, l10n.settingsAiProvidersLlmSpecOpenAi),
+        (
+          LlmApiSpec.anthropicCompatible,
+          l10n.settingsAiProvidersLlmSpecAnthropic,
+        ),
+        (LlmApiSpec.googleCompatible, l10n.settingsAiProvidersLlmSpecGoogle),
+      ],
+      onChanged: (spec) => widget.onSpecChanged?.call(spec),
+    );
+
+    final baseUrlField = EnjoyLabeledField(
+      label: l10n.settingsAiProvidersBaseUrlLabel,
+      child: TextFormField(
+        key: const Key('llm_byok_base_url'),
+        controller: widget.baseUrlController,
+        style: monoStyle,
+        onChanged: (_) => widget.onFieldChanged?.call(),
+        decoration: InputDecoration(
+          hintText: l10n.settingsAiProvidersBaseUrlHint,
+          errorText: widget.baseUrlError,
+        ),
+        keyboardType: TextInputType.url,
+        autofillHints: const [AutofillHints.url],
+      ),
+    );
+
+    final apiKeyField = ByokApiKeyField(
+      controller: widget.apiKeyController,
+      hasExistingKey: widget.hasExistingKey,
+      labelText: l10n.settingsAiProvidersApiKeyLabel,
+      maskedPreview: widget.maskedApiKeyPreview,
+      errorText: widget.apiKeyError,
+      onChanged: (_) => widget.onFieldChanged?.call(),
+    );
+
+    final fetchButton = EnjoyButton.secondary(
+      onPressed: _fetchingModels || widget.onFetchModels == null
+          ? null
+          : _fetchModels,
+      child: _fetchingModels
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const LoadingIcon(size: 14),
+                SizedBox(width: t.space8),
+                Text(l10n.settingsAiProvidersFetchModels),
+              ],
+            )
+          : Text(l10n.settingsAiProvidersFetchModels),
+    );
+
+    final modelField = EnjoyLabeledField(
+      label: l10n.settingsAiProvidersModelLabel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: widget.modelController,
+                  style: monoStyle,
+                  onChanged: (_) => widget.onFieldChanged?.call(),
+                  decoration: InputDecoration(errorText: widget.modelError),
+                  autocorrect: false,
+                ),
+              ),
+              if (isOpenAi) ...[SizedBox(width: t.space8), fetchButton],
+            ],
+          ),
+          if (_fetchModelsError != null) ...[
+            SizedBox(height: t.space8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(EnjoyIcons.error, size: 15, color: t.danger),
+                SizedBox(width: t.space8),
+                Expanded(
+                  child: Text(
+                    _fetchModelsError!,
+                    style: tt.bodySmall?.copyWith(color: t.danger),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (isOpenAi && _fetchedModels.isNotEmpty) ...[
+            SizedBox(height: t.space8),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: widget.modelController,
+              builder: (context, value, _) {
+                final current = value.text.trim();
+                return EnjoyDropdownField<String>(
+                  label: l10n.settingsAiProvidersFetchedModelsLabel,
+                  hint: l10n.settingsAiProvidersSelectModelHint,
+                  value: _fetchedModels.contains(current) ? current : null,
+                  items: [for (final id in _fetchedModels) (id, id)],
+                  onChanged: (selected) {
+                    setState(() => widget.modelController.text = selected);
+                    widget.onFieldChanged?.call();
+                  },
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+
+    final presetsBlock = presets.isEmpty
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.settingsAiProvidersPresetsLabel,
+                style: tt.labelMedium?.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink2,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: t.space8,
+                runSpacing: t.space8,
+                children: [
+                  for (final preset in presets)
+                    _PresetPill(
+                      label: preset.label,
+                      selected: widget.presetId == preset.id,
+                      onTap: () => widget.onPresetSelected?.call(preset),
+                    ),
+                ],
+              ),
+            ],
+          );
+
+    if (widget.twoColumn) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (presetsBlock != null) ...[
+            presetsBlock,
+            SizedBox(height: t.space16),
+          ],
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: protocolField),
+              SizedBox(width: t.space12),
+              Expanded(child: baseUrlField),
+            ],
+          ),
+          SizedBox(height: t.space12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: apiKeyField),
+              SizedBox(width: t.space12),
+              Expanded(child: modelField),
+            ],
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionLabel(
-          icon: EnjoyIcons.hub,
-          text: l10n.settingsAiProvidersLlmSpecLabel,
-        ),
-        SizedBox(height: t.space8),
-        SegmentedButton<LlmApiSpec>(
-          segments: [
-            ButtonSegment(
-              value: LlmApiSpec.openAiCompatible,
-              label: Text(l10n.settingsAiProvidersLlmSpecOpenAi),
-            ),
-            ButtonSegment(
-              value: LlmApiSpec.anthropicCompatible,
-              label: Text(l10n.settingsAiProvidersLlmSpecAnthropic),
-            ),
-            ButtonSegment(
-              value: LlmApiSpec.googleCompatible,
-              label: Text(l10n.settingsAiProvidersLlmSpecGoogle),
-            ),
-          ],
-          selected: {widget.apiSpec},
-          onSelectionChanged: (selected) {
-            final spec = selected.first;
-            widget.onSpecChanged?.call(spec);
-          },
-          style: SegmentedButton.styleFrom(
-            visualDensity: VisualDensity.comfortable,
-            selectedBackgroundColor: cs.primaryContainer.withValues(
-              alpha: 0.55,
-            ),
-            selectedForegroundColor: cs.onPrimaryContainer,
-            foregroundColor: cs.onSurfaceVariant,
-            side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.32)),
-          ),
-        ),
-        SizedBox(height: t.space16),
-        if (presets.isNotEmpty) ...[
-          SectionLabel(
-            icon: EnjoyIcons.bolt,
-            text: l10n.settingsAiProvidersPresetsLabel,
-          ),
-          SizedBox(height: t.space8),
-          Wrap(
-            spacing: t.space8,
-            runSpacing: t.space8,
-            children: [
-              for (final preset in presets)
-                _PresetPill(
-                  label: preset.label,
-                  selected: widget.presetId == preset.id,
-                  onTap: () => widget.onPresetSelected?.call(preset),
-                ),
-            ],
-          ),
-          SizedBox(height: t.space16),
-        ],
-        TextFormField(
-          key: const Key('llm_byok_base_url'),
-          controller: widget.baseUrlController,
-          decoration: InputDecoration(
-            labelText: l10n.settingsAiProvidersBaseUrlLabel,
-            hintText: l10n.settingsAiProvidersBaseUrlHint,
-          ),
-          keyboardType: TextInputType.url,
-          autofillHints: const [AutofillHints.url],
-        ),
-        SizedBox(height: t.space12),
-        ByokApiKeyField(
-          controller: widget.apiKeyController,
-          hasExistingKey: widget.hasExistingKey,
-          labelText: l10n.settingsAiProvidersApiKeyLabel,
-          maskedPreview: widget.maskedApiKeyPreview,
-        ),
-        SizedBox(height: t.space12),
-        TextFormField(
-          controller: widget.modelController,
-          decoration: InputDecoration(
-            labelText: l10n.settingsAiProvidersModelLabel,
-          ),
-        ),
-        if (widget.apiSpec == LlmApiSpec.openAiCompatible) ...[
+        if (presetsBlock != null) ...[
+          presetsBlock,
           SizedBox(height: t.space12),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(t.radiusMd),
-              border: Border.all(
-                color: cs.outlineVariant.withValues(alpha: 0.18),
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.all(t.space12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.settingsAiProvidersFetchedModelsLabel,
-                      style: tt.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                        height: 1.3,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: t.space12),
-                  EnjoyButton.secondary(
-                    size: EnjoyButtonSize.small,
-                    onPressed: _fetchingModels || widget.onFetchModels == null
-                        ? null
-                        : _fetchModels,
-                    icon: _fetchingModels ? null : EnjoyIcons.list,
-                    child: _fetchingModels
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const LoadingIcon(size: 14),
-                              SizedBox(width: t.space8),
-                              Text(l10n.settingsAiProvidersFetchModels),
-                            ],
-                          )
-                        : Text(l10n.settingsAiProvidersFetchModels),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_fetchModelsError != null) ...[
-            SizedBox(height: t.space8),
-            Text(
-              _fetchModelsError!,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-          if (_fetchedModels.isNotEmpty) ...[
-            SizedBox(height: t.space12),
-            EnjoyDropdownField<String>(
-              label: l10n.settingsAiProvidersFetchedModelsLabel,
-              value: _fetchedModels.contains(widget.modelController.text)
-                  ? widget.modelController.text
-                  : null,
-              items: [for (final id in _fetchedModels) (id, id)],
-              onChanged: (value) => widget.modelController.text = value,
-            ),
-          ],
         ],
+        protocolField,
+        SizedBox(height: t.space12),
+        baseUrlField,
+        SizedBox(height: t.space12),
+        apiKeyField,
+        SizedBox(height: t.space12),
+        modelField,
       ],
     );
   }
@@ -260,29 +318,36 @@ class _PresetPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+    final visualPill = AnimatedContainer(
+      duration: t.motionFast,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: ShapeDecoration(
+        color: selected ? t.ink : t.paper,
+        shape: StadiumBorder(
+          side: BorderSide(color: selected ? t.ink : t.line),
+        ),
+      ),
+      child: Text(
+        label,
+        style: tt.labelMedium?.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: selected ? t.ground : t.ink2,
+        ),
+      ),
+    );
     return EnjoyPressable(
       onTap: onTap,
       selected: selected,
       shape: const StadiumBorder(),
       pressedScale: 0.96,
-      child: AnimatedContainer(
-        duration: t.motionFast,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: ShapeDecoration(
-          color: selected ? t.ink : t.paper,
-          shape: StadiumBorder(
-            side: BorderSide(color: selected ? t.ink : t.line),
-          ),
-        ),
-        child: Text(
-          label,
-          style: tt.labelMedium?.copyWith(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: selected ? t.ground : t.ink2,
-          ),
-        ),
-      ),
+      child: compact
+          ? ConstrainedBox(
+              constraints: BoxConstraints(minHeight: t.iconButtonSizePhone),
+              child: Center(widthFactor: 1, child: visualPill),
+            )
+          : visualPill,
     );
   }
 }

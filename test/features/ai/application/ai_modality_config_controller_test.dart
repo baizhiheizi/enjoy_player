@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -16,6 +18,8 @@ import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import '../../../helpers/fake_byok_secret_store.dart';
 
@@ -226,6 +230,78 @@ void main() {
       'saved-model',
     );
   });
+
+  test(
+    'fetchModels resolves saved API key when apiKey input is empty',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final secrets = FakeByokSecretStore();
+      String? seenAuthHeader;
+      final mockClient = MockClient((request) async {
+        seenAuthHeader = request.headers['Authorization'];
+        return http.Response(
+          jsonEncode({
+            'data': [
+              {'id': 'gpt-4o-mini'},
+              {'id': 'gpt-4o'},
+            ],
+          }),
+          200,
+        );
+      });
+
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          byokSecretStoreProvider.overrideWithValue(secrets),
+          httpClientProvider.overrideWithValue(mockClient),
+          aiModalityConfigRepositoryProvider.overrideWith(
+            (ref) => AiModalityConfigRepository(
+              db,
+              secrets,
+              const ByokConfigValidator(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final ctrl = container.read(aiModalityConfigCtrlProvider.notifier);
+      await ctrl.saveModality(
+        modality: ModalityKind.llm,
+        config: const AIServiceConfig(
+          provider: AIProvider.byok,
+          llmByok: LlmByokConfig(
+            apiSpec: LlmApiSpec.openAiCompatible,
+            baseUrl: 'https://api.openai.com/v1',
+            model: 'gpt-4o-mini',
+          ),
+        ),
+        apiKey: 'sk-saved-secret',
+      );
+
+      final models = await ctrl.fetchModels(
+        baseUrl: 'https://api.openai.com/v1',
+        apiKey: '',
+      );
+      expect(seenAuthHeader, 'Bearer sk-saved-secret');
+      expect(models, ['gpt-4o', 'gpt-4o-mini']);
+
+      final connected = await ctrl.testConnection(
+        modality: ModalityKind.llm,
+        config: const AIServiceConfig(
+          provider: AIProvider.byok,
+          llmByok: LlmByokConfig(
+            apiSpec: LlmApiSpec.openAiCompatible,
+            baseUrl: 'https://api.openai.com/v1',
+            model: 'gpt-4o-mini',
+          ),
+        ),
+      );
+      expect(connected, isTrue);
+    },
+  );
 }
 
 class _MutableAccountSessionCtrl extends AccountSessionCtrl {

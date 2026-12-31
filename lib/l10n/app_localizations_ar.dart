@@ -995,7 +995,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hotkeysTitle => 'اختصارات لوحة المفاتيح';
 
   @override
-  String get hotkeysHintFooter => 'اضغط Shift+/ (?) لفتح هذه القائمة.';
+  String hotkeysHintFooter(String key) {
+    return 'اضغط $key لفتح هذه القائمة.';
+  }
 
   @override
   String get hotkeysCustomizedBadge => 'مخصص';
@@ -5338,4 +5340,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseIncreaseMonths => 'زيادة عدد الأشهر';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return 'مستخدم بالفعل بواسطة $action';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => 'الاختصار الحالي';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => 'اختر نموذجًا';
+
+  @override
+  String get settingsAiProvidersTestConnection => 'اختبار الاتصال';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess => 'تم الاتصال بنجاح.';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed =>
+      'فشل الاتصال. تحقق من الرابط ومفتاح API والإعدادات.';
+
+  @override
+  String get aiPlaygroundErrorReadFile => 'تعذّر قراءة بيانات الملف.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => 'اختر ملفًا صوتيًا أولاً.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      'اختر ملفًا صوتيًا أولاً؛ يستخدم تقييم النطق نفس ملف التعرّف على الكلام.';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => 'أدخل النص المرجعي.';
+
+  @override
+  String get aiPlaygroundOutputEmpty => 'شغّل أي ميزة لعرض المخرجات هنا.';
 }

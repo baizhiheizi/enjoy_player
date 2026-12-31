@@ -45,6 +45,7 @@ class AiProvidersScreen extends ConsumerWidget {
             title: l10n.settingsAiProvidersModalityLlm,
             subtitle: l10n.settingsAiProvidersModalityLlmHint,
             config: configs.llm,
+            paneWidth: metrics.paneWidth,
           ),
           SizedBox(height: t.space12),
           ModalityProviderCard(
@@ -52,6 +53,7 @@ class AiProvidersScreen extends ConsumerWidget {
             title: l10n.settingsAiProvidersModalityAsr,
             subtitle: l10n.settingsAiProvidersModalityAsrHint,
             config: configs.asr,
+            paneWidth: metrics.paneWidth,
           ),
           SizedBox(height: t.space12),
           ModalityProviderCard(
@@ -59,6 +61,7 @@ class AiProvidersScreen extends ConsumerWidget {
             title: l10n.settingsAiProvidersModalityTts,
             subtitle: l10n.settingsAiProvidersModalityTtsHint,
             config: configs.tts,
+            paneWidth: metrics.paneWidth,
           ),
           SizedBox(height: t.space12),
           ModalityProviderCard(
@@ -66,6 +69,7 @@ class AiProvidersScreen extends ConsumerWidget {
             title: l10n.settingsAiProvidersModalityAssessment,
             subtitle: l10n.settingsAiProvidersModalityAssessmentHint,
             config: configs.assessment,
+            paneWidth: metrics.paneWidth,
           ),
         ],
       ),
@@ -96,9 +100,11 @@ class _PrivacyCallout extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: t.originalInk, size: 17),
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, color: t.originalInk, size: 17),
+            ),
             SizedBox(width: t.space12),
-            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 text,

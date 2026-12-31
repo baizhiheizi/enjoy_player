@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_capture_dialog.dart';
+import 'package:enjoy_player/features/hotkeys/presentation/widgets/kbd_chip.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -70,8 +71,60 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(SelectableText), findsNothing);
+    expect(find.byType(KbdChordRow), findsNothing);
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.byType(HotkeyCaptureDialog), findsOneWidget);
+  });
+
+  testWidgets('renders action label, current chord, and named conflict error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => showDialog<String?>(
+                  context: ctx,
+                  builder: (_) => HotkeyCaptureDialog(
+                    actionLabel: 'Open Craft',
+                    currentBinding: 'c',
+                    conflictLabelFor: (chord) =>
+                        chord == 'space' ? 'Play / Pause' : null,
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(hotkeyCaptureActive.value, isTrue);
+    expect(find.text('Open Craft'), findsOneWidget);
+    expect(find.text('C'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HotkeyCaptureDialog), findsOneWidget);
+    expect(find.text('Already used by Play / Pause'), findsOneWidget);
+    expect(find.text('Space'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(hotkeyCaptureActive.value, isFalse);
   });
 }

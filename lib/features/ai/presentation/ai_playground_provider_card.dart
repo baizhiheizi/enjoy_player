@@ -36,24 +36,28 @@ class AiPlaygroundProvidersCard extends StatelessWidget {
         SizedBox(height: t.space12),
         EnjoyCard(
           padding: EdgeInsets.symmetric(vertical: t.space4),
+          clip: true,
           child: Column(
             children: [
               SettingsRow(
                 responsive: false,
-                leadingIcon: EnjoyIcons.robot,
+                enabled: true,
+                leadingIcon: EnjoyIcons.sparkle,
                 title: l10n.settingsAiProvidersModalityLlm,
                 trailing: _providerValue(context, llmLabel),
               ),
               const SettingsRowDivider(),
               SettingsRow(
                 responsive: false,
-                leadingIcon: EnjoyIcons.mic,
+                enabled: true,
+                leadingIcon: EnjoyIcons.waveform,
                 title: l10n.settingsAiProvidersModalityAsr,
                 trailing: _providerValue(context, asrLabel),
               ),
               const SettingsRowDivider(),
               SettingsRow(
                 responsive: false,
+                enabled: true,
                 leadingIcon: EnjoyIcons.speak,
                 title: l10n.settingsAiProvidersModalityTts,
                 trailing: _providerValue(context, ttsLabel),
@@ -61,7 +65,8 @@ class AiPlaygroundProvidersCard extends StatelessWidget {
               const SettingsRowDivider(),
               SettingsRow(
                 responsive: false,
-                leadingIcon: EnjoyIcons.insights,
+                enabled: true,
+                leadingIcon: EnjoyIcons.verified,
                 title: l10n.settingsAiProvidersModalityAssessment,
                 trailing: _providerValue(context, assessmentLabel),
               ),

@@ -1841,11 +1841,11 @@ abstract class AppLocalizations {
   /// **'Keyboard shortcuts'**
   String get hotkeysTitle;
 
-  /// No description provided for @hotkeysHintFooter.
+  /// Footer hint inside HotkeysHelpDialog with dynamic help shortcut
   ///
   /// In en, this message translates to:
-  /// **'Press Shift+/ (?) to open this list.'**
-  String get hotkeysHintFooter;
+  /// **'Press {key} to open this list.'**
+  String hotkeysHintFooter(String key);
 
   /// No description provided for @hotkeysCustomizedBadge.
   ///
@@ -9415,6 +9415,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Increase months'**
   String get subscriptionPurchaseIncreaseMonths;
+
+  /// Conflict message inside HotkeyCaptureDialog naming the conflicting action
+  ///
+  /// In en, this message translates to:
+  /// **'Already used by {action}'**
+  String hotkeysCaptureConflictNamed(String action);
+
+  /// Label above the current shortcut chord inside HotkeyCaptureDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Current shortcut'**
+  String get hotkeysCaptureCurrentLabel;
+
+  /// Vendor segment label for OpenAI-compatible TTS BYOK
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI TTS'**
+  String get settingsAiProvidersSpeechKindOpenAiTts;
+
+  /// Placeholder hint in the fetched LLM models dropdown
+  ///
+  /// In en, this message translates to:
+  /// **'Select a model'**
+  String get settingsAiProvidersSelectModelHint;
+
+  /// Action button to verify BYOK credentials against the configured endpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get settingsAiProvidersTestConnection;
+
+  /// Notice shown when BYOK connection test succeeds
+  ///
+  /// In en, this message translates to:
+  /// **'Connection succeeded.'**
+  String get settingsAiProvidersTestConnectionSuccess;
+
+  /// Notice shown when BYOK connection test fails
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed. Check your URL, API key, and settings.'**
+  String get settingsAiProvidersTestConnectionFailed;
+
+  /// Error logged when picked audio bytes cannot be read in AI playground
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read file bytes.'**
+  String get aiPlaygroundErrorReadFile;
+
+  /// Error logged when running ASR without a picked audio file
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an audio file first.'**
+  String get aiPlaygroundErrorPickAudioFirst;
+
+  /// Error logged when running assessment without a picked audio file
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an audio file first; assessment uses the same audio file as ASR.'**
+  String get aiPlaygroundErrorPickAudioForAssessment;
+
+  /// Error logged when running assessment with empty reference text
+  ///
+  /// In en, this message translates to:
+  /// **'Enter reference text.'**
+  String get aiPlaygroundErrorEnterReferenceText;
+
+  /// Empty-state caption in the AI playground console
+  ///
+  /// In en, this message translates to:
+  /// **'Run any modality to see output here.'**
+  String get aiPlaygroundOutputEmpty;
 }
 
 class _AppLocalizationsDelegate

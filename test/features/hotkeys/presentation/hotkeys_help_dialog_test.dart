@@ -101,5 +101,18 @@ void main() {
       expect(find.text(l10n.hotkeysHelpEmpty), findsOneWidget);
       expect(find.byType(KbdChordRow), findsNothing);
     });
+
+    testWidgets(
+      'footer dynamically interpolates rebound global.help shortcut',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(1000, 1600));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(_app(const {'global.help': 'ctrl+h'}));
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.hotkeysHintFooter('Ctrl+H')), findsOneWidget);
+      },
+    );
   });
 }

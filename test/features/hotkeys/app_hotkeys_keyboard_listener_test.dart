@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
@@ -5,6 +7,7 @@ import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_ope
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/app_hotkeys_keyboard_listener.dart';
+import 'package:enjoy_player/features/hotkeys/presentation/hotkey_capture_dialog.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_focus_policy.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
@@ -419,6 +422,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.router.state.uri.path, '/craft');
     });
+  });
+
+  group('hotkey capture dialog gate', () {
+    testWidgets(
+      'blocks global shortcuts (c, ?, Ctrl+,, Ctrl+K) while capturing',
+      (tester) async {
+        final harness = await _mountHarness(
+          tester,
+          initialLocation: '/library',
+        );
+        hotkeyCaptureActive.value = false;
+        addTearDown(() => hotkeyCaptureActive.value = false);
+
+        final navCtx = harness.rootNavigatorKey.currentContext!;
+        String? captured;
+        unawaited(
+          showDialog<String?>(
+            context: navCtx,
+            builder: (_) => const HotkeyCaptureDialog(),
+          ).then((v) => captured = v),
+        );
+        await tester.pumpAndSettle();
+
+        expect(hotkeyCaptureActive.value, isTrue);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.comma);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.comma);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+
+        expect(captured, 'ctrl+comma');
+        expect(harness.router.state.uri.path, '/library');
+        expect(hotkeysCheatsheetOpen.value, isFalse);
+
+        captured = null;
+        unawaited(
+          showDialog<String?>(
+            context: navCtx,
+            builder: (_) => const HotkeyCaptureDialog(),
+          ).then((v) => captured = v),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+        await tester.pumpAndSettle();
+
+        expect(captured, 'c');
+        expect(harness.router.state.uri.path, '/library');
+        expect(hotkeyCaptureActive.value, isFalse);
+
+        captured = null;
+        unawaited(
+          showDialog<String?>(
+            context: navCtx,
+            builder: (_) => const HotkeyCaptureDialog(),
+          ).then((v) => captured = v),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.slash);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.slash);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+
+        expect(captured, 'shift+slash');
+        expect(hotkeysCheatsheetOpen.value, isFalse);
+        expect(hotkeyCaptureActive.value, isFalse);
+      },
+    );
   });
 }
 

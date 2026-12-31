@@ -77,7 +77,7 @@ class PlaygroundFormSection extends StatelessWidget {
         SizedBox(height: t.space12),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: EnjoyButton.brand(
+          child: EnjoyButton.primary(
             onPressed: isEnabled ? onRun : null,
             child: PlaygroundRunLabel(busy: isRunning, label: runLabel),
           ),
@@ -100,10 +100,7 @@ class PlaygroundRunLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!busy) return Text(label);
-    return LoadingIcon(
-      size: 18,
-      color: Theme.of(context).colorScheme.onPrimary,
-    );
+    return const LoadingIcon(size: 18);
   }
 }
 

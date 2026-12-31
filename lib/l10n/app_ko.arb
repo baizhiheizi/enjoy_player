@@ -307,7 +307,7 @@
   "shadowRecordingElapsedSeconds": "{elapsed} s",
   "shadowRecordingFileNotFound": "녹음 파일을 찾을 수 없습니다.",
   "hotkeysTitle": "키보드 단축키",
-  "hotkeysHintFooter": "Shift+/ (?)를 눌러 이 목록을 여세요.",
+  "hotkeysHintFooter": "{key} 키를 눌러 이 목록을 여세요.",
   "hotkeysCustomizedBadge": "사용자 지정",
   "hotkeysSectionKeyboard": "키보드 단축키",
   "hotkeysResetAll": "모든 단축키 초기화",
@@ -1609,5 +1609,17 @@
   "creditsPackageUnitValue": "10만 크레딧당 {price}",
   "subscriptionTierCatalogMonthlyEquivalent": "월 {amount}, 연간 결제",
   "subscriptionPurchaseDecreaseMonths": "개월 수 줄이기",
-  "subscriptionPurchaseIncreaseMonths": "개월 수 늘리기"
+  "subscriptionPurchaseIncreaseMonths": "개월 수 늘리기",
+  "hotkeysCaptureConflictNamed": "'{action}'에서 이미 사용 중입니다",
+  "hotkeysCaptureCurrentLabel": "현재 단축키",
+  "settingsAiProvidersSpeechKindOpenAiTts": "OpenAI TTS",
+  "settingsAiProvidersSelectModelHint": "모델 선택",
+  "settingsAiProvidersTestConnection": "연결 테스트",
+  "settingsAiProvidersTestConnectionSuccess": "연결에 성공했습니다.",
+  "settingsAiProvidersTestConnectionFailed": "연결에 실패했습니다. URL, API 키 및 설정을 확인하세요.",
+  "aiPlaygroundErrorReadFile": "파일 데이터를 읽을 수 없습니다.",
+  "aiPlaygroundErrorPickAudioFirst": "먼저 오디오 파일을 선택하세요.",
+  "aiPlaygroundErrorPickAudioForAssessment": "먼저 오디오 파일을 선택하세요. 발음 평가는 음성 인식과 같은 오디오를 사용합니다.",
+  "aiPlaygroundErrorEnterReferenceText": "기준 텍스트를 입력하세요.",
+  "aiPlaygroundOutputEmpty": "기능을 실행하면 여기에 결과가 표시됩니다."
 }

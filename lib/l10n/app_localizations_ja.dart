@@ -966,7 +966,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hotkeysTitle => 'キーボードショートカット';
 
   @override
-  String get hotkeysHintFooter => 'Shift+/ (?) を押してこのリストを開きます。';
+  String hotkeysHintFooter(String key) {
+    return '$key を押してこのリストを開きます。';
+  }
 
   @override
   String get hotkeysCustomizedBadge => 'カスタム';
@@ -5176,4 +5178,44 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseIncreaseMonths => '月数を増やす';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return '「$action」で既に使用されています';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => '現在のショートカット';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => 'モデルを選択';
+
+  @override
+  String get settingsAiProvidersTestConnection => '接続テスト';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess => '接続に成功しました。';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed =>
+      '接続に失敗しました。URL・API キー・設定を確認してください。';
+
+  @override
+  String get aiPlaygroundErrorReadFile => 'ファイルを読み込めませんでした。';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => '先に音声ファイルを選択してください。';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      '先に音声ファイルを選択してください。発音評価は音声認識と同じファイルを使用します。';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => '参照テキストを入力してください。';
+
+  @override
+  String get aiPlaygroundOutputEmpty => 'いずれかの機能を実行すると結果がここに表示されます。';
 }

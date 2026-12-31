@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -81,4 +82,61 @@ void main() {
 
     expect(find.text('Remove BYOK credentials?'), findsOneWidget);
   });
+
+  testWidgets(
+    '360px mobile BYOK card renders without overflow and uses primary Save button',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      addTearDown(() => tester.view.resetPhysicalSize());
+      await tester.binding.setSurfaceSize(const Size(360, 900));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            byokSecretStoreProvider.overrideWithValue(
+              FakeByokSecretStore.fixed('sk-test1234567890'),
+            ),
+            aiModalityConfigRepositoryProvider.overrideWith(
+              (ref) => AiModalityConfigRepository(
+                db,
+                FakeByokSecretStore.fixed('sk-test1234567890'),
+                const ByokConfigValidator(),
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ModalityProviderCard(
+                  modality: ModalityKind.tts,
+                  title: 'Text-to-speech',
+                  subtitle: 'Synthesize spoken audio from text',
+                  paneWidth: 360,
+                  config: AIServiceConfig(provider: AIProvider.byok),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('OpenAI TTS'), findsOneWidget);
+      expect(find.text('OpenAI Whisper'), findsNothing);
+      final saveBtn = tester.widget<EnjoyButton>(
+        find.widgetWithText(EnjoyButton, 'Save'),
+      );
+      expect(saveBtn.variant, EnjoyButtonVariant.primary);
+    },
+  );
 }

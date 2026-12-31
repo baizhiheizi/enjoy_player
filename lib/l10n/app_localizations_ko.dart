@@ -962,7 +962,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hotkeysTitle => '키보드 단축키';
 
   @override
-  String get hotkeysHintFooter => 'Shift+/ (?)를 눌러 이 목록을 여세요.';
+  String hotkeysHintFooter(String key) {
+    return '$key 키를 눌러 이 목록을 여세요.';
+  }
 
   @override
   String get hotkeysCustomizedBadge => '사용자 지정';
@@ -5173,4 +5175,44 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseIncreaseMonths => '개월 수 늘리기';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return '\'$action\'에서 이미 사용 중입니다';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => '현재 단축키';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => '모델 선택';
+
+  @override
+  String get settingsAiProvidersTestConnection => '연결 테스트';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess => '연결에 성공했습니다.';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed =>
+      '연결에 실패했습니다. URL, API 키 및 설정을 확인하세요.';
+
+  @override
+  String get aiPlaygroundErrorReadFile => '파일 데이터를 읽을 수 없습니다.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => '먼저 오디오 파일을 선택하세요.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      '먼저 오디오 파일을 선택하세요. 발음 평가는 음성 인식과 같은 오디오를 사용합니다.';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => '기준 텍스트를 입력하세요.';
+
+  @override
+  String get aiPlaygroundOutputEmpty => '기능을 실행하면 여기에 결과가 표시됩니다.';
 }

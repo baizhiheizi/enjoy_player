@@ -225,27 +225,37 @@ class EnjoyKeycap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-      decoration: ShapeDecoration(
-        color: t.paper,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(t.radiusKeycap),
-          side: BorderSide(color: t.line),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 26, minHeight: 24),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: isDark ? t.raised : t.paper,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(t.radiusKeycap),
+            side: BorderSide(color: t.line),
+          ),
+          shadows: [
+            BoxShadow(color: t.line, blurRadius: 0, offset: const Offset(0, 1)),
+          ],
         ),
-        shadows: [
-          BoxShadow(color: t.line, blurRadius: 0, offset: const Offset(0, 1)),
-        ],
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        style: enjoyMonoStyle(
-          context,
-          size: 10.5,
-          weight: FontWeight.w500,
-          color: t.ink,
-          height: 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: enjoyMonoStyle(
+                context,
+                size: 10.5,
+                weight: FontWeight.w500,
+                color: t.ink,
+                height: 1,
+              ),
+            ),
+          ),
         ),
       ),
     );

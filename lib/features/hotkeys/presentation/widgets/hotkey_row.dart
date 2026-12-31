@@ -28,7 +28,12 @@ class HotkeyRowContent extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(description, style: tt.bodyMedium),
-        if (customized) EnjoyTierBadge(label: customizedLabel, muted: true),
+        if (customized)
+          EnjoyTierBadge(
+            label: customizedLabel,
+            color: t.brandSoft,
+            textColor: t.brandInk,
+          ),
       ],
     );
   }

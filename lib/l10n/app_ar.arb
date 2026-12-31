@@ -307,7 +307,7 @@
   "shadowRecordingElapsedSeconds": "{elapsed} ث",
   "shadowRecordingFileNotFound": "لم يتم العثور على ملف التسجيل.",
   "hotkeysTitle": "اختصارات لوحة المفاتيح",
-  "hotkeysHintFooter": "اضغط Shift+/ (?) لفتح هذه القائمة.",
+  "hotkeysHintFooter": "اضغط {key} لفتح هذه القائمة.",
   "hotkeysCustomizedBadge": "مخصص",
   "hotkeysSectionKeyboard": "اختصارات لوحة المفاتيح",
   "hotkeysResetAll": "إعادة تعيين جميع الاختصارات",
@@ -1609,5 +1609,17 @@
   "creditsPackageUnitValue": "{price} لكل 100 ألف",
   "subscriptionTierCatalogMonthlyEquivalent": "{amount} / شهر، يُفوتر سنوياً",
   "subscriptionPurchaseDecreaseMonths": "تقليل عدد الأشهر",
-  "subscriptionPurchaseIncreaseMonths": "زيادة عدد الأشهر"
+  "subscriptionPurchaseIncreaseMonths": "زيادة عدد الأشهر",
+  "hotkeysCaptureConflictNamed": "مستخدم بالفعل بواسطة {action}",
+  "hotkeysCaptureCurrentLabel": "الاختصار الحالي",
+  "settingsAiProvidersSpeechKindOpenAiTts": "OpenAI TTS",
+  "settingsAiProvidersSelectModelHint": "اختر نموذجًا",
+  "settingsAiProvidersTestConnection": "اختبار الاتصال",
+  "settingsAiProvidersTestConnectionSuccess": "تم الاتصال بنجاح.",
+  "settingsAiProvidersTestConnectionFailed": "فشل الاتصال. تحقق من الرابط ومفتاح API والإعدادات.",
+  "aiPlaygroundErrorReadFile": "تعذّر قراءة بيانات الملف.",
+  "aiPlaygroundErrorPickAudioFirst": "اختر ملفًا صوتيًا أولاً.",
+  "aiPlaygroundErrorPickAudioForAssessment": "اختر ملفًا صوتيًا أولاً؛ يستخدم تقييم النطق نفس ملف التعرّف على الكلام.",
+  "aiPlaygroundErrorEnterReferenceText": "أدخل النص المرجعي.",
+  "aiPlaygroundOutputEmpty": "شغّل أي ميزة لعرض المخرجات هنا."
 }

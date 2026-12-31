@@ -307,7 +307,7 @@
   "shadowRecordingElapsedSeconds": "{elapsed}",
   "shadowRecordingFileNotFound": "録画ファイルが見つかりませんでした。",
   "hotkeysTitle": "キーボードショートカット",
-  "hotkeysHintFooter": "Shift+/ (?) を押してこのリストを開きます。",
+  "hotkeysHintFooter": "{key} を押してこのリストを開きます。",
   "hotkeysCustomizedBadge": "カスタム",
   "hotkeysSectionKeyboard": "キーボードショートカット",
   "hotkeysResetAll": "すべてのショートカットをリセット",
@@ -1609,5 +1609,17 @@
   "creditsPackageUnitValue": "10万クレジットあたり {price}",
   "subscriptionTierCatalogMonthlyEquivalent": "月あたり {amount}（年額請求）",
   "subscriptionPurchaseDecreaseMonths": "月数を減らす",
-  "subscriptionPurchaseIncreaseMonths": "月数を増やす"
+  "subscriptionPurchaseIncreaseMonths": "月数を増やす",
+  "hotkeysCaptureConflictNamed": "「{action}」で既に使用されています",
+  "hotkeysCaptureCurrentLabel": "現在のショートカット",
+  "settingsAiProvidersSpeechKindOpenAiTts": "OpenAI TTS",
+  "settingsAiProvidersSelectModelHint": "モデルを選択",
+  "settingsAiProvidersTestConnection": "接続テスト",
+  "settingsAiProvidersTestConnectionSuccess": "接続に成功しました。",
+  "settingsAiProvidersTestConnectionFailed": "接続に失敗しました。URL・API キー・設定を確認してください。",
+  "aiPlaygroundErrorReadFile": "ファイルを読み込めませんでした。",
+  "aiPlaygroundErrorPickAudioFirst": "先に音声ファイルを選択してください。",
+  "aiPlaygroundErrorPickAudioForAssessment": "先に音声ファイルを選択してください。発音評価は音声認識と同じファイルを使用します。",
+  "aiPlaygroundErrorEnterReferenceText": "参照テキストを入力してください。",
+  "aiPlaygroundOutputEmpty": "いずれかの機能を実行すると結果がここに表示されます。"
 }

@@ -1002,7 +1002,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hotkeysTitle => 'Keyboard shortcuts';
 
   @override
-  String get hotkeysHintFooter => 'Press Shift+/ (?) to open this list.';
+  String hotkeysHintFooter(String key) {
+    return 'Press $key to open this list.';
+  }
 
   @override
   String get hotkeysCustomizedBadge => 'Custom';
@@ -5354,4 +5356,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionPurchaseIncreaseMonths => 'Increase months';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return 'Already used by $action';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => 'Current shortcut';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => 'Select a model';
+
+  @override
+  String get settingsAiProvidersTestConnection => 'Test connection';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess =>
+      'Connection succeeded.';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed =>
+      'Connection failed. Check your URL, API key, and settings.';
+
+  @override
+  String get aiPlaygroundErrorReadFile => 'Could not read file bytes.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => 'Pick an audio file first.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      'Pick an audio file first; assessment uses the same audio file as ASR.';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => 'Enter reference text.';
+
+  @override
+  String get aiPlaygroundOutputEmpty => 'Run any modality to see output here.';
 }

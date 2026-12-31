@@ -73,7 +73,7 @@ void main() {
       expect(scopes.length, greaterThan(1));
 
       expect(find.byType(EnjoyCard), findsNWidgets(scopes.length));
-      expect(find.byType(EnjoyIconTile), findsNothing);
+      expect(find.byType(EnjoyIconTile), findsNWidgets(scopes.length));
 
       for (final scope in scopes) {
         expect(
@@ -230,6 +230,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(EnjoyCard).evaluate().length, allGroups);
+    });
+
+    testWidgets('stacks hotkey rows cleanly on 360px phone widths', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_app(overrides: [_override(const {})]));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final descRect = tester.getRect(find.text('Show keyboard shortcuts'));
+      final chordRect = tester.getRect(find.byType(KbdChordRow).first);
+      expect(chordRect.top, greaterThanOrEqualTo(descRect.bottom));
     });
   });
 
