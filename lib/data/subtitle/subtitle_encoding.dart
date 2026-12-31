@@ -7,7 +7,7 @@ import 'dart:io' show zlib;
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'gb18030_table.dart';
+import 'package:enjoy_player/data/subtitle/gb18030_table.dart';
 
 enum SubtitleEncoding {
   utf8('UTF-8'),

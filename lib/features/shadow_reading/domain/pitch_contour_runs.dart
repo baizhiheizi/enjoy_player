@@ -2,12 +2,10 @@
 library;
 
 import 'dart:math' as math;
-
 import 'dart:typed_data';
 
+import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
 import 'package:meta/meta.dart';
-
-import 'echo_region_analysis.dart';
 
 /// Voiced points further apart than this start a new contour run; shorter
 /// detection dropouts inside a word are bridged.

@@ -1,14 +1,13 @@
 /// Registers ShowcaseView once for the app shell.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:showcaseview/showcaseview.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
 import 'package:enjoy_player/features/onboarding/presentation/showcase_view_onboarding_driver.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:showcaseview/showcaseview.dart';
 
 final _log = logNamed('OnboardingShowcaseHost');
 

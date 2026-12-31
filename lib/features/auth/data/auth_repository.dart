@@ -4,10 +4,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/services.dart' show PlatformException;
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -24,6 +20,9 @@ import 'package:enjoy_player/features/auth/domain/auth_token_response.dart';
 import 'package:enjoy_player/features/auth/domain/avatar_pick_constraints.dart';
 import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:logging/logging.dart';
 
 export 'package:enjoy_player/features/auth/data/auth_failure_mapper.dart'
     show authFailureCodeForApiException;
@@ -297,9 +296,7 @@ class AuthRepository {
   }
 
   Future<AuthState> loadInitialAuthState() async {
-    final reads = await Future.wait(
-      _secureStorageReads().map((read) => _readOrNull(read)),
-    );
+    final reads = await Future.wait(_secureStorageReads().map(_readOrNull));
     final accessToken = reads[0];
     final expiresAtRaw = reads[1];
     final cachedProfileJson = reads[2];

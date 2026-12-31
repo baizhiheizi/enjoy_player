@@ -1,8 +1,6 @@
 /// Calm insufficient-sample progress view for pronunciation checkups.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -10,6 +8,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SpeechDnaInsufficientView extends StatelessWidget {
   const SpeechDnaInsufficientView({

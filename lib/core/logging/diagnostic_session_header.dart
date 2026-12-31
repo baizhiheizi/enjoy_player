@@ -3,13 +3,12 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-
 import 'package:enjoy_player/core/logging/diagnostic_log_config.dart';
 import 'package:enjoy_player/core/logging/log_file_sink.dart';
 import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
+import 'package:flutter/foundation.dart';
 
 /// Awaits the inputs the banner embeds so its content is deterministic no
 /// matter when startup reaches it: the verbose flag (device-global DB read)

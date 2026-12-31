@@ -3,12 +3,11 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/scheduler.dart';
-import 'package:showcaseview/showcaseview.dart';
-
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_keys.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:showcaseview/showcaseview.dart';
 
 final class ShowcaseViewOnboardingDriver implements OnboardingShowcaseDriver {
   const ShowcaseViewOnboardingDriver();

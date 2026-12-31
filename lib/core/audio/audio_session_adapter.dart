@@ -5,9 +5,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:flutter/services.dart';
 
 final _log = logNamed('audioFocus');
 

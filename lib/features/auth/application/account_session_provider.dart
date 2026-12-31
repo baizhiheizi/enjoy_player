@@ -3,10 +3,9 @@ library;
 
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'account_session_provider.g.dart';
 

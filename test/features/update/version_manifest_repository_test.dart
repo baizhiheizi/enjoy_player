@@ -1,11 +1,10 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/features/update/application/update_providers.dart';
 import 'package:enjoy_player/features/update/data/version_manifest_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   test('parses latest.json assets and minSupportedVersion', () async {

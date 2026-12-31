@@ -5,8 +5,8 @@ import 'package:enjoy_player/features/community/presentation/community_activity_
 import 'package:enjoy_player/features/community/presentation/community_activity_metrics.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 ColorScheme _cs() => ColorScheme.fromSeed(seedColor: Colors.indigo);
 

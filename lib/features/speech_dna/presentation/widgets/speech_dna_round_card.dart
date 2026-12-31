@@ -1,9 +1,6 @@
 /// Active or just-completed pronunciation checkup round card.
 library;
 
-import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/presentation/section_label.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -17,6 +14,8 @@ import 'package:enjoy_player/features/speech_dna/domain/speech_dna_text_highligh
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_audio_button.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_score_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SpeechDnaRoundCard extends StatefulWidget {
   const SpeechDnaRoundCard({

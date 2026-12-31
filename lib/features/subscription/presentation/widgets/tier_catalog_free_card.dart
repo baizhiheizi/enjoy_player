@@ -2,8 +2,6 @@
 /// current tier when applicable.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
@@ -13,6 +11,7 @@ import 'package:enjoy_player/features/subscription/domain/subscription_status.da
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_features.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_scaffold.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TierFreeCard extends StatelessWidget {
   const TierFreeCard({

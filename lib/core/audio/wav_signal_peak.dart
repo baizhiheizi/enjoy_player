@@ -5,7 +5,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'wav_chunks.dart';
+import 'package:enjoy_player/core/audio/wav_chunks.dart';
 
 /// Peak amplitude in the `data` chunk (0–1 full-scale).
 final class WavPeakScan {

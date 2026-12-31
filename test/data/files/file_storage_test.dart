@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:crypto/crypto.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/files/chunked_file_hash.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
@@ -11,8 +11,8 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import '../../support/test_path_provider.dart';
 import '../../helpers/temp_dir_cleanup.dart';
+import '../../support/test_path_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

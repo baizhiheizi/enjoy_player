@@ -1,6 +1,6 @@
 import 'package:enjoy_player/features/share_poster/application/practice_poster_export.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('captureRepaintBoundaryPng returns PNG without debugNeedsPaint', (

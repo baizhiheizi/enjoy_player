@@ -1,10 +1,6 @@
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/lookup_markdown_style.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
@@ -20,6 +16,9 @@ import 'package:enjoy_player/features/vocabulary/presentation/widgets/flashcard_
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_context_pager.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_practice_echo_body.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FlashcardContextTab extends ConsumerWidget {
   const FlashcardContextTab({

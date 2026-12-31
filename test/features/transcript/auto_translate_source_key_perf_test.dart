@@ -1,9 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const int _kTranscriptLines = 512;
 const int _kWindowRows = 40;

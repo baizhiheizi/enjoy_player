@@ -2,23 +2,22 @@
 /// sync status line.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
-import 'package:enjoy_player/features/library/application/library_search_route_guard.dart';
 import 'package:enjoy_player/features/library/application/library_search_provider.dart';
+import 'package:enjoy_player/features/library/application/library_search_route_guard.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SidebarSearchBox extends ConsumerWidget {
   const SidebarSearchBox({

@@ -4,10 +4,9 @@
 /// identity row; the typography lives here so the two surfaces cannot drift.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Logo-ring avatar shared by the account surfaces (settings pane, hub card).
 class AccountAvatar extends StatelessWidget {

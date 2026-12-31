@@ -5,10 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
@@ -24,6 +20,9 @@ import 'package:enjoy_player/features/player/application/transport_slider_positi
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 part 'sentence_ruler_painters.dart';
 

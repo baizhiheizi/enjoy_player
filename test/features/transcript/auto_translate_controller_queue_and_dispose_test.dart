@@ -58,7 +58,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
         extraOverrides: [
           transcriptPlaybackHighlightProvider(mediaId)
               .overrideWithValue((cueIndex: 0, wordIndex: null)),
@@ -91,7 +91,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
         extraOverrides: [
           transcriptPlaybackHighlightProvider(mediaId)
               .overrideWithValue((cueIndex: 50, wordIndex: null)),
@@ -116,7 +116,7 @@ void main() {
           db: db,
           repo: repo,
           fake: fake,
-          authOverride: () => FakeAuthCtrl.signedIn(),
+          authOverride: FakeAuthCtrl.signedIn,
           extraOverrides: [
             transcriptPlaybackHighlightProvider(mediaId)
                 .overrideWithValue((cueIndex: 0, wordIndex: null)),
@@ -153,7 +153,7 @@ void main() {
           db: db,
           repo: repo,
           fake: fake,
-          authOverride: () => FakeAuthCtrl.signedIn(),
+          authOverride: FakeAuthCtrl.signedIn,
           extraOverrides: [
             transcriptPlaybackHighlightProvider(mediaId)
                 .overrideWithValue((cueIndex: 0, wordIndex: null)),
@@ -210,7 +210,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
       );
       await container.read(authCtrlProvider.future);
       await container.read(appPreferencesCtrlProvider.future);
@@ -288,7 +288,7 @@ void main() {
               return repo;
             }),
             translationCapabilityProvider.overrideWithValue(fake),
-            authCtrlProvider.overrideWith(() => FakeAuthCtrl.signedIn()),
+            authCtrlProvider.overrideWith(FakeAuthCtrl.signedIn),
             appPreferencesCtrlProvider.overrideWith(createZhNativePrefsCtrl),
           ];
 
@@ -380,7 +380,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
       );
       await container.read(authCtrlProvider.future);
       await container.read(appPreferencesCtrlProvider.future);

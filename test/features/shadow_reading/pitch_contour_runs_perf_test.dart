@@ -1,10 +1,9 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_chart.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const int _kSeriesPoints = 520;
 const int _kSweepSeries = 512;

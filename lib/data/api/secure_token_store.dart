@@ -1,17 +1,16 @@
 /// Encrypted storage for API bearer token.
 library;
 
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/api/secure_storage_guard.dart';
+import 'package:enjoy_player/data/api/secure_storage_op_lock.dart';
+import 'package:enjoy_player/data/api/secure_storage_options.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/data/api/secure_storage_guard.dart';
-import 'package:enjoy_player/data/api/secure_storage_op_lock.dart';
-import 'package:enjoy_player/data/api/secure_storage_options.dart';
 
 part 'secure_token_store.g.dart';
 

@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
-import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
+import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 import 'package:enjoy_player/features/craft/domain/word_boundary_segmenter.dart';
 import 'package:enjoy_player/features/discover/data/json_feed_parser.dart';

@@ -1,5 +1,3 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/features/ai/application/ai_api_failures.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/domain/chat_message.dart';
@@ -12,6 +10,7 @@ import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ai_services.g.dart';
 

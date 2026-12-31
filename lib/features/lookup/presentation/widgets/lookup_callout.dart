@@ -1,9 +1,8 @@
 /// Inline icon + message callout shared by the lookup sheet surfaces.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LookupCallout extends StatelessWidget {
   const LookupCallout({

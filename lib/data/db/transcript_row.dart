@@ -5,7 +5,7 @@
 /// threads through one literal instead of nine.
 library;
 
-import 'app_database.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 
 TranscriptRow buildTranscriptRow({
   required String id,

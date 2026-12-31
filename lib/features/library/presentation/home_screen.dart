@@ -4,25 +4,20 @@ library;
 
 import 'dart:async';
 
-import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/presentation/relative_day_label.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
-import 'package:enjoy_player/core/theme/widgets/error_state.dart';
-import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
-import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
@@ -33,7 +28,9 @@ import 'package:enjoy_player/features/library/application/continue_practice_prov
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/presentation/continue_practice_card.dart';
+import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/features/library/presentation/todays_goal_card.dart';
+import 'package:enjoy_player/features/library/presentation/widgets/library_media_card.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
@@ -43,9 +40,9 @@ import 'package:enjoy_player/features/sample/presentation/starter_sample_actions
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_entry_cards.dart';
 import 'package:enjoy_player/features/today_five/presentation/today_five_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'library_actions.dart';
-import 'widgets/library_media_card.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 part 'home_screen_header.dart';
 part 'home_screen_loading.dart';

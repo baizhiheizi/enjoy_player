@@ -45,7 +45,7 @@ void main() {
     test('preserves the order of provided keys', () {
       final result = buildQuery({'a': '1', 'b': null, 'c': '3'});
       expect(result, isNotNull);
-      expect(result!.map((k, v) => MapEntry(k, v)), {'a': '1', 'c': '3'});
+      expect(result!.map(MapEntry.new), {'a': '1', 'c': '3'});
     });
   });
 }

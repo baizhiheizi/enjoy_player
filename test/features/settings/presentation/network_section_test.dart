@@ -10,9 +10,9 @@ import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/network_section.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _InMemoryProxyCredentialStore implements ProxyCredentialStoreBase {
   StoredProxyCredentials? value;

@@ -4,12 +4,11 @@ library;
 import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/audio/audio_focus_clients.dart';
 import 'package:enjoy_player/core/audio/audio_session_adapter.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 export 'package:enjoy_player/core/audio/audio_focus_clients.dart'
     show AudioFocusClientCallbacks;

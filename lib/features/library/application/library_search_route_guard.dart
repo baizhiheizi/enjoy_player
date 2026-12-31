@@ -1,9 +1,8 @@
 /// Route guards for library search (`/` hotkey and sidebar search box).
 library;
 
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/routing/library_source.dart';
+import 'package:go_router/go_router.dart';
 
 /// Whether `library.search` (`/`) should be handled on [path].
 ///

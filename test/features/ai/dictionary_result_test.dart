@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('DictionaryResult.fromJson parses senses', () {

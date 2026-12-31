@@ -2,8 +2,6 @@
 /// unified language/voice capsule, and desktop Daily Echo action.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -12,6 +10,7 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftTopBar extends StatelessWidget {
   const CraftTopBar({

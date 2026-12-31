@@ -18,12 +18,7 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_kind_policies.dart';
-import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
-import 'package:enjoy_player/features/ai/domain/models/contextual_translation_result.dart';
-import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
-import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
-import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_asr_azure_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_asr_openai_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_assessment_azure_capability.dart';
@@ -40,10 +35,15 @@ import 'package:enjoy_player/features/ai/data/enjoy/enjoy_llm_capability.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_translation_capability.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_tts_capability.dart';
 import 'package:enjoy_player/features/ai/data/stub_ai_capabilities.dart';
+import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
+import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
+import 'package:enjoy_player/features/ai/domain/models/contextual_translation_result.dart';
+import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
+import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -547,7 +547,7 @@ void main() {
   group('AiResultCache remember L2 write failure is swallowed', () {
     test('remember succeeds in L1 even when L2 dao throws', () async {
       final db = AppDatabase(executor: NativeDatabase.memory());
-      addTearDown(() => db.close());
+      addTearDown(db.close);
 
       final cache = AiResultCache<Map<String, dynamic>>(
         dao: db.aiCacheDao,

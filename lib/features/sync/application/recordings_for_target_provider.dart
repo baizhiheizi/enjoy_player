@@ -1,10 +1,9 @@
 /// Local recordings for a library media target (shadow-reading / transcript UI).
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Lightweight timing projection for a media target's recordings.
 final recordingTimingsForTargetProvider = StreamProvider.autoDispose

@@ -1,10 +1,9 @@
 /// Static geometry for the Duet sentence ruler.
 library;
 
-import 'package:flutter/foundation.dart' show listEquals;
-
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
 class RulerGeometry {
   const RulerGeometry({

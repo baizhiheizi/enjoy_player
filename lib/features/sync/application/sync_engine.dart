@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:http/http.dart' as http;
-
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/http_resilience.dart';
@@ -16,6 +14,7 @@ import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 import 'package:enjoy_player/features/sync/domain/sync_retry_policy.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:http/http.dart' as http;
 
 export 'package:enjoy_player/features/sync/application/sync_engine_policy.dart';
 

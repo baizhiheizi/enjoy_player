@@ -3,25 +3,23 @@
 /// desktop and the phone Subtitles & display sheet.
 library;
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
-
-import 'download_transcript.dart';
-import 'import_subtitle_file.dart';
-import 'subtitle_track_picker_sheet_action_handlers.dart';
-import 'transcript_embedded_extract.dart';
+import 'package:enjoy_player/features/transcript/presentation/download_transcript.dart';
+import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet_action_handlers.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_embedded_extract.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 enum TranscriptActionKind {
   edit,

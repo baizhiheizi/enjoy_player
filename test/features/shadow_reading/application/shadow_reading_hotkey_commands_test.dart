@@ -11,32 +11,37 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../fakes/fakes.dart';
 
 class _SpyEchoPracticeSession extends EchoPracticeSession {
-  var toggleRecordingCalls = 0;
-  var playOrPauseSelectedCalls = 0;
-  var togglePitchContourCalls = 0;
-  var requestAssessmentCalls = 0;
+  var _toggleRecordingCalls = 0;
+  var _playOrPauseSelectedCalls = 0;
+  var _togglePitchContourCalls = 0;
+  var _requestAssessmentCalls = 0;
+
+  int toggleRecordingCalls() => _toggleRecordingCalls;
+  int playOrPauseSelectedCalls() => _playOrPauseSelectedCalls;
+  int togglePitchContourCalls() => _togglePitchContourCalls;
+  int requestAssessmentCalls() => _requestAssessmentCalls;
 
   @override
   EchoPracticeSessionState build() => const EchoPracticeSessionState();
 
   @override
   Future<void> toggleRecording() async {
-    toggleRecordingCalls++;
+    _toggleRecordingCalls++;
   }
 
   @override
   Future<void> playOrPauseSelectedTake() async {
-    playOrPauseSelectedCalls++;
+    _playOrPauseSelectedCalls++;
   }
 
   @override
   void togglePitchContour() {
-    togglePitchContourCalls++;
+    _togglePitchContourCalls++;
   }
 
   @override
   void requestAssessment() {
-    requestAssessmentCalls++;
+    _requestAssessmentCalls++;
   }
 }
 
@@ -72,7 +77,7 @@ void main() {
       overrides: [
         echoPracticeSessionProvider.overrideWith(() => spy),
         playerControllerProvider.overrideWith(
-          () => FakePlayerController()..sessionOverride = session,
+          () => FakePlayerController(sessionOverride: session),
         ),
         vocabularyReviewSessionProvider.overrideWith(
           () => FakeVocabularyReviewSession(initial: vocabState),
@@ -92,28 +97,28 @@ void main() {
       final h = harness(session: _videoSession());
       commandFor('player.toggleRecording')
           .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.session.toggleRecordingCalls, 1);
+      expect(h.session.toggleRecordingCalls(), 1);
     });
 
     test('playRecording invokes session.playOrPauseSelectedTake', () {
       final h = harness(session: _videoSession());
       commandFor('player.playRecording')
           .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.session.playOrPauseSelectedCalls, 1);
+      expect(h.session.playOrPauseSelectedCalls(), 1);
     });
 
     test('togglePitchContour invokes session.togglePitchContour', () {
       final h = harness(session: _videoSession());
       commandFor('player.togglePitchContour')
           .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.session.togglePitchContourCalls, 1);
+      expect(h.session.togglePitchContourCalls(), 1);
     });
 
     test('toggleAssessment invokes session.requestAssessment', () {
       final h = harness(session: _videoSession());
       commandFor('player.toggleAssessment')
           .execute(HotkeyCtx(read: h.container.read, listenerContext: null));
-      expect(h.session.requestAssessmentCalls, 1);
+      expect(h.session.requestAssessmentCalls(), 1);
     });
   });
 
@@ -129,7 +134,7 @@ void main() {
       final command = commandFor('player.toggleRecording');
       expect(command.canExecute(ctx), isTrue);
       command.execute(ctx);
-      expect(h.session.toggleRecordingCalls, 1);
+      expect(h.session.toggleRecordingCalls(), 1);
     });
 
     test('no session and no echo practice → canExecute false', () {
@@ -138,10 +143,10 @@ void main() {
       for (final command in shadowReadingHotkeyCommands) {
         expect(command.canExecute(ctx), isFalse, reason: command.actionId);
       }
-      expect(h.session.toggleRecordingCalls, 0);
-      expect(h.session.playOrPauseSelectedCalls, 0);
-      expect(h.session.togglePitchContourCalls, 0);
-      expect(h.session.requestAssessmentCalls, 0);
+      expect(h.session.toggleRecordingCalls(), 0);
+      expect(h.session.playOrPauseSelectedCalls(), 0);
+      expect(h.session.togglePitchContourCalls(), 0);
+      expect(h.session.requestAssessmentCalls(), 0);
     });
   });
 }

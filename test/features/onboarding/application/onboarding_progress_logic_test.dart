@@ -1,7 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_progress.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('global JSON round-trip skips pending', () {

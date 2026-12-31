@@ -1,10 +1,6 @@
 /// Remaining-credits chip at the top of the lookup sheet (issue #870 2.5).
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
@@ -17,6 +13,9 @@ import 'package:enjoy_player/features/credits/application/credits_summary_provid
 import 'package:enjoy_player/features/credits/domain/credits_thresholds.dart';
 import 'package:enjoy_player/features/subscription/application/daily_credits_limit_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Signed-in-only stadium chip showing today's remaining worker credits so
 /// the sheet warns before a lookup is rejected, not after. Renders nothing

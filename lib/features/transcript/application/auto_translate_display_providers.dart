@@ -1,11 +1,10 @@
 /// The auto-translate display state the transcript hosts derive.
 library;
 
+import 'package:enjoy_player/features/transcript/application/active_transcript_provider.dart';
+import 'package:enjoy_player/features/transcript/application/auto_translate_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'active_transcript_provider.dart';
-import 'auto_translate_controller.dart';
 
 part 'auto_translate_display_providers.g.dart';
 

@@ -1,9 +1,8 @@
 import 'dart:typed_data';
 
+import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
-
-import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 
 Uint8List _wavBytes({
   required int audioFormat,

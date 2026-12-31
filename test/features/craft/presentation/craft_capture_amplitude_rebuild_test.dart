@@ -13,13 +13,10 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
-import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
-
-import '../helpers/fake_craft_card_audio_engine.dart';
-
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
@@ -39,8 +36,9 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:record/record.dart';
 
 import '../../../fakes/fakes.dart';
-import '../../../support/test_path_provider.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
+import '../../../support/test_path_provider.dart';
+import '../helpers/fake_craft_card_audio_engine.dart';
 
 class _AmpRecorder extends FakeMicRecorder {
   final amplitudeController = StreamController<Amplitude>.broadcast();
@@ -109,7 +107,7 @@ void main() {
       }
 
       final recorder = _AmpRecorder();
-      addTearDown(() => recorder.amplitudeController.close());
+      addTearDown(recorder.amplitudeController.close);
 
       var emissions = 0;
       final container = ProviderContainer(
@@ -141,7 +139,7 @@ void main() {
                 null,
           ),
           craftCardAudioEngineFactoryProvider.overrideWithValue(
-            () => FakeCraftCardAudioEngine(),
+            FakeCraftCardAudioEngine.new,
           ),
           syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
           vocabularyRepositoryProvider.overrideWithValue(
@@ -174,7 +172,7 @@ void main() {
       expect(find.byType(CraftDayGroupedFeed), findsOneWidget);
 
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
-      await tester.runAsync(() => ctrl.startVoiceCapture());
+      await tester.runAsync(ctrl.startVoiceCapture);
       await tester.pump();
       expect(ctrl.state.isCapturing, isTrue);
 

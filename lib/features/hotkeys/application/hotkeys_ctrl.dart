@@ -5,13 +5,12 @@
 /// definitions stays here.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_chord.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'hotkeys_ctrl.g.dart';
 
@@ -45,7 +44,7 @@ bool isValidHotkeyBindingString(String s) {
 class HotkeysCtrl extends _$HotkeysCtrl {
   int _bindingsRevision = 0;
 
-  int get bindingsRevision => _bindingsRevision;
+  int bindingsRevision() => _bindingsRevision;
 
   @override
   Future<Map<String, String>> build() async {

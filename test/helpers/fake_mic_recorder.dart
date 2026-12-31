@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:record/record.dart';
-
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
+import 'package:record/record.dart';
 
 /// Minimal RIFF PCM16 mono WAV (44-byte header + samples).
 Uint8List buildPcm16Wav(List<int> samples, {int sampleRate = 16000}) {

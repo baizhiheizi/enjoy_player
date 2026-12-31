@@ -6,20 +6,17 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:enjoy_player/domain/subtitle/subtitle_filename.dart';
 import 'package:enjoy_player/domain/subtitle/subtitle_serializer.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
-
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-
-import 'download_transcript_format_dialog.dart';
+import 'package:enjoy_player/features/transcript/presentation/download_transcript_format_dialog.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Resolves the lines of the active primary transcript for a media id.
 typedef TranscriptLinesLoad = Future<List<TranscriptLine>> Function();

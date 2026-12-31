@@ -18,13 +18,12 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_section_spec.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/app_localizations_en.dart';
 import 'package:enjoy_player/l10n/app_localizations_zh.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 /// Records every l10n getter a spec accessor reads and answers `''` for each,
 /// so `title`/`hint`/`searchableText` closures can be invoked without a real

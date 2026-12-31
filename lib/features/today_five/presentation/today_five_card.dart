@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -18,6 +15,8 @@ import 'package:enjoy_player/features/today_five/application/today_five_provider
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/today_five/presentation/today_five_session_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TodayFiveCard extends ConsumerStatefulWidget {
   const TodayFiveCard({super.key});

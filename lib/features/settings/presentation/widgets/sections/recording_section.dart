@@ -7,9 +7,6 @@ library;
 import 'dart:async';
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -18,6 +15,8 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RecordingSectionBody extends ConsumerWidget {
   const RecordingSectionBody({super.key});

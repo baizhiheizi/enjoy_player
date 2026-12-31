@@ -2,11 +2,10 @@
 /// trailing actions. The signature voice of Duet page chrome (ADR-0093).
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How [EditorialHeader] applies horizontal insets on wide panes.
 enum EditorialHeaderWidthMode {

@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:record/record.dart';
 
-import '../../helpers/temp_dir_cleanup.dart';
 import '../../fakes/fakes.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   late Directory tempDir;

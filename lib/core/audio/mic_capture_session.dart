@@ -11,13 +11,12 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:record/record.dart';
-
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/file_cleanup.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:record/record.dart';
 
 final _log = logNamed('MicCaptureSession');
 

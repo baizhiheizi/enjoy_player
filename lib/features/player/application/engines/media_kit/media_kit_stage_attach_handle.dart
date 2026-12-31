@@ -3,9 +3,8 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
-
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
+import 'package:flutter/foundation.dart' show Listenable, VoidCallback;
 
 /// Coordinates native-backend arming and mounted video-stage attachment.
 class MediaKitStageAttachHandle {

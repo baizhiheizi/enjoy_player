@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:ffmpeg_kit_flutter_new/return_code.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
+import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/temp_dir_cleanup.dart';
 

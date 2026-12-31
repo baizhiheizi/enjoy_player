@@ -2,17 +2,13 @@
 /// start, and owns the app-initiated purchase "pending" flag for eager polling.
 library;
 
-import 'package:flutter/foundation.dart';
-import 'package:logging/logging.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
@@ -20,6 +16,9 @@ import 'package:enjoy_player/features/subscription/application/current_tier_prov
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/domain/tier_purchase_confirmation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:logging/logging.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'package:enjoy_player/features/subscription/domain/tier_purchase_confirmation.dart'
     show PendingPurchaseKind, TierResumeResult;
@@ -78,12 +77,12 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   }
 
   /// Whether an app-initiated purchase is awaiting confirmation.
-  bool get hasPendingPurchase => _pending.hasPendingPurchase;
+  bool hasPendingPurchase() => _pending.hasPendingPurchase;
 
-  bool get hasPendingSubscriptionPurchase =>
+  bool hasPendingSubscriptionPurchase() =>
       _pending.hasPendingSubscriptionPurchase;
 
-  bool get hasPendingPackagePurchase => _pending.hasPendingPackagePurchase;
+  bool hasPendingPackagePurchase() => _pending.hasPendingPackagePurchase;
 
   /// Mark that the user just launched external paid-tier checkout from the
   /// app, capturing the pre-checkout status as the confirmation baseline.

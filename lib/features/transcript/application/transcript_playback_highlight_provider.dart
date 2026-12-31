@@ -1,8 +1,6 @@
 /// Highlighted transcript cue and karaoke word index for playback position.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -10,10 +8,10 @@ import 'package:enjoy_player/features/player/application/display_position_provid
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/karaoke_position_provider.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_cue_selection.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
-
-import 'transcript_cue_selection.dart';
-import 'transcript_lines_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'transcript_playback_highlight_provider.g.dart';
 

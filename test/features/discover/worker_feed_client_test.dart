@@ -1,9 +1,8 @@
+import 'package:enjoy_player/features/discover/data/youtube_feed_api.dart';
+import 'package:enjoy_player/features/discover/domain/worker_feed_exception.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-
-import 'package:enjoy_player/features/discover/data/youtube_feed_api.dart';
-import 'package:enjoy_player/features/discover/domain/worker_feed_exception.dart';
 
 void main() {
   group('fetchFeed success', () {

@@ -8,10 +8,6 @@ import 'dart:io' show File;
 import 'dart:isolate';
 import 'dart:math' as math;
 
-import 'package:http/http.dart' as http;
-import 'package:logging/logging.dart';
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
@@ -21,6 +17,9 @@ import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/case_conversion.dart';
 import 'package:enjoy_player/data/api/http_resilience.dart';
 import 'package:enjoy_player/data/api/json_isolate.dart';
+import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
+import 'package:meta/meta.dart';
 
 export 'package:enjoy_player/core/json/json_cast.dart' show JsonMap;
 export 'package:enjoy_player/data/api/http_resilience.dart'

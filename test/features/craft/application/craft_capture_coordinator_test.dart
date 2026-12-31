@@ -2,18 +2,17 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
-import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../fakes/fakes.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 final class _GatedStopRecorder extends FakeMicRecorder {
   _GatedStopRecorder(this.stopGate);

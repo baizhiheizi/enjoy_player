@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
+import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
+import 'package:enjoy_player/core/network/proxy/system_proxy_resolver.dart';
 import 'package:flutter/foundation.dart';
-
-import 'proxy_config.dart';
-import 'resolved_proxy.dart';
-import 'system_proxy_resolver.dart';
 
 typedef SystemProxyReader = Future<ResolvedProxy> Function();
 

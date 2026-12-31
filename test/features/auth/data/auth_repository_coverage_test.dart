@@ -11,10 +11,10 @@ import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/features/auth/data/auth_repository.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter/services.dart' show PlatformException;
-import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -601,7 +601,7 @@ void main() {
       final repo = buildRepo(client, accessToken: 'old-token');
 
       expect(
-        () => repo.fetchProfile(),
+        repo.fetchProfile,
         throwsA(
           isA<AuthFailure>().having(
             (f) => f.code,
@@ -623,7 +623,7 @@ void main() {
       final repo = buildRepo(client, accessToken: 'old-token');
 
       expect(
-        () => repo.fetchProfile(),
+        repo.fetchProfile,
         throwsA(
           isA<AuthFailure>().having(
             (f) => f.code,
@@ -647,7 +647,7 @@ void main() {
       final repo = buildRepoWithStore(client, store);
 
       expect(
-        () => repo.fetchProfile(),
+        repo.fetchProfile,
         throwsA(
           isA<AuthFailure>().having(
             (f) => f.code,
@@ -664,7 +664,7 @@ void main() {
       final repo = buildRepo(client, accessToken: 'tok-500');
 
       expect(
-        () => repo.fetchProfile(),
+        repo.fetchProfile,
         throwsA(
           isA<AuthFailure>().having(
             (f) => f.code,

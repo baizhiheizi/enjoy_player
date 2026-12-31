@@ -1,10 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:enjoy_player/data/audio/wav_pcm16k_decoder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
-
-import 'package:enjoy_player/data/audio/wav_pcm16k_decoder.dart';
 
 import '../../helpers/temp_dir_cleanup.dart';
 

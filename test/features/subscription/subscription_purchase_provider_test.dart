@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_purchase_provider.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
 import 'package:enjoy_player/features/subscription/data/subscription_repository.dart';
@@ -140,7 +140,9 @@ const _autoRenewNoUrl = AutoRenewActivated(
 );
 
 class _RecordingTierReconcileCtrl extends TierReconcileCtrl {
-  SubscriptionTier? lastTargetTier;
+  SubscriptionTier? _lastTargetTier;
+
+  SubscriptionTier? lastTargetTier() => _lastTargetTier;
 
   @override
   void build() {}
@@ -149,7 +151,7 @@ class _RecordingTierReconcileCtrl extends TierReconcileCtrl {
   void Function(SubscriptionTier?) prepareSubscriptionCheckout() {
     final register = super.prepareSubscriptionCheckout();
     return (targetTier) {
-      lastTargetTier = targetTier;
+      _lastTargetTier = targetTier;
       register(targetTier);
     };
   }
@@ -221,7 +223,7 @@ void main() {
           expect(
             container
                 .read(tierReconcileCtrlProvider.notifier)
-                .hasPendingPurchase,
+                .hasPendingPurchase(),
             isFalse,
           );
           expect(
@@ -270,7 +272,7 @@ void main() {
       expect(state, const AsyncData<void>(null));
 
       final reconcile = container.read(tierReconcileCtrlProvider.notifier);
-      expect(reconcile.hasPendingPurchase, isTrue);
+      expect(reconcile.hasPendingPurchase(), isTrue);
     });
 
     test('marks pending with the requested purchase tier', () async {
@@ -293,7 +295,7 @@ void main() {
             tier: 'pro',
           );
 
-      expect(spy.lastTargetTier, SubscriptionTier.pro);
+      expect(spy.lastTargetTier(), SubscriptionTier.pro);
     });
 
     test('throws StateError when payUrl is null', () async {
@@ -422,7 +424,7 @@ void main() {
       );
 
       final reconcile = container.read(tierReconcileCtrlProvider.notifier);
-      expect(reconcile.hasPendingPurchase, isTrue);
+      expect(reconcile.hasPendingPurchase(), isTrue);
     });
 
     test('marks pending with the resolved auto-renew tier', () async {
@@ -443,7 +445,7 @@ void main() {
           .read(subscriptionPurchaseCtrlProvider.notifier)
           .startAutoRenewExternal(planId: 'plan-lite-monthly');
 
-      expect(spy.lastTargetTier, SubscriptionTier.lite);
+      expect(spy.lastTargetTier(), SubscriptionTier.lite);
     });
 
     test('throws StateError when auto-renew payUrl is null', () async {

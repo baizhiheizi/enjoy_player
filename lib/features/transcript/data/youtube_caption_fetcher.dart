@@ -8,18 +8,15 @@ library;
 
 import 'dart:convert';
 
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/core/json/gated_json_decode.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/utils/html_clean.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:enjoy_player/features/transcript/data/client_profile.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
-
-import 'client_profile.dart';
-import '../../../core/application/app_language_catalog.dart';
-import '../../../core/json/gated_json_decode.dart';
-
-import 'package:enjoy_player/domain/transcript_line.dart';
-
-import '../../../core/logging/log.dart';
-import '../../../core/utils/html_clean.dart';
 
 part 'youtube_caption_fetcher_errors.dart';
 part 'youtube_caption_fetcher_models.dart';

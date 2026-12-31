@@ -4,14 +4,13 @@
 /// desktop sidebar no longer mounts one.
 library;
 
-import 'package:flutter/foundation.dart' show setEquals;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/domain/practice_resume.dart';
+import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const kContinueSessionLookback = 20;
 

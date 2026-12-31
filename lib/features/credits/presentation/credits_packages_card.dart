@@ -4,14 +4,8 @@ library;
 
 import 'dart:async';
 
-import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/format/cached_number_format.dart';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -22,6 +16,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_pill_badge.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
@@ -29,6 +24,9 @@ import 'package:enjoy_player/features/subscription/presentation/widgets/mobile_p
 import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CreditsPackagesCard extends ConsumerWidget {
   const CreditsPackagesCard({super.key});

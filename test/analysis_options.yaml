@@ -1,0 +1,10 @@
+include: ../analysis_options.yaml
+
+plugins:
+  riverpod_lint:
+    version: ^3.2.0
+    diagnostics:
+      # Root-level ProviderScope(overrides: [...]) test harnesses are flagged
+      # by riverpod_lint 3.2.0 because overrides do not appear inside runApp().
+      # Keeping this disabled only for test/ preserves enforcement in lib/.
+      scoped_providers_should_specify_dependencies: false

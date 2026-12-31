@@ -19,10 +19,10 @@ import 'package:enjoy_player/features/auth/application/account_session_provider.
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
-import 'package:enjoy_player/features/transcript/application/highlight_craft_remix_service.dart';
-import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_failure_l10n.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/transcript/application/highlight_craft_remix_service.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/presentation/highlight_craft_remix_widgets.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

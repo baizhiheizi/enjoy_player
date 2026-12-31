@@ -2,26 +2,27 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
 import 'package:enjoy_player/features/player/application/player_collapse.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _RecordingFullscreen extends WindowFullscreen {
-  var setFullscreenCalled = false;
+  var _setFullscreenCalled = false;
+
+  bool setFullscreenCalled() => _setFullscreenCalled;
 
   @override
   bool build() => false;
 
   @override
   Future<void> setFullscreen(bool value) async {
-    setFullscreenCalled = true;
+    _setFullscreenCalled = true;
     state = value;
   }
 }

@@ -4,13 +4,13 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
-import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_day_grouped_feed.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';
@@ -31,14 +31,16 @@ class _SignedInAuth extends AuthCtrl {
 }
 
 class _LongTextCraftController extends CraftEntriesController {
-  int submitCalls = 0;
+  int _submitCalls = 0;
+
+  int submitCalls() => _submitCalls;
 
   @override
   CraftEntriesState build() => const CraftEntriesState();
 
   @override
   Future<String?> submitText(String rawText) async {
-    submitCalls++;
+    _submitCalls++;
     return 'crafted-media-99';
   }
 
@@ -164,7 +166,7 @@ void main() {
       final l10n = await AppLocalizations.delegate.load(const Locale('en'));
       await tester.tap(find.text(l10n.craftEmptyChip1));
       await tester.pumpAndSettle();
-      expect(spy.submitCalls, 1);
+      expect(spy.submitCalls(), 1);
       expect(router.state.uri.path, '/player/orig-media/craft');
 
       await tester.tap(find.text('Back to player'));

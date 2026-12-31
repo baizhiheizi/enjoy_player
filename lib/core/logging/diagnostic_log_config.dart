@@ -1,11 +1,10 @@
 /// Runtime diagnostic logging verbosity (allowlisted loggers only).
 library;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:logging/logging.dart';
 
 /// Loggers that may emit FINE records to the diagnostic file when verbose is on.
 const Set<String> kDiagnosticVerboseLoggerNames = {

@@ -2,8 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:enjoy_player/core/theme/generative_media_cover.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _RecordingCanvas implements Canvas {
   _RecordingCanvas(this._inner);

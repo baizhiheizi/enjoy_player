@@ -4,10 +4,9 @@ library;
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 
 part 'word_practice_session.g.dart';
 

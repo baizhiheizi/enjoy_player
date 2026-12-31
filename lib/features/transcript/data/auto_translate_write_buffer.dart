@@ -3,13 +3,10 @@ library;
 
 import 'dart:async';
 
-import 'package:logging/logging.dart';
-
-import '../../../core/logging/log.dart';
-
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
-
-import '../domain/auto_translate.dart';
+import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
+import 'package:logging/logging.dart';
 
 typedef PendingAutoTranslateLine = ({String text, String? sourceKey});
 

@@ -1,29 +1,30 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_typeface_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_typeface_settings.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_primitives.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_display_settings_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/transcript_settings_overrides.dart';
 
 class _SpyKaraoke extends KaraokeHighlightSettingsOverride {
   _SpyKaraoke(super.enabled);
 
-  var writes = 0;
+  var _writes = 0;
+
+  int writes() => _writes;
 
   @override
   Future<void> setEnabled(bool enabled) async {
-    writes += 1;
+    _writes += 1;
     await super.setEnabled(enabled);
   }
 }
@@ -97,7 +98,7 @@ void main() {
 
     await tester.tap(find.byType(SubtitleToggleTile).first);
     await tester.pump();
-    expect(karaoke.writes, 0);
+    expect(karaoke.writes(), 0);
   });
 
   testWidgets('phone sheet points the hint at the actions below', (

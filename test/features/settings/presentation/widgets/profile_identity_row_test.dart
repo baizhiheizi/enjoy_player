@@ -1,8 +1,7 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/profile_identity.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _host(Widget child) => MaterialApp(
   theme: buildAppTheme(Brightness.dark),

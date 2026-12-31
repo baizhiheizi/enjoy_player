@@ -1,11 +1,9 @@
 /// Duet pill toggle switch replacing stock [Switch.adaptive].
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-
-import 'selection_control_interaction.dart';
+import 'package:enjoy_player/core/theme/widgets/selection_control_interaction.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EnjoySwitch extends StatelessWidget {
   const EnjoySwitch({super.key, required this.value, required this.onChanged});

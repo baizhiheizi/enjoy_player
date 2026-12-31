@@ -3,10 +3,6 @@ library;
 
 import 'dart:async' show unawaited;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -16,23 +12,24 @@ import 'package:enjoy_player/core/utils/local_thumbnail.dart'
     show thumbnailCacheWidthFor;
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/player/application/local_thumbnail_provider.dart';
+import 'package:enjoy_player/features/player/application/player_collapse.dart';
 import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
+import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
+import 'package:enjoy_player/features/player/application/youtube_open_preview_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/layouts/audio_player_layout.dart';
 import 'package:enjoy_player/features/player/presentation/layouts/video_player_layout.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/youtube_unavailable_message.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'package:enjoy_player/features/player/application/player_collapse.dart';
-import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
-import 'package:enjoy_player/features/player/application/youtube_open_preview_provider.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_loading_stage.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/youtube_loading_video_stage.dart';
-
+import 'package:enjoy_player/features/player/presentation/widgets/youtube_unavailable_message.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_panel.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Centered loading indicator while [openMediaActionProvider] resolves.
 class ExpandedPlayerLoadingBody extends ConsumerWidget {

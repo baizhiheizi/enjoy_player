@@ -1,7 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
@@ -10,6 +6,9 @@ import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_round_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 EnjoyThemeTokens _buildTokens() {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));

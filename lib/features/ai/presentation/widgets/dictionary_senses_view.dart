@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/ipa_formatter.dart';
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Renders one dictionary entry's IPA / lemma header and its senses.
 ///

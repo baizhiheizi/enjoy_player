@@ -1,9 +1,8 @@
 /// View and edit the signed-in Enjoy profile.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/shell/profile/profile_content.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});

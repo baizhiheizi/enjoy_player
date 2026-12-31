@@ -1,15 +1,14 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/player/application/playback_open_resolver.dart';
 import 'package:enjoy_player/features/player/domain/media_relocate_exception.dart';
-import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import '../../helpers/temp_dir_cleanup.dart';
-
-import 'package:path/path.dart' as p;
 
 void main() {
   late AppDatabase db;

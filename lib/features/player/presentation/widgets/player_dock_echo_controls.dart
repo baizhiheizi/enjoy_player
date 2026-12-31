@@ -1,8 +1,6 @@
 /// Echo-mode controls row for the Duet player dock (ADR-0093).
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/dock_pill.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_readout.dart';
@@ -10,6 +8,7 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_dock_re
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_transport_buttons.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_volume_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Phone row and a desktop layout with the sunk stadium pill grouping
 /// play/pause + record.

@@ -1,9 +1,8 @@
 /// Parks the player surface for navigator [PopupRoute]s (dialogs, sheets, menus).
 library;
 
-import 'package:flutter/widgets.dart';
-
 import 'package:enjoy_player/core/player/player_surface_overlay_coordinator.dart';
+import 'package:flutter/widgets.dart';
 
 /// [NavigatorObserver] that acquires/releases overlay tokens for [PopupRoute]s.
 ///

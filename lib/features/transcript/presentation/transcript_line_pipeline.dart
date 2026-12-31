@@ -5,9 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/presentation/transcript_lookup_open.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
@@ -18,6 +15,8 @@ import 'package:enjoy_player/features/transcript/application/transcript_line_ali
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Values one transcript surface shares across every line tile it builds.
 ///

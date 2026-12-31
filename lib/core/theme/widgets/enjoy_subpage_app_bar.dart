@@ -3,9 +3,8 @@ library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared chrome for secondary routes (replaces ad-hoc [AppBar] / custom back rows).
 class EnjoySubpageAppBar extends StatelessWidget

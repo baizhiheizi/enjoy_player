@@ -3,9 +3,8 @@ library;
 
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
+import 'package:flutter/services.dart';
 
 class StarterSampleLoader {
   StarterSampleLoader({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;

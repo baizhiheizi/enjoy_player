@@ -4,14 +4,13 @@ library;
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:enjoy_player/data/subtitle/align_lines_to_pcm.dart';
 import 'package:enjoy_player/data/subtitle/alignment_language.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 typedef DecodePcm16k = Future<Float32List> Function(Uint8List bytes);
 

@@ -1,15 +1,10 @@
 /// Reusable “sign in to use this feature” UI for Enjoy account–gated flows.
 library;
 
-import 'package:enjoy_player/core/routing/route_paths.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
+import 'package:enjoy_player/core/routing/route_paths.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -17,6 +12,9 @@ import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Where the user was when auth was required (appended to `/sign-in?from=`).
 enum AuthRequiredSurface {

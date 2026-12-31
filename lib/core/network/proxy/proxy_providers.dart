@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_parsers.dart';
 import 'package:enjoy_player/data/api/secure_storage_guard.dart';
 import 'package:enjoy_player/data/api/secure_storage_op_lock.dart';
 import 'package:enjoy_player/data/api/secure_storage_options.dart';
@@ -9,10 +12,6 @@ import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'proxy_config.dart';
-import 'proxy_http_overrides.dart';
-import 'proxy_parsers.dart';
 
 part 'proxy_providers.g.dart';
 

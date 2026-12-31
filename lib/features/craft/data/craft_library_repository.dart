@@ -7,18 +7,17 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/data/files/local_media_post_write.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/craft/domain/craft_edit_source.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
-import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 
 /// Decodes a transcript row's timeline through the shared codec (memoized +
 /// isolate-gated in production via `TranscriptRepository.linesForRowPreloaded`).

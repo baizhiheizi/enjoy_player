@@ -3,7 +3,7 @@ library;
 
 import 'dart:collection';
 
-import '../domain/auto_translate.dart';
+import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 
 /// Viewport-prioritized queue of transcript lines waiting for translation.
 ///

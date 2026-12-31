@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_commands.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_chord.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
-import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,7 +39,7 @@ class _MutableHotkeysCtrl extends HotkeysCtrl {
       Map<String, String>.from(_bindings);
 
   @override
-  int get bindingsRevision => _rev;
+  int bindingsRevision() => _rev;
 
   @override
   String effectiveKeys(String actionId) => _bindings[actionId] ?? '';
@@ -89,18 +89,18 @@ void main() {
 
     await container.read(hotkeysCtrlProvider.future);
     final ctrl = container.read(hotkeysCtrlProvider.notifier);
-    final rev0 = ctrl.bindingsRevision;
+    final rev0 = ctrl.bindingsRevision();
 
     await ctrl.setBinding('global.help', 'ctrl+h');
-    final rev1 = ctrl.bindingsRevision;
+    final rev1 = ctrl.bindingsRevision();
     expect(rev1, greaterThan(rev0));
 
     await ctrl.resetBinding('global.help');
-    final rev2 = ctrl.bindingsRevision;
+    final rev2 = ctrl.bindingsRevision();
     expect(rev2, greaterThan(rev1));
 
     await ctrl.resetAllBindings();
-    final rev3 = ctrl.bindingsRevision;
+    final rev3 = ctrl.bindingsRevision();
     expect(rev3, greaterThan(rev2));
   });
 
@@ -121,7 +121,7 @@ void main() {
     await container.read(hotkeysCtrlProvider.future);
     final ctrl = container.read(hotkeysCtrlProvider.notifier);
     expect(await ctrl.setBinding('player.togglePlay', 'k'), isTrue);
-    final revBeforeError = ctrl.bindingsRevision;
+    final revBeforeError = ctrl.bindingsRevision();
 
     final ctx = HotkeyCtx(read: container.read);
     final cmd = _TestCommand('player.togglePlay', gate: true);
@@ -152,7 +152,7 @@ void main() {
     container.invalidate(hotkeysCtrlProvider);
     final fallback = await container.read(hotkeysCtrlProvider.future);
     expect(fallback, isEmpty);
-    expect(ctrl.bindingsRevision, greaterThan(revBeforeError));
+    expect(ctrl.bindingsRevision(), greaterThan(revBeforeError));
 
     expect(
       dispatchHotkey(

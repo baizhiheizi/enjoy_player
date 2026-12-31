@@ -1,11 +1,6 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
@@ -23,9 +18,13 @@ import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../fakes/fakes.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 class _TestStoreFactory extends ShadowTakeStoreFactory {
   _TestStoreFactory({

@@ -1,9 +1,8 @@
 /// Resolve vocabulary context sourceId → human-readable media title.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Looks up the library media title for [sourceId].
 ///

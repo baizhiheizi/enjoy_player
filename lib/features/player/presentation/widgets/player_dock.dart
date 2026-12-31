@@ -5,10 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
@@ -18,15 +14,18 @@ import 'package:enjoy_player/features/player/application/player_interactions.dar
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
-import 'package:enjoy_player/features/shadow_reading/presentation/echo_practice_notice_presenter.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_echo_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_listen_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_recording_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/sentence_ruler.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_playback_rate_sheet.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/echo_practice_notice_presenter.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The Duet dock. Mounted by [RootShell] on `/player/:id` while a session is
 /// active.

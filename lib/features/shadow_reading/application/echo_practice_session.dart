@@ -4,9 +4,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
@@ -22,6 +19,8 @@ import 'package:enjoy_player/features/shadow_reading/application/echo_practice_t
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'package:enjoy_player/features/shadow_reading/application/echo_practice_session_state.dart';
 

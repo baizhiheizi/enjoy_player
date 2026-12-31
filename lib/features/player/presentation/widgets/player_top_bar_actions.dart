@@ -4,18 +4,16 @@ library;
 
 import 'dart:async' show unawaited;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_more_menu.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar_chip.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'player_more_menu.dart';
-import 'player_top_bar_chip.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PlayerTopBarSubtitlesAction extends ConsumerStatefulWidget {
   const PlayerTopBarSubtitlesAction({

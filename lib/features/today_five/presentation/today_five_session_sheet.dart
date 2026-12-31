@@ -3,10 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
@@ -21,6 +17,9 @@ import 'package:enjoy_player/features/today_five/application/today_five_blind_re
 import 'package:enjoy_player/features/today_five/application/today_five_provider.dart';
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/today_five/presentation/today_five_session_views.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> showTodayFiveSession(
   BuildContext context,

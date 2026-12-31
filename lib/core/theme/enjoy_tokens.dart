@@ -5,13 +5,12 @@ library;
 
 import 'dart:ui' show lerpDouble;
 
+import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
-import 'colors.dart';
-
-part 'tokens/accents_values.dart';
 part 'tokens/accents_accessors.dart';
+part 'tokens/accents_values.dart';
 part 'tokens/components.dart';
 part 'tokens/effects.dart';
 part 'tokens/elevation.dart';

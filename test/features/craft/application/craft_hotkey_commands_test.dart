@@ -4,9 +4,9 @@ import 'package:enjoy_player/features/craft/application/craft_entries_state.dart
 import 'package:enjoy_player/features/craft/application/craft_hotkey_commands.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 final class _SpyCraftController extends CraftEntriesController {
   _SpyCraftController({
@@ -19,10 +19,15 @@ final class _SpyCraftController extends CraftEntriesController {
   final bool takeAvailable;
   final String? startingId;
 
-  var togglePlayCalls = 0;
-  var toggleRecordingCalls = 0;
-  var playRecordingCalls = 0;
-  var requestAssessmentCalls = 0;
+  var _togglePlayCalls = 0;
+  var _toggleRecordingCalls = 0;
+  var _playRecordingCalls = 0;
+  var _requestAssessmentCalls = 0;
+
+  int togglePlayCalls() => _togglePlayCalls;
+  int toggleRecordingCalls() => _toggleRecordingCalls;
+  int playRecordingCalls() => _playRecordingCalls;
+  int requestAssessmentCalls() => _requestAssessmentCalls;
 
   @override
   CraftEntriesState build() => CraftEntriesState(
@@ -32,22 +37,22 @@ final class _SpyCraftController extends CraftEntriesController {
 
   @override
   Future<void> toggleFocusedPlay() async {
-    togglePlayCalls++;
+    _togglePlayCalls++;
   }
 
   @override
   Future<void> toggleFocusedMiniEcho() async {
-    toggleRecordingCalls++;
+    _toggleRecordingCalls++;
   }
 
   @override
   Future<void> toggleFocusedTakePlayback() async {
-    playRecordingCalls++;
+    _playRecordingCalls++;
   }
 
   @override
   void requestFocusedAssessment() {
-    requestAssessmentCalls++;
+    _requestAssessmentCalls++;
   }
 
   @override
@@ -137,10 +142,10 @@ void main() {
     commandFor('craft.toggleAssessment').execute(ctx);
     await tester.pump();
 
-    expect(h.spy.togglePlayCalls, 1);
-    expect(h.spy.toggleRecordingCalls, 1);
-    expect(h.spy.playRecordingCalls, 1);
-    expect(h.spy.requestAssessmentCalls, 1);
+    expect(h.spy.togglePlayCalls(), 1);
+    expect(h.spy.toggleRecordingCalls(), 1);
+    expect(h.spy.playRecordingCalls(), 1);
+    expect(h.spy.requestAssessmentCalls(), 1);
   });
 
   testWidgets('off the craft route no command applies', (tester) async {
@@ -175,7 +180,7 @@ void main() {
 
     commandFor('craft.toggleRecording').execute(ctx);
     await tester.pump();
-    expect(h.spy.toggleRecordingCalls, 1);
+    expect(h.spy.toggleRecordingCalls(), 1);
   });
 
   testWidgets('without a retained take G and V fall through', (tester) async {

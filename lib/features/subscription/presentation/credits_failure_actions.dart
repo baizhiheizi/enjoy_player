@@ -8,15 +8,14 @@
 /// same message and the same destination.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds the user-facing message for [failure].
 ///

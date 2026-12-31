@@ -12,10 +12,10 @@ import 'package:enjoy_player/features/player/application/player_preferences_prov
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../fakes/fakes.dart';
 
@@ -67,10 +67,10 @@ _mountHarness(
 
   final container = ProviderContainer(
     overrides: [
-      hotkeysCtrlProvider.overrideWith(() => _ToggleExpandHotkeysCtrl()),
-      windowFullscreenProvider.overrideWith(() => _StubWindowFullscreen()),
-      echoPracticeSessionProvider.overrideWith(() => _StubEchoSession()),
-      vocabularyReviewSessionProvider.overrideWith(() => _StubVocabSession()),
+      hotkeysCtrlProvider.overrideWith(_ToggleExpandHotkeysCtrl.new),
+      windowFullscreenProvider.overrideWith(_StubWindowFullscreen.new),
+      echoPracticeSessionProvider.overrideWith(_StubEchoSession.new),
+      vocabularyReviewSessionProvider.overrideWith(_StubVocabSession.new),
       playerControllerProvider.overrideWith(() => player),
       playerInteractionsProvider.overrideWith(FakePlayerInteractions.new),
       playerPreferencesCtrlProvider.overrideWith(FakePlayerPreferencesCtrl.new),
@@ -165,7 +165,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(h.player.clearCalls, 1);
+    expect(h.player.clearCalls(), 1);
     expect(find.text('expanded-overlay'), findsNothing);
     expect(find.text('player'), findsOneWidget);
   });
@@ -184,7 +184,7 @@ void main() {
     );
     expect(const ToggleExpandHotkeyCommand().canExecute(ctx), isFalse);
     expect(h.container.read(appRouterProvider).state.uri.path, '/library');
-    expect(h.player.clearCalls, 0);
+    expect(h.player.clearCalls(), 0);
   });
 
   testWidgets(

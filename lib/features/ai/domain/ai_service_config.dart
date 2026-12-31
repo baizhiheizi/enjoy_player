@@ -1,7 +1,6 @@
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
+import 'package:meta/meta.dart';
 
 @immutable
 final class AIServiceConfig {

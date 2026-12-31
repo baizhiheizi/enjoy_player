@@ -2,11 +2,10 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_failure_reason.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('analyticsFailureReasonFromAppFailure', () {

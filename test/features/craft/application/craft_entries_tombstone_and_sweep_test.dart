@@ -31,11 +31,11 @@ void main() {
       final h = await createCraftEchoHarness(
         assessment: SucceedingAssessmentCapability(),
       );
-      h.ctrl.tombstoneTimerFactory = (duration, callback) {
+      h.ctrl.setTombstoneTimerFactory((duration, callback) {
         final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
-      };
+      });
 
       await h.ctrl.startMiniEcho(h.model);
       await h.ctrl.stopMiniEchoAndAssess(h.model);
@@ -130,11 +130,11 @@ void main() {
         assessment: SucceedingAssessmentCapability(),
         auth: auth,
       );
-      h.ctrl.tombstoneTimerFactory = (duration, callback) {
+      h.ctrl.setTombstoneTimerFactory((duration, callback) {
         final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
-      };
+      });
 
       final flatDir = Directory(p.join(h.root.path, 'craft_takes'))
         ..createSync(recursive: true);
@@ -203,11 +203,11 @@ void main() {
       await container.read(authCtrlProvider.future);
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
       final timers = <FakeTimer>[];
-      ctrl.tombstoneTimerFactory = (duration, callback) {
+      ctrl.setTombstoneTimerFactory((duration, callback) {
         final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
-      };
+      });
 
       await ctrl.softDeleteEntry(entry);
       auth.forceSignOut();

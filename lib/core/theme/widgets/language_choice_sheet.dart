@@ -1,13 +1,12 @@
 /// Modal sheet to pick one of several BCP-47 tags or locale-backed options.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_header.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One row in [showLanguageChoiceSheet].
 class LanguageChoiceOption {

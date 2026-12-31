@@ -3,12 +3,11 @@
 /// re-laying out the paragraph.
 library;
 
+import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 
 class TranscriptKaraokeUnderline extends SingleChildRenderObjectWidget {
   const TranscriptKaraokeUnderline({

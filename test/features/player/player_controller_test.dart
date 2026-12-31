@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/platform/linux_platform_availability.dart'
+    as linux_avail;
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
@@ -19,8 +21,6 @@ import 'package:enjoy_player/features/player/domain/media_relocate_exception.dar
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/player_settings.dart';
 import 'package:enjoy_player/features/player/domain/youtube_playback_unavailable_exception.dart';
-import 'package:enjoy_player/core/platform/linux_platform_availability.dart'
-    as linux_avail;
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart'
@@ -30,9 +30,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../../helpers/temp_dir_cleanup.dart';
 import '../../support/fake_player_engine.dart';
 import '../../support/test_path_provider.dart';
-import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -629,7 +629,7 @@ void main() {
           throwsA(isA<YouTubePlaybackUnavailableException>()),
         );
 
-        expect(n.ownedEngine, isNull);
+        expect(n.ownedEngine(), isNull);
         expect(container.read(playerEngineRevProvider), revBefore);
         expect(fake.openUris, isEmpty);
 
@@ -750,11 +750,11 @@ void main() {
       await n.openMedia(id);
       final revAfterOpen = ytContainer.read(playerEngineRevProvider);
 
-      expect(n.engine, isA<YoutubePlayerEngine>());
+      expect(n.engine(), isA<YoutubePlayerEngine>());
       await n.clear();
 
       expect(ytContainer.read(playerControllerProvider), isNull);
-      expect(n.engine, isA<YoutubePlayerEngine>());
+      expect(n.engine(), isA<YoutubePlayerEngine>());
       expect(ytContainer.read(playerEngineRevProvider), revAfterOpen);
     });
 
@@ -1005,7 +1005,7 @@ void main() {
           await pumpEventQueue();
 
           expect(
-            n.ownedEngine,
+            n.ownedEngine(),
             isNull,
             reason:
                 'feed-scroll warm must not install a YouTube engine without a '
@@ -1025,7 +1025,7 @@ void main() {
         final n = container.read(playerControllerProvider.notifier);
         n.warmYoutubeSurface();
 
-        expect(n.ownedEngine, isA<YoutubePlayerEngine>());
+        expect(n.ownedEngine(), isA<YoutubePlayerEngine>());
         expect(container.read(playerEngineRevProvider), 1);
       });
     },
@@ -1104,13 +1104,13 @@ void main() {
     test('keeps a parked local engine instead of installing YouTube', () {
       final n = container.read(playerControllerProvider.notifier);
       final parked = FakePlayerEngine();
-      n.ownedEngine = parked;
+      n.setOwnedEngine(parked);
       final revBefore = container.read(playerEngineRevProvider);
 
       n.warmYoutubeSurface();
 
       expect(
-        identical(n.ownedEngine, parked),
+        identical(n.ownedEngine(), parked),
         isTrue,
         reason: 'warming must not swap out a parked local engine',
       );
@@ -1130,14 +1130,14 @@ void main() {
     test('keeps the live engine while a local session is open', () {
       final n = container.read(playerControllerProvider.notifier);
       final live = FakePlayerEngine();
-      n.ownedEngine = live;
+      n.setOwnedEngine(live);
       n.publishSession(liveSession('local-live'));
       final revBefore = container.read(playerEngineRevProvider);
 
       n.warmYoutubeSurface();
 
       expect(
-        identical(n.ownedEngine, live),
+        identical(n.ownedEngine(), live),
         isTrue,
         reason: 'a live session must keep its engine — no mid-playback dispose',
       );
@@ -1160,26 +1160,26 @@ void main() {
       n.warmYoutubeSurface();
 
       expect(
-        n.ownedEngine,
+        n.ownedEngine(),
         isNull,
         reason: 'the in-flight open installs the engine, not the warm',
       );
       expect(container.read(playerEngineRevProvider), revBefore);
 
       await open;
-      expect(n.ownedEngine, isA<YoutubePlayerEngine>());
+      expect(n.ownedEngine(), isA<YoutubePlayerEngine>());
     });
 
     test('still installs and warms YouTube when idle with no owned engine', () {
       final n = container.read(playerControllerProvider.notifier);
       n.warmYoutubeSurface();
 
-      final installed = n.ownedEngine;
+      final installed = n.ownedEngine();
       expect(installed, isA<YoutubePlayerEngine>());
       expect(container.read(playerEngineRevProvider), 1);
 
       n.warmYoutubeSurface();
-      expect(identical(n.ownedEngine, installed), isTrue);
+      expect(identical(n.ownedEngine(), installed), isTrue);
       expect(container.read(playerEngineRevProvider), 1);
     });
 
@@ -1189,7 +1189,7 @@ void main() {
         final id = await insertYoutube(id: 'yt-retain-warm');
         final n = container.read(playerControllerProvider.notifier);
         await n.openMedia(id);
-        final retained = n.ownedEngine;
+        final retained = n.ownedEngine();
         expect(retained, isA<YoutubePlayerEngine>());
         await n.clear();
         expect(container.read(playerControllerProvider), isNull);
@@ -1198,7 +1198,7 @@ void main() {
         n.warmYoutubeSurface();
 
         expect(
-          identical(n.ownedEngine, retained),
+          identical(n.ownedEngine(), retained),
           isTrue,
           reason: 'an idle YouTube engine must be warmed, not replaced',
         );
@@ -1273,14 +1273,14 @@ void main() {
     test('evicts the warmed engine after the idle window', () async {
       final n = container.read(playerControllerProvider.notifier);
       n.warmYoutubeSurface();
-      expect(n.ownedEngine, isA<YoutubePlayerEngine>());
+      expect(n.ownedEngine(), isA<YoutubePlayerEngine>());
       expect(container.read(playerEngineRevProvider), 1);
 
       await Future<void>.delayed(const Duration(milliseconds: 250));
       await pumpEventQueue();
 
       expect(
-        n.ownedEngine,
+        n.ownedEngine(),
         isNull,
         reason: 'the warmed engine and its WebView must not persist forever',
       );
@@ -1291,14 +1291,14 @@ void main() {
       final id = await insertYoutube(id: 'yt-evict-open');
       final n = container.read(playerControllerProvider.notifier);
       n.warmYoutubeSurface();
-      final warmed = n.ownedEngine;
+      final warmed = n.ownedEngine();
 
       await n.openMedia(id);
       await Future<void>.delayed(const Duration(milliseconds: 250));
       await pumpEventQueue();
 
       expect(
-        identical(n.ownedEngine, warmed),
+        identical(n.ownedEngine(), warmed),
         isTrue,
         reason: 'an opened engine must never be evicted out from playback',
       );
@@ -1308,19 +1308,19 @@ void main() {
     test('re-warming re-arms the idle window', () async {
       final n = container.read(playerControllerProvider.notifier);
       n.warmYoutubeSurface();
-      final warmed = n.ownedEngine;
+      final warmed = n.ownedEngine();
       await Future<void>.delayed(const Duration(milliseconds: 20));
       n.warmYoutubeSurface();
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(
-        identical(n.ownedEngine, warmed),
+        identical(n.ownedEngine(), warmed),
         isTrue,
         reason: 'still inside the re-armed window',
       );
 
       await Future<void>.delayed(const Duration(milliseconds: 250));
       await pumpEventQueue();
-      expect(n.ownedEngine, isNull);
+      expect(n.ownedEngine(), isNull);
     });
 
     test(
@@ -1328,14 +1328,14 @@ void main() {
       () async {
         final n = container.read(playerControllerProvider.notifier);
         final engine = _EvictionSeamEngine(detachError: StateError('detach'));
-        n.ownedEngine = engine;
+        n.setOwnedEngine(engine);
         n.warmYoutubeSurface();
 
         await Future<void>.delayed(const Duration(milliseconds: 300));
         await pumpEventQueue();
 
         expect(
-          n.ownedEngine,
+          n.ownedEngine(),
           isNull,
           reason: 'the identity slot must stay empty after a failed detach',
         );
@@ -1350,13 +1350,13 @@ void main() {
     test('a failing engine dispose after eviction stays contained', () async {
       final n = container.read(playerControllerProvider.notifier);
       final engine = _EvictionSeamEngine(disposeError: StateError('dispose'));
-      n.ownedEngine = engine;
+      n.setOwnedEngine(engine);
       n.warmYoutubeSurface();
 
       await Future<void>.delayed(const Duration(milliseconds: 300));
       await pumpEventQueue();
 
-      expect(n.ownedEngine, isNull);
+      expect(n.ownedEngine(), isNull);
       expect(engine.disposeCalled, isTrue);
     });
   });

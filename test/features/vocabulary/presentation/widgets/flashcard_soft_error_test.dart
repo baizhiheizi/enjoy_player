@@ -1,6 +1,6 @@
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/flashcard_soft_error.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('renders the message text inside a DecoratedBox', (tester) async {

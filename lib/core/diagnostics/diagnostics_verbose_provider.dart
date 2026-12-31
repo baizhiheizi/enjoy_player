@@ -5,11 +5,10 @@
 /// key's declaration (`settings_keys.dart`), not here.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/diagnostic_log_config.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'diagnostics_verbose_provider.g.dart';
 

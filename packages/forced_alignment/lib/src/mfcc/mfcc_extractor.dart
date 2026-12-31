@@ -1,11 +1,9 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:forced_alignment/src/constants.dart';
+import 'package:forced_alignment/src/mfcc/radix2_fft.dart';
 import 'package:meta/meta.dart';
-
-import 'radix2_fft.dart';
-
-import '../constants.dart';
 
 int _nextPowerOfTwo(int n) {
   var p = 1;

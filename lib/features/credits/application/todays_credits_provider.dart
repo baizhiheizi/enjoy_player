@@ -1,9 +1,8 @@
 /// Riverpod: fetch total AI credits consumed today from Worker.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'todays_credits_provider.g.dart';
 

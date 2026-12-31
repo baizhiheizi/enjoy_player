@@ -1,18 +1,16 @@
 /// Full-screen player: Duet top bar + video/audio chrome.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/player/application/open_media_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/media_relocate_exception.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/player/domain/youtube_playback_unavailable_exception.dart';
-
-import 'expanded_player_widgets.dart';
-import 'locate_media_screen.dart';
+import 'package:enjoy_player/features/player/presentation/expanded_player_widgets.dart';
+import 'package:enjoy_player/features/player/presentation/locate_media_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ExpandedPlayerScreen extends ConsumerStatefulWidget {
   const ExpandedPlayerScreen({required this.launch, super.key});

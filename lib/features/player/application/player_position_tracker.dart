@@ -3,20 +3,18 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_enforcer.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/playback_session_persister.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
-import 'package:enjoy_player/features/player/application/word_loop_enforcer.dart';
 import 'package:enjoy_player/features/player/application/position_buckets.dart';
+import 'package:enjoy_player/features/player/application/word_loop_enforcer.dart';
+import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/features/player/application/word_practice_session.dart';
-
-import 'playback_session_persister.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final _positionLog = logNamed('PlayerPositionTracker');
 

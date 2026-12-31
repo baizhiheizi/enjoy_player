@@ -2,10 +2,9 @@
 /// line border; [open] paints it in the original voice.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PlayerTopBarChip extends StatelessWidget {
   const PlayerTopBarChip({

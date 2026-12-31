@@ -9,13 +9,12 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:media_kit/media_kit.dart' as mk;
-
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/audio/media_kit_init.dart';
 import 'package:enjoy_player/core/audio/recording_preview_playback.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:media_kit/media_kit.dart' as mk;
 
 export 'package:enjoy_player/core/audio/recording_preview_playback.dart';
 

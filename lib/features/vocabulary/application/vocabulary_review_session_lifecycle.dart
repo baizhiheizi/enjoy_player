@@ -89,7 +89,7 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
       ref.read(echoModeProvider.notifier).deactivate();
       try {
         unawaited(
-          ref.read(playerControllerProvider.notifier).activeEngine.pause(),
+          ref.read(playerControllerProvider.notifier).activeEngine().pause(),
         );
       } on Object catch (e, st) {
         _log.fine('pause on clear failed: $e', e, st);
@@ -121,7 +121,7 @@ mixin VocabularyReviewSessionLifecycle on VocabularyReviewSessionBase {
       final hasSession = ref.read(playerControllerProvider) != null;
       if (hasSession) {
         try {
-          await player.activeEngine.pause();
+          await player.activeEngine().pause();
         } on Object catch (e, st) {
           _log.fine('pause on clearPractice failed: $e', e, st);
         }

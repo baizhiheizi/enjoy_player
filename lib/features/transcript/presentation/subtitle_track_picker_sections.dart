@@ -4,14 +4,12 @@ library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_helpers.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_primitives.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'subtitle_track_picker_helpers.dart';
-import 'subtitle_track_picker_primitives.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A track row (label over the selected track, chevron at the end) that
 /// opens its option list in place.

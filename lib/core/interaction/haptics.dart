@@ -3,10 +3,9 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
-
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart';
 
 abstract final class Haptics {
   static bool _hapticCapable() => isMobilePlatform;

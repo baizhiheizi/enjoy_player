@@ -2,26 +2,25 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:enjoy_player/app.dart';
+import 'package:enjoy_player/app_composition_overrides.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/logging/setup_logging.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
+import 'package:enjoy_player/core/platform/espeak_android_provisioner.dart';
+import 'package:enjoy_player/core/platform/linux_url_scheme_handler.dart';
+import 'package:enjoy_player/core/recovery/widget_error_surface.dart';
+import 'package:enjoy_player/core/riverpod/app_provider_observer.dart';
+import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
+import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
+import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kDebugMode, kProfileMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
-
-import 'app.dart';
-import 'app_composition_overrides.dart';
-import 'core/logging/log.dart';
-import 'core/logging/setup_logging.dart';
-import 'core/network/proxy/proxy_http_overrides.dart';
-import 'core/network/proxy/proxy_providers.dart';
-import 'core/platform/espeak_android_provisioner.dart';
-import 'core/platform/linux_url_scheme_handler.dart';
-import 'core/recovery/widget_error_surface.dart';
-import 'core/riverpod/app_provider_observer.dart';
-import 'core/riverpod/app_retry_policy.dart';
-import 'core/webview/platform_webview_environment.dart';
-import 'core/window/desktop_window.dart';
 
 final Logger _bootstrapLog = logNamed('bootstrap');
 

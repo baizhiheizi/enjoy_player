@@ -1,10 +1,9 @@
 /// The wide-screen Subtitles & display popover route (ADR-0093).
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The wide Subtitles & display popover (ADR-0093): a 384px raised card
 /// anchored under the top bar's Subtitles button, pushed as a PopupRoute so

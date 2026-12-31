@@ -3,8 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
@@ -13,6 +11,7 @@ import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 /// Schedules [SyncEngine.processQueue] outside any ambient Drift transaction.
 ///

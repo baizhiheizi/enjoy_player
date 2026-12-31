@@ -2,11 +2,10 @@
 /// picker modules. No widgets, no state.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Which collapsible section of the picker is being built.
 enum PickerSection { primary, secondary }

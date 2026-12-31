@@ -1,9 +1,8 @@
 /// Pure-Dart parser and conflict detector for web-style hotkey strings.
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:meta/meta.dart';
 
 final L1Store<String, ParsedHotkey> _parsedHotkeyMemo =
     L1Store<String, ParsedHotkey>(capacity: 128);

@@ -53,31 +53,35 @@ class _RecordingPlayerController extends PlayerController {
   _RecordingPlayerController(this._session);
 
   PlaybackSession? _session;
-  int clearCalls = 0;
+  int _clearCalls = 0;
+
+  int clearCalls() => _clearCalls;
 
   @override
   PlaybackSession? build() => _session;
 
   @override
   Future<void> clear({bool keepVideoSurface = false}) async {
-    clearCalls++;
+    _clearCalls++;
     _session = null;
     state = null;
   }
 }
 
 class _SpyVocabularyReviewSession extends VocabularyReviewSession {
-  int clearCalls = 0;
+  int _clearCalls = 0;
+
+  int clearCalls() => _clearCalls;
 
   @override
   ReviewSessionState build() => const ReviewSessionState(queue: []);
 
   @override
-  bool get hasActiveSession => true;
+  bool hasActiveSession() => true;
 
   @override
   void clear() {
-    clearCalls++;
+    _clearCalls++;
   }
 }
 
@@ -283,7 +287,7 @@ void main() {
       );
 
       expect(exited, isTrue);
-      expect(spy.clearCalls, 1);
+      expect(spy.clearCalls(), 1);
       expect(tester.takeException(), isNull);
     },
   );
@@ -551,12 +555,12 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
       expect(teardownEvents, 1);
-      expect(controller.clearCalls, 1);
+      expect(controller.clearCalls(), 1);
 
       router.go('/library');
       await tester.pumpAndSettle();
       expect(teardownEvents, 1);
-      expect(controller.clearCalls, 1);
+      expect(controller.clearCalls(), 1);
     },
   );
 

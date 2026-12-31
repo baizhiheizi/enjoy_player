@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/lookup/application/sentence_boundaries.dart';
 import 'package:enjoy_player/features/lookup/application/vocabulary_context_builder.dart';
-import 'package:enjoy_player/core/echo/echo_state.dart';
-import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';
 import 'package:enjoy_player/features/vocabulary/domain/media_vocabulary_context.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';

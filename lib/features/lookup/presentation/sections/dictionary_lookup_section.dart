@@ -1,10 +1,6 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
 import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
@@ -18,6 +14,8 @@ import 'package:enjoy_player/features/lookup/presentation/lookup_section_refresh
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_ai_section_card.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_refresh_icon_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DictionaryLookupSection extends ConsumerWidget {
   const DictionaryLookupSection({required this.request, super.key});

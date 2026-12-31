@@ -17,52 +17,45 @@ import 'dart:isolate';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_failure_reason.dart';
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/core/ids/enjoy_ids.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
+import 'package:enjoy_player/core/utils/stream_distinct.dart';
+import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
+import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
+import 'package:enjoy_player/data/api/services/transcript_api.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/data/db/media_target_resolver.dart';
+import 'package:enjoy_player/data/db/transcript_row.dart';
+import 'package:enjoy_player/data/files/local_uri_trust.dart';
+import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
+import 'package:enjoy_player/data/subtitle/embedded_subtitle_service.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
+import 'package:enjoy_player/data/subtitle/subtitle_preparation.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_filename.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:enjoy_player/features/sync/data/sync_queue_snapshot.dart';
+import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
+import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:enjoy_player/features/transcript/data/auto_translate_write_buffer.dart';
+import 'package:enjoy_player/features/transcript/data/sidecar_subtitle_discovery.dart';
+import 'package:enjoy_player/features/transcript/data/transcript_primary_selector.dart';
+import 'package:enjoy_player/features/transcript/data/transcript_timeline_parse.dart';
+import 'package:enjoy_player/features/transcript/data/youtube_caption_fetcher.dart';
+import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
+import 'package:enjoy_player/features/transcript/domain/transcript_content.dart';
+import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
+import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:path/path.dart' as p;
-
-import '../../../core/analytics/analytics_events.dart';
-import '../../../core/analytics/analytics_failure_reason.dart';
-import '../../../core/application/app_language_catalog.dart';
-import '../../../core/ids/enjoy_ids.dart';
-import '../../../core/logging/log.dart';
-import '../../../core/utils/stream_distinct.dart';
-import '../../../core/utils/youtube_video_identity.dart';
-import '../../../data/api/services/ai/youtube_transcripts_api.dart';
-import '../../../data/api/services/transcript_api.dart';
-import '../../../data/db/app_database.dart';
-import '../../../data/db/transcript_row.dart';
-import '../../../data/db/media_registry.dart';
-import '../../../data/db/media_target_resolver.dart';
-import '../../../data/files/local_uri_trust.dart';
-import '../../../data/files/security_scoped_bookmark.dart';
-import '../../../data/subtitle/subtitle_preparation.dart';
-import '../../../data/subtitle/embedded_subtitle_service.dart';
-import '../../../data/subtitle/subtitle_encoding.dart';
-import '../../../data/subtitle/subtitle_parser.dart';
-
-import 'package:enjoy_player/domain/transcript_line.dart';
-
-import 'package:enjoy_player/domain/subtitle/subtitle_filename.dart';
-
-import 'package:enjoy_player/core/media/playable_source.dart';
-
-import '../domain/auto_translate.dart';
-import '../domain/transcript_content.dart';
-import '../domain/transcript_fetch_status.dart';
-import '../domain/transcript_track.dart';
-import '../../sync/data/sync_queue_snapshot.dart';
-import '../../sync/domain/sync_queue_job.dart';
-import '../../sync/domain/sync_types.dart';
-import 'auto_translate_write_buffer.dart';
-import 'sidecar_subtitle_discovery.dart';
-import 'transcript_primary_selector.dart';
-
-import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
-
-import 'transcript_timeline_parse.dart';
-import 'youtube_caption_fetcher.dart';
 
 part 'transcript_repository_auto_translate.dart';
 part 'transcript_repository_cloud_fetch.dart';

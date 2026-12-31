@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 ThemeData _theme() {
   final scheme = ColorScheme.fromSeed(seedColor: Colors.teal);

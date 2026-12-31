@@ -1,18 +1,17 @@
 /// Riverpod providers and mutation controller for pronunciation checkups.
 library;
 
-import 'package:flutter/foundation.dart' show setEquals;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_locale.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
+import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final _log = logNamed('speechDna');
 

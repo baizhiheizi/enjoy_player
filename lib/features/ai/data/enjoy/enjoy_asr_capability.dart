@@ -1,18 +1,17 @@
-import 'package:uuid/uuid.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_api.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_media_upload_api.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_long_form_phase.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_job_exception.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_mapper.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_models.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_long_form_phase.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
+import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
+import 'package:uuid/uuid.dart';
 
 final _log = logNamed('ai.enjoy.asr');
 

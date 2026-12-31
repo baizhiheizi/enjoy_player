@@ -1,10 +1,9 @@
 /// Shared tappable surfaces: press wash, hover scale, cursor, focus, haptics.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Card / tile tap target — Aurora press (wash + press-scale, no ripple) with
 /// optional hover lift. Thin wrapper over [EnjoyPressable].

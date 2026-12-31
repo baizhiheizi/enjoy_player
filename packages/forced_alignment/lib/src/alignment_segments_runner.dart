@@ -4,14 +4,14 @@ library;
 
 import 'dart:typed_data';
 
-import 'alignment_isolate.dart';
-import 'constants.dart';
-import 'failures.dart';
-import 'outcome.dart';
-import 'request.dart';
-import 'synth/espeak_ffi.dart';
-import 'synth/espeak_synth_host.dart';
-import 'synth/spoken_reference.dart';
+import 'package:forced_alignment/src/alignment_isolate.dart';
+import 'package:forced_alignment/src/constants.dart';
+import 'package:forced_alignment/src/failures.dart';
+import 'package:forced_alignment/src/outcome.dart';
+import 'package:forced_alignment/src/request.dart';
+import 'package:forced_alignment/src/synth/espeak_ffi.dart';
+import 'package:forced_alignment/src/synth/espeak_synth_host.dart';
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
 
 typedef _PendingCue = ({
   Object? id,

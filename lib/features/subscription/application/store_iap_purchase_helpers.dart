@@ -2,13 +2,12 @@
 /// Play replacement modes from purchase details and product ids.
 library;
 
+import 'package:enjoy_player/domain/subscription_tier.dart';
+import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
-
-import 'package:enjoy_player/domain/subscription_tier.dart';
-import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 
 ReplacementMode replacementModeForSwitch({
   required String oldProductId,

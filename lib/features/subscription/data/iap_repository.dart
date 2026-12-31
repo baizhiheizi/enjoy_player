@@ -1,14 +1,13 @@
 /// Orchestrates store IAP verification calls and maps HTTP failures.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/rest_repository.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/api/services/iap_api.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'iap_repository.g.dart';
 

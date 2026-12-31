@@ -1,8 +1,6 @@
 /// Minimalist blind-recall widgets for Home "Today's 5 minutes" sessions.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -10,6 +8,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/today_five/domain/blind_recall_cue.dart';
 import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TodayFiveBlindRecallMask extends StatelessWidget {
   const TodayFiveBlindRecallMask({required this.targetText, super.key});

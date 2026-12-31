@@ -2,8 +2,6 @@
 /// path and persists the result.
 library;
 
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/audio/http_media_download.dart';
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
@@ -13,6 +11,7 @@ import 'package:enjoy_player/features/transcript/application/transcript_enricher
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_state.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_owned_alignment.dart';
 import 'package:enjoy_player/features/transcript/domain/enrichment_backend.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 /// Injectable owned-align / YouTube-phonemize worker. No work until [enrich].
 final class TranscriptEnricher {

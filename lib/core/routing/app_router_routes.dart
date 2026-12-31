@@ -270,7 +270,7 @@ List<RouteBase> _vocabularyRoutes() => [
         context,
         listen: false,
       ).read(vocabularyReviewSessionProvider.notifier);
-      if (session.hasActiveSession) {
+      if (session.hasActiveSession()) {
         session.clear();
       }
       return true;

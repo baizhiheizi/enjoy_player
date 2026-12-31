@@ -1,12 +1,11 @@
 /// Status banners shown above the Craft feed for async preparation and routing.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftStatusBanners extends StatelessWidget {
   const CraftStatusBanners({

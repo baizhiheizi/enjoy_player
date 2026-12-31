@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import '../failures.dart';
+import 'package:forced_alignment/src/failures.dart';
 
 /// Letters, digits, ASCII apostrophe (contractions), typographic apostrophes
 /// (`don’t`), and combining marks (NFD `e\u0301`). Token spans are the displayed

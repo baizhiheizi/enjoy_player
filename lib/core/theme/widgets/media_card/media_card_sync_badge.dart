@@ -12,12 +12,10 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-
+import 'package:enjoy_player/core/theme/widgets/media_card/glass_overlays.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/overlay_colors.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'glass_overlays.dart';
-import 'overlay_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// State of the cloud-sync indicator for a library item.
 enum MediaCardSyncBadge {

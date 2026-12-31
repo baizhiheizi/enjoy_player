@@ -2,11 +2,11 @@ import 'dart:typed_data';
 
 import 'package:enjoy_player/features/ai/data/stub_ai_capabilities.dart';
 import 'package:enjoy_player/features/ai/domain/byok_not_configured_failure.dart';
+import 'package:enjoy_player/features/ai/domain/chat_message.dart';
+import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_request.dart';
-import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
-import 'package:enjoy_player/features/ai/domain/chat_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Uint8List _wavBytes() => Uint8List.fromList(const <int>[82, 73, 70, 70]);

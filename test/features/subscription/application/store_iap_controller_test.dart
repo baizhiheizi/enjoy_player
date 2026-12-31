@@ -5,8 +5,8 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
-import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
@@ -18,13 +18,12 @@ import 'package:enjoy_player/features/subscription/domain/subscription_status.da
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../../fakes/fakes.dart';
-
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+
+import '../../../fakes/fakes.dart';
 
 const _serverTokenA = '11111111-1111-4111-8111-111111111111';
 const _serverTokenB = '22222222-2222-4222-8222-222222222222';
@@ -40,7 +39,9 @@ class _SignedInAuthCtrl extends AuthCtrl {
 class _ControllableAuthCtrl extends AuthCtrl {
   _ControllableAuthCtrl(this._current);
   AuthState _current;
-  int refreshCalls = 0;
+  int _refreshCalls = 0;
+
+  int refreshCalls() => _refreshCalls;
 
   @override
   Future<AuthState> build() async => _current;
@@ -52,30 +53,34 @@ class _ControllableAuthCtrl extends AuthCtrl {
 
   @override
   Future<void> refreshProfile() async {
-    refreshCalls++;
+    _refreshCalls++;
   }
 }
 
 class _SpyTierReconcileCtrl extends TierReconcileCtrl {
-  int eagerCalls = 0;
-  int normalCalls = 0;
-  int pendingMarkCalls = 0;
+  int _eagerCalls = 0;
+  int _normalCalls = 0;
+  int _pendingMarkCalls = 0;
+
+  int eagerCalls() => _eagerCalls;
+  int normalCalls() => _normalCalls;
+  int pendingMarkCalls() => _pendingMarkCalls;
 
   @override
   void build() {}
 
   @override
   void markPurchasePending({SubscriptionTier? targetTier}) {
-    pendingMarkCalls++;
+    _pendingMarkCalls++;
     super.markPurchasePending(targetTier: targetTier);
   }
 
   @override
   Future<bool?> reconcile({bool eager = false}) async {
     if (eager) {
-      eagerCalls++;
+      _eagerCalls++;
     } else {
-      normalCalls++;
+      _normalCalls++;
     }
     return true;
   }
@@ -726,7 +731,7 @@ void main() {
       );
       await pumpEventQueue();
 
-      expect(reconcileSpy.eagerCalls, 0);
+      expect(reconcileSpy.eagerCalls(), 0);
       expect(container.read(storeIapCtrlProvider).notice, isNull);
       expect(container.read(storeIapCtrlProvider).busy, isFalse);
     });
@@ -1218,8 +1223,8 @@ void main() {
       await pumpEventQueue();
 
       expect(repo.appleCalls, 1);
-      expect(reconcileSpy.eagerCalls, 0);
-      expect(reconcileSpy.normalCalls, 1);
+      expect(reconcileSpy.eagerCalls(), 0);
+      expect(reconcileSpy.normalCalls(), 1);
       expect(
         container.read(storeIapCtrlProvider).notice?.kind,
         StoreIapNoticeKind.verificationPending,

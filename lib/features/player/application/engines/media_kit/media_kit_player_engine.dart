@@ -5,18 +5,17 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
+import 'package:enjoy_player/core/audio/media_kit_init.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
+import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
+import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_stage_attach_handle.dart';
+import 'package:enjoy_player/features/player/application/player_engine.dart';
+import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
+import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:flutter/foundation.dart' show Listenable, visibleForTesting;
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart';
-
-import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
-import 'package:enjoy_player/core/audio/media_kit_init.dart';
-import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
-import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_stage_attach_handle.dart';
-import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
-import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
-import 'package:enjoy_player/features/player/application/player_engine.dart';
-import 'package:enjoy_player/core/media/playable_source.dart';
 
 void _noop() {}
 

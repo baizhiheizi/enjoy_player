@@ -1,9 +1,6 @@
 /// Video stage column, paused title scrim, and identity-stable overlay chrome.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -18,6 +15,8 @@ import 'package:enjoy_player/features/player/presentation/widgets/video_paused_g
 import 'package:enjoy_player/features/player/presentation/widgets/youtube_login_video_frame_button.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/youtube_open_in_browser_button.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/youtube_video_poster.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VideoColumn extends StatelessWidget {
   const VideoColumn({required this.engine, this.bottomInset = 0, super.key});

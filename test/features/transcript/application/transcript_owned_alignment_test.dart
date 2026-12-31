@@ -1,11 +1,10 @@
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_state.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_owned_alignment.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 import 'fake_enrichment_backend.dart';
 

@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io' show zlib;
 import 'dart:typed_data';
 
-import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/gb18030_table.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_preparation.dart';
+import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 

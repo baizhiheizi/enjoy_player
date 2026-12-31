@@ -1,15 +1,14 @@
 /// User-initiated diagnostic zip export (save / share dialog).
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-
 import 'package:enjoy_player/core/diagnostics/diagnostic_export.dart';
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 Future<void> exportDiagnosticReport(
   BuildContext context, {

@@ -7,10 +7,9 @@
 /// `TranscriptLine` corresponds to which blur-reveal provider entry.
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:meta/meta.dart';
 
 export 'package:enjoy_player/domain/transcript_constants.dart'
     show kTapRevealHoldSeconds;

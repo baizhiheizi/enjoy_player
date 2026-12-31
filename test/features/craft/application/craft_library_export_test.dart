@@ -4,13 +4,6 @@ import 'dart:typed_data';
 import 'dart:ui' show Locale;
 
 import 'package:drift/native.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:forced_alignment/forced_alignment.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
@@ -25,13 +18,10 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
-import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
-
-import '../helpers/fake_craft_card_audio_engine.dart';
-
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_library_repository_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
 import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
@@ -39,10 +29,17 @@ import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forced_alignment/forced_alignment.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../../fakes/fakes.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
+import '../helpers/fake_craft_card_audio_engine.dart';
 
 class _SignedInAuth extends AuthCtrl {
   @override
@@ -352,18 +349,17 @@ void main() {
     String? capturedName;
     String? capturedMime;
     final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-    ctrl.saveOrShareFileFn =
-        ({
-          required sourcePath,
-          required fileName,
-          required mimeType,
-          dialogTitle,
-        }) async {
-          capturedPath = sourcePath;
-          capturedName = fileName;
-          capturedMime = mimeType;
-          return FileShareOutcome.saved;
-        };
+    ctrl.setSaveOrShareFileFn(({
+      required sourcePath,
+      required fileName,
+      required mimeType,
+      dialogTitle,
+    }) async {
+      capturedPath = sourcePath;
+      capturedName = fileName;
+      capturedMime = mimeType;
+      return FileShareOutcome.saved;
+    });
 
     final outcome = await ctrl.exportEntryAudio(
       _sampleEntry(naturalText: 'Hello/world: test?  Yes!'),
@@ -385,12 +381,14 @@ void main() {
       );
 
       final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-      ctrl.saveOrShareFileFn = ({
-        required sourcePath,
-        required fileName,
-        required mimeType,
-        dialogTitle,
-      }) async => FileShareOutcome.cancelled;
+      ctrl.setSaveOrShareFileFn(
+        ({
+          required sourcePath,
+          required fileName,
+          required mimeType,
+          dialogTitle,
+        }) async => FileShareOutcome.cancelled,
+      );
 
       final outcome = await ctrl.exportEntryAudio(_sampleEntry());
       expect(outcome, FileShareOutcome.cancelled);
@@ -405,16 +403,15 @@ void main() {
 
     String? capturedName;
     final ctrl = env.container.read(craftEntriesControllerProvider.notifier);
-    ctrl.saveOrShareFileFn =
-        ({
-          required sourcePath,
-          required fileName,
-          required mimeType,
-          dialogTitle,
-        }) async {
-          capturedName = fileName;
-          return FileShareOutcome.saved;
-        };
+    ctrl.setSaveOrShareFileFn(({
+      required sourcePath,
+      required fileName,
+      required mimeType,
+      dialogTitle,
+    }) async {
+      capturedName = fileName;
+      return FileShareOutcome.saved;
+    });
 
     final textWithStraddlingEmoji = '${'a' * 39}😀${'b' * 10}';
     final outcome = await ctrl.exportEntryAudio(

@@ -1,8 +1,7 @@
 import 'dart:io';
 
+import 'package:forced_alignment/src/language_map.dart';
 import 'package:meta/meta.dart';
-
-import '../language_map.dart';
 
 String? _libraryPathOverride;
 String? _dataPathOverride;

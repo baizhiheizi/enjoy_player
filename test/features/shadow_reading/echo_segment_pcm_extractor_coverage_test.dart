@@ -5,8 +5,8 @@ import 'package:enjoy_player/features/shadow_reading/data/echo_segment_pcm_extra
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import '../../support/test_path_provider.dart';
 import '../../helpers/temp_dir_cleanup.dart';
+import '../../support/test_path_provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

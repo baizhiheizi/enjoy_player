@@ -4,16 +4,15 @@ library;
 import 'dart:async';
 
 import 'package:drift/drift.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/position_buckets.dart';
+import 'package:enjoy_player/features/player/domain/echo_window.dart';
+import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/logging/log.dart';
-import '../../../data/db/app_database.dart';
-import '../../../data/db/app_database_provider.dart';
-import '../../transcript/application/transcript_blur_mode_provider.dart';
-import '../domain/echo_window.dart';
-import '../domain/playback_session.dart';
-import 'echo_mode_provider.dart';
-import 'position_buckets.dart';
 
 final _persisterLog = logNamed('PlaybackSessionPersister');
 

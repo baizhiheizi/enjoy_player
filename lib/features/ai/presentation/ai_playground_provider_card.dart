@@ -1,16 +1,15 @@
 /// Active-providers panel for the AI playground (rows, dividers, card).
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
-import 'package:enjoy_player/features/ai/application/ai_byok_error_mapping.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
+import 'package:enjoy_player/features/ai/application/ai_byok_error_mapping.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AiPlaygroundProvidersCard extends StatelessWidget {
   const AiPlaygroundProvidersCard({

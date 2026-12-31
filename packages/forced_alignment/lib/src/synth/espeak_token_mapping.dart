@@ -1,8 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
 import 'package:meta/meta.dart';
-
-import 'spoken_reference.dart';
 
 /// Zero-based token index for each eSpeak word event, in event order.
 ///

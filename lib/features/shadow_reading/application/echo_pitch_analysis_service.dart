@@ -12,11 +12,10 @@
 library;
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_region_pitch_analyzer.dart';
+import 'package:enjoy_player/features/shadow_reading/data/echo_segment_pcm_extractor.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../data/echo_segment_pcm_extractor.dart';
-import '../domain/echo_region_analysis.dart';
-import 'echo_region_pitch_analyzer.dart';
 
 /// Underlying analysis primitive the service delegates to. Injectable so the
 /// cancellation/cache logic is unit-testable without a live FFmpeg.

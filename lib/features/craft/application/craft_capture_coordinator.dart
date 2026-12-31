@@ -5,9 +5,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:path/path.dart' as p;
-import 'package:uuid/uuid.dart';
-
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/audio/wav_duration_ms.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -17,6 +14,8 @@ import 'package:enjoy_player/features/craft/application/craft_mini_echo_service.
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
+import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
 
 part 'craft_capture_echo.dart';
 part 'craft_capture_voice.dart';

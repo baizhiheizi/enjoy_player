@@ -6,7 +6,7 @@ extension _CraftEntriesActions on CraftEntriesController {
     ensureEntryAudioLease: _playbackCoordinator.ensureEntryAudioLease,
     readTimelineEnricher: () => _ref.read(craftTimelineEnricherProvider),
     readLibraryRepository: () => _ref.read(craftLibraryRepositoryProvider),
-    readSaveOrShareFile: () => saveOrShareFileFn,
+    readSaveOrShareFile: () => _saveOrShareFileFn,
   );
 
   Future<void> _togglePlayImpl(

@@ -1,14 +1,13 @@
 import 'dart:async';
 
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
-
-import '../../../helpers/fake_monotonic_clock.dart';
-
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_play_retry_policy.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_poll_loop.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/fake_monotonic_clock.dart';
 
 typedef _ResultFn = void Function({
   required Duration position,

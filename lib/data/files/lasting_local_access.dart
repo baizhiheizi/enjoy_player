@@ -3,11 +3,9 @@ library;
 
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/core/logging/log.dart';
-
-import 'app_directories.dart';
+import 'package:enjoy_player/data/files/app_directories.dart';
+import 'package:path/path.dart' as p;
 
 final _log = logNamed('files.lasting_local_access');
 

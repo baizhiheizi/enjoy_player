@@ -15,7 +15,7 @@ import 'package:drift/drift.dart';
 
 import 'package:enjoy_player/core/utils/stream_combine_latest.dart';
 
-import 'media_library_row.dart';
+import 'package:enjoy_player/data/db/media_library_row.dart';
 
 mixin MediaLibraryProjection<DB extends GeneratedDatabase>
     on DatabaseAccessor<DB> {

@@ -3,8 +3,6 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
@@ -12,6 +10,7 @@ import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/video_resize_splitter.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/video_stage_chrome.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VideoPlayerLayout extends StatefulWidget {
   const VideoPlayerLayout({

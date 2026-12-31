@@ -1,21 +1,19 @@
 /// Lookup-sheet control: add / add context / already in / remove vocabulary item.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
-
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_cta_state.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_normalize.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 final _log = logNamed('Vocabulary');
 

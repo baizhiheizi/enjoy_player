@@ -3,9 +3,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -22,6 +19,8 @@ import 'package:enjoy_player/features/ai/presentation/ai_playground_provider_car
 import 'package:enjoy_player/features/ai/presentation/ai_playground_provider_label.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_sections.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 const int _maxConsoleEntries = 200;
 

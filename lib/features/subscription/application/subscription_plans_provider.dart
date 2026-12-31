@@ -1,10 +1,9 @@
 /// Catalog of sellable auto-renew plans.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/features/subscription/data/subscription_repository.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'subscription_plans_provider.g.dart';
 

@@ -3,8 +3,8 @@ library;
 
 import 'package:drift/drift.dart';
 
-import 'media_core_columns.dart';
-import 'sync_metadata.dart';
+import 'package:enjoy_player/data/db/tables/media_core_columns.dart';
+import 'package:enjoy_player/data/db/tables/sync_metadata.dart';
 
 @TableIndex(name: 'idx_videos_provider_vid', columns: {#provider, #vid})
 @TableIndex(name: 'idx_videos_local_uri', columns: {#localUri})

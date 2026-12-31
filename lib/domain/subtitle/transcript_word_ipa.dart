@@ -3,10 +3,9 @@ library;
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/domain/subtitle/ipa_mapping.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:meta/meta.dart';
 
 /// Repairs phones that were stored after a Latin-1 mis-decode of UTF-8.
 ///

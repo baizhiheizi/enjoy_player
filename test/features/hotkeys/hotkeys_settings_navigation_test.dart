@@ -1,10 +1,3 @@
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
@@ -12,13 +5,21 @@ import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.d
 import 'package:enjoy_player/features/settings/presentation/hotkeys_settings_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _RecordingHotkeysCtrl extends HotkeysCtrl {
   _RecordingHotkeysCtrl();
 
   static _RecordingHotkeysCtrl? last;
 
-  var resetAllCalled = false;
+  var _resetAllCalled = false;
+
+  bool resetAllCalled() => _resetAllCalled;
 
   @override
   Future<Map<String, String>> build() async => const {
@@ -27,7 +28,7 @@ class _RecordingHotkeysCtrl extends HotkeysCtrl {
 
   @override
   Future<void> resetAllBindings() async {
-    resetAllCalled = true;
+    _resetAllCalled = true;
     state = const AsyncData({});
   }
 }
@@ -158,7 +159,7 @@ void main() {
       final ctrl = _RecordingHotkeysCtrl.last!;
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Global'), findsOneWidget);
-      expect(ctrl.resetAllCalled, isFalse);
+      expect(ctrl.resetAllCalled(), isFalse);
 
       await tester.tap(find.text('Reset all shortcuts'));
       await tester.pumpAndSettle();
@@ -168,14 +169,14 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(ctrl.resetAllCalled, isFalse);
+      expect(ctrl.resetAllCalled(), isFalse);
 
       await tester.tap(find.text('Reset all shortcuts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reset all shortcuts').last);
       await tester.pumpAndSettle();
 
-      expect(ctrl.resetAllCalled, isTrue);
+      expect(ctrl.resetAllCalled(), isTrue);
     });
 
     testWidgets('filter empty state when no shortcuts match', (tester) async {

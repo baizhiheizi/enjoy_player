@@ -3,16 +3,14 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
-import 'package:enjoy_player/core/player/player_metadata_patcher.dart';
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
+import 'package:enjoy_player/core/player/player_metadata_patcher.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/completion_loop.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/playback_session_persister.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:enjoy_player/features/player/application/player_engine_slot.dart';
@@ -25,8 +23,8 @@ import 'package:enjoy_player/features/player/domain/open_media_options.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
-
-import 'playback_session_persister.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'player_controller.g.dart';
 
@@ -41,17 +39,17 @@ part 'player_controller.g.dart';
 class PlayerController extends _$PlayerController {
   /// Thin view onto [engineSlot]'s owned engine; raw writes bypass the rev
   /// bump for test seams while production installs use [PlayerEngineSlot.setOwned].
-  PlayerEngine? get ownedEngine => engineSlot.owned;
-  set ownedEngine(PlayerEngine? next) => engineSlot.owned = next;
+  PlayerEngine? ownedEngine() => engineSlot.owned;
+  void setOwnedEngine(PlayerEngine? next) => engineSlot.owned = next;
 
   /// Backwards-compatible alias for [engineSlot] consumed by surface hosts.
-  PlayerEngineSlot get engineIdentity => engineSlot;
+  PlayerEngineSlot engineIdentity() => engineSlot;
 
   late final PlayerEngineSlot engineSlot = ref.read(playerEngineSlotProvider);
 
   late final PlayerPositionTracker _positionTracker = PlayerPositionTracker(
     ref: ref,
-    getEngine: () => activeEngine,
+    getEngine: activeEngine,
     getSession: () => state,
     setSession: (next) => state = next,
     currentOpenGeneration: () => _openGate.generation,
@@ -69,7 +67,7 @@ class PlayerController extends _$PlayerController {
   );
 
   late final CompletionLoop _completionLoop = CompletionLoop(
-    engine: () => activeEngine,
+    engine: activeEngine,
     activeMediaId: () => state?.mediaId,
     isDisposed: () => _disposed,
     repeatMode: () => ref.read(playerPreferencesCtrlProvider).repeatMode,
@@ -91,20 +89,20 @@ class PlayerController extends _$PlayerController {
 
   Future<void> _teardown = Future<void>.value();
 
-  Future<void> get teardown => _teardown;
+  Future<void> teardown() => _teardown;
 
-  int get openGeneration => _openGate.generation;
+  int openGeneration() => _openGate.generation;
 
   bool isOpenStale(int gen) => _openGate.isStale(gen);
 
-  PlaybackSession? get session => state;
+  PlaybackSession? session() => state;
 
   void publishSession(PlaybackSession? next) => state = next;
 
   /// Resolves the live engine through [engineSlot].
-  PlayerEngine get activeEngine => engineSlot.resolve();
+  PlayerEngine activeEngine() => engineSlot.resolve();
 
-  PlayerEngine get engine => activeEngine;
+  PlayerEngine engine() => activeEngine();
 
   @override
   PlaybackSession? build() {
@@ -123,7 +121,7 @@ class PlayerController extends _$PlayerController {
       String? thumbnailUrl,
       String? language,
     }) {
-      if (openGeneration != null && this.openGeneration != openGeneration) {
+      if (openGeneration != null && this.openGeneration() != openGeneration) {
         return;
       }
       final current = state;
@@ -176,8 +174,8 @@ class PlayerController extends _$PlayerController {
     _completionLoop.bump();
     persister.cancel();
     await _positionTracker.cancel();
-    final engine = ownedEngine;
-    ownedEngine = null;
+    final engine = ownedEngine();
+    setOwnedEngine(null);
     await engine?.dispose();
   }
 
@@ -235,7 +233,7 @@ class PlayerController extends _$PlayerController {
         override: echoWindowForSeekClamp,
       );
     } else {
-      await activeEngine.seek(durationFromSeconds(seconds));
+      await activeEngine().seek(durationFromSeconds(seconds));
     }
     _completionLoop.arm();
   }
@@ -251,12 +249,12 @@ class PlayerController extends _$PlayerController {
   }
 
   Future<void> togglePlay() async {
-    await activeEngine.playOrPause();
+    await activeEngine().playOrPause();
     _completionLoop.arm();
   }
 
   Future<void> play() async {
-    await activeEngine.play();
+    await activeEngine().play();
     _completionLoop.arm();
   }
 
@@ -279,7 +277,7 @@ class PlayerController extends _$PlayerController {
     _openGate.bump();
     engineSlot.clearOpenInFlight();
 
-    final engine = activeEngine;
+    final engine = activeEngine();
 
     ref.read(echoModeProvider.notifier).deactivate();
     ref.read(transcriptBlurModeProvider.notifier).deactivate();

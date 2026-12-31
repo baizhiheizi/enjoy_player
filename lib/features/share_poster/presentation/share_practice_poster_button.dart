@@ -2,15 +2,14 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar_chip.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/data/db/dexie_target_type_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar_chip.dart';
 import 'package:enjoy_player/features/share_poster/presentation/practice_poster_preview_sheet.dart';
 import 'package:enjoy_player/features/sync/application/recordings_for_target_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SharePracticePosterButton extends ConsumerWidget {
   const SharePracticePosterButton({

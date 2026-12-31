@@ -1,11 +1,10 @@
 /// Six-digit OTP pin input with paste and auto-complete support.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 final RegExp _nonDigitPattern = RegExp(r'\D');
 
@@ -98,7 +97,7 @@ class OtpPinFieldState extends State<OtpPinField> {
       textField: true,
       enabled: widget.enabled,
       child: GestureDetector(
-        onTap: widget.enabled ? () => _focusNode.requestFocus() : null,
+        onTap: widget.enabled ? _focusNode.requestFocus : null,
         behavior: HitTestBehavior.opaque,
         child: LayoutBuilder(
           builder: (context, constraints) {

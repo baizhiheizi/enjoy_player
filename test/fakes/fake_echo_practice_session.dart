@@ -7,11 +7,17 @@ class FakeEchoPracticeSession extends EchoPracticeSession {
 
   final EchoPracticeSessionState _seed;
 
-  int toggleRecordingCalls = 0;
-  int playOrPauseSelectedCalls = 0;
-  int togglePitchContourCalls = 0;
-  int requestAssessmentCalls = 0;
-  int cancelRecordingCalls = 0;
+  int _toggleRecordingCalls = 0;
+  int _playOrPauseSelectedCalls = 0;
+  int _togglePitchContourCalls = 0;
+  int _requestAssessmentCalls = 0;
+  int _cancelRecordingCalls = 0;
+
+  int toggleRecordingCalls() => _toggleRecordingCalls;
+  int playOrPauseSelectedCalls() => _playOrPauseSelectedCalls;
+  int togglePitchContourCalls() => _togglePitchContourCalls;
+  int requestAssessmentCalls() => _requestAssessmentCalls;
+  int cancelRecordingCalls() => _cancelRecordingCalls;
 
   @override
   EchoPracticeSessionState build() => _seed;
@@ -24,27 +30,27 @@ class FakeEchoPracticeSession extends EchoPracticeSession {
 
   @override
   Future<void> toggleRecording() async {
-    toggleRecordingCalls++;
+    _toggleRecordingCalls++;
   }
 
   @override
   Future<void> playOrPauseSelectedTake() async {
-    playOrPauseSelectedCalls++;
+    _playOrPauseSelectedCalls++;
   }
 
   @override
   void togglePitchContour() {
-    togglePitchContourCalls++;
+    _togglePitchContourCalls++;
   }
 
   @override
   void requestAssessment() {
-    requestAssessmentCalls++;
+    _requestAssessmentCalls++;
   }
 
   @override
   Future<void> cancelRecording() async {
-    cancelRecordingCalls++;
+    _cancelRecordingCalls++;
     state = state.copyWith(phase: EchoRecordingPhase.idle);
   }
 }

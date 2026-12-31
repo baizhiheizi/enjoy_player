@@ -1,11 +1,10 @@
 /// Leave-player policy: stop live playback off `/player/` (spec 044).
 library;
 
+import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart'
     show ProviderListenable;
-
-import 'package:enjoy_player/features/player/application/player_controller.dart';
 
 /// Whether vocabulary practice currently owns the shared video stage.
 ///

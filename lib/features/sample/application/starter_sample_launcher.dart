@@ -4,9 +4,6 @@ library;
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
@@ -21,6 +18,8 @@ import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/sample/data/starter_sample_loader.dart';
 import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 const String kStarterSampleLaunchPath = '/?sample=1';
 

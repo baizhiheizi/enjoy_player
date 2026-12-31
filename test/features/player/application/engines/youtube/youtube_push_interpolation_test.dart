@@ -48,20 +48,7 @@ void main() {
         stopPolling: loop.stop,
         seekTo: (_) async {},
         audibility: session.audibility,
-        onPushState:
-            ({
-              required Duration position,
-              Duration? newDuration,
-              required double playbackRate,
-              required bool jsPaused,
-              required bool jsEnded,
-            }) => loop.notePushState(
-              position: position,
-              newDuration: newDuration,
-              playbackRate: playbackRate,
-              jsPaused: jsPaused,
-              jsEnded: jsEnded,
-            ),
+        onPushState: loop.notePushState,
         onPauseEvent: loop.notePauseEvent,
         onBufferingChanged: loop.noteBuffering,
         onSeeking: loop.noteSeeking,
@@ -319,20 +306,7 @@ void main() {
         stopPolling: loop.stop,
         seekTo: (_) async {},
         audibility: session.audibility,
-        onPushState:
-            ({
-              required Duration position,
-              Duration? newDuration,
-              required double playbackRate,
-              required bool jsPaused,
-              required bool jsEnded,
-            }) => loop.notePushState(
-              position: position,
-              newDuration: newDuration,
-              playbackRate: playbackRate,
-              jsPaused: jsPaused,
-              jsEnded: jsEnded,
-            ),
+        onPushState: loop.notePushState,
         onPauseEvent: loop.notePauseEvent,
         onBufferingChanged: loop.noteBuffering,
         onSeeking: loop.noteSeeking,
@@ -420,20 +394,7 @@ void main() {
           stopPolling: loop.stop,
           seekTo: (_) async {},
           audibility: session.audibility,
-          onPushState:
-              ({
-                required Duration position,
-                Duration? newDuration,
-                required double playbackRate,
-                required bool jsPaused,
-                required bool jsEnded,
-              }) => loop.notePushState(
-                position: position,
-                newDuration: newDuration,
-                playbackRate: playbackRate,
-                jsPaused: jsPaused,
-                jsEnded: jsEnded,
-              ),
+          onPushState: loop.notePushState,
           onBufferingChanged: loop.noteBuffering,
           onRateChange: loop.noteRateChange,
         );

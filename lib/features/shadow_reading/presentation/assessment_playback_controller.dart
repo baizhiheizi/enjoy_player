@@ -6,12 +6,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:flutter/foundation.dart';
-
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/assessment_word_timing.dart';
+import 'package:flutter/foundation.dart';
 
 final _log = logNamed('assessmentResult');
 

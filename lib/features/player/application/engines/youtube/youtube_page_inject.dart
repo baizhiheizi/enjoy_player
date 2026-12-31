@@ -2,8 +2,8 @@
 /// HTML5 `<video>` events and state snapshots back to Dart.
 library;
 
-import 'youtube_js_channel.dart';
-import 'youtube_page_inject_runtime.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_page_inject_runtime.dart';
 
 export 'youtube_page_inject_runtime.dart';
 

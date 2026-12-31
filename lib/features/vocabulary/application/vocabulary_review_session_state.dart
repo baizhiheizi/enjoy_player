@@ -1,10 +1,9 @@
 /// Value objects for an active Vocabulary review run.
 library;
 
-import 'package:flutter/foundation.dart' show listEquals, mapEquals;
-
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
+import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 
 /// One step in the session navigation history (for ← previous).
 final class ReviewHistoryEntry {

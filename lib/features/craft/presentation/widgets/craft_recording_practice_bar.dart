@@ -1,8 +1,6 @@
 /// Live recording practice bar shown while a Craft Mini-Echo take records.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -10,6 +8,7 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/recording_elapsed_ticker.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftRecordingPracticeBar extends StatefulWidget {
   const CraftRecordingPracticeBar({

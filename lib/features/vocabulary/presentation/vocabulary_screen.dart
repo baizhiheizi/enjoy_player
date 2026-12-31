@@ -5,9 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
@@ -35,6 +32,8 @@ import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_review_tab.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_stats_cards.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum _VocabularyTab { words, review }
 

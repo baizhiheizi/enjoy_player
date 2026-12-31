@@ -2,11 +2,10 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AiProvidersSectionBody extends StatelessWidget {
   const AiProvidersSectionBody({super.key});

@@ -3,8 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/player/player_metadata_patcher.dart';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
@@ -16,6 +14,7 @@ import 'package:enjoy_player/features/library/application/library_repository_pro
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void schedulePlayerOpenSideEffects(
   Ref ref, {

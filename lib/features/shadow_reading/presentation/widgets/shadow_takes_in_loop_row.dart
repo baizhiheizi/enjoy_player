@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_pitch_contour_tile.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_take_summary_row.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Player-embed takes strip (`takesRowInLoop`): the chip summary row and the
 /// pitch tile sit under the echo loop, inset by the transcript gutter.

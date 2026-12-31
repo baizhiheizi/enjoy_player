@@ -2,27 +2,25 @@
 /// track lists, loading skeletons, and error state.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
-import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
-
-import 'subtitle_track_picker_actions.dart';
-import 'subtitle_track_picker_helpers.dart';
-import 'subtitle_track_picker_primitives.dart';
-import 'subtitle_track_picker_sheet_sections.dart';
-import 'transcript_actions.dart';
-import 'transcript_display_settings_sheet.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_actions.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_helpers.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_primitives.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet_sections.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_actions.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_display_settings_sheet.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 export 'subtitle_track_picker_sheet_sections.dart'
     show buildDialogSkeletonLoading;

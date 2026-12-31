@@ -1,9 +1,6 @@
 /// Local Drift library lists (audio rows / video grid).
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/presentation/relative_day_label.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -15,10 +12,11 @@ import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/features/library/application/library_media_provider.dart';
 import 'package:enjoy_player/features/library/application/library_search_provider.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
+import 'package:enjoy_player/features/library/presentation/widgets/library_media_card.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'library_media_card.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tab bodies for local library media, driven by a shared [TabController].
 class LocalLibraryTabView extends ConsumerWidget {

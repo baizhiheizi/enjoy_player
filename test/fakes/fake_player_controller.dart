@@ -4,31 +4,41 @@ import 'package:enjoy_player/features/player/domain/playback_session.dart';
 
 /// Stub [PlayerController] tracking playback actions without a media engine.
 class FakePlayerController extends PlayerController {
-  FakePlayerController({this.sessionOverride});
+  FakePlayerController({this._sessionOverride});
 
-  PlaybackSession? sessionOverride;
-  int togglePlayCalls = 0;
-  int playCalls = 0;
-  int clearCalls = 0;
-  int abandonPendingOpenCalls = 0;
-  final List<Duration> seekToCalls = <Duration>[];
+  PlaybackSession? _sessionOverride;
+  int _togglePlayCalls = 0;
+  int _playCalls = 0;
+  int _clearCalls = 0;
+  int _abandonPendingOpenCalls = 0;
+  final List<Duration> _seekToCalls = <Duration>[];
+
+  int togglePlayCalls() => _togglePlayCalls;
+  int playCalls() => _playCalls;
+  int clearCalls() => _clearCalls;
+  int abandonPendingOpenCalls() => _abandonPendingOpenCalls;
+  List<Duration> seekToCalls() => _seekToCalls;
 
   @override
-  PlaybackSession? build() => sessionOverride;
+  PlaybackSession? build() => _sessionOverride;
+
+  void setSessionOverride(PlaybackSession? next) {
+    _sessionOverride = next;
+  }
 
   void setSession(PlaybackSession? next) {
-    sessionOverride = next;
+    _sessionOverride = next;
     state = next;
   }
 
   @override
   Future<void> togglePlay() async {
-    togglePlayCalls++;
+    _togglePlayCalls++;
   }
 
   @override
   Future<void> play() async {
-    playCalls++;
+    _playCalls++;
   }
 
   @override
@@ -36,18 +46,18 @@ class FakePlayerController extends PlayerController {
     Duration target, {
     EchoWindow? echoWindowForSeekClamp,
   }) async {
-    seekToCalls.add(target);
+    _seekToCalls.add(target);
   }
 
   @override
   Future<void> clear({bool keepVideoSurface = false}) async {
-    clearCalls++;
-    sessionOverride = null;
+    _clearCalls++;
+    _sessionOverride = null;
     state = null;
   }
 
   @override
   void abandonPendingOpen() {
-    abandonPendingOpenCalls++;
+    _abandonPendingOpenCalls++;
   }
 }

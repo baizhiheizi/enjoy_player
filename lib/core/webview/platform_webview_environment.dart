@@ -3,11 +3,10 @@ library;
 
 import 'dart:io';
 
+import 'package:enjoy_player/core/webview/linux_webview_environment.dart';
+import 'package:enjoy_player/core/webview/webview_environment_bootstrap.dart';
+import 'package:enjoy_player/core/webview/windows_webview_environment.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-
-import 'linux_webview_environment.dart';
-import 'webview_environment_bootstrap.dart';
-import 'windows_webview_environment.dart';
 
 export 'linux_webview_environment.dart' show ensureLinuxWebViewEnvironment;
 export 'windows_webview_environment.dart'

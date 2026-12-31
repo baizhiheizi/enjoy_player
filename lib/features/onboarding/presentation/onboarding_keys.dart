@@ -1,9 +1,8 @@
 /// GlobalKeys for onboarding Showcase targets.
 library;
 
-import 'package:flutter/widgets.dart';
-
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
+import 'package:flutter/widgets.dart';
 
 /// Shared registry of tip → [GlobalKey] for showcase targeting.
 abstract final class OnboardingKeys {

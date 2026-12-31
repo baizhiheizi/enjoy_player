@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-
-import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Mirrors [AppHotkeysKeyboardListener]'s Escape dispatch using the same
 /// shell/root [PopupRoute] probe (without mounting the full hotkeys stack).

@@ -1,9 +1,8 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:material_ui/material_ui.dart';
 
 String _formatSecsOneDecimal(double seconds) {
   return seconds.toStringAsFixed(1);

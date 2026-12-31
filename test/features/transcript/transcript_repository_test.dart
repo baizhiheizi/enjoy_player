@@ -6,10 +6,9 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import '../../helpers/temp_dir_cleanup.dart';
-
-import 'package:path/path.dart' as p;
 
 void main() {
   group('TranscriptRepository', () {

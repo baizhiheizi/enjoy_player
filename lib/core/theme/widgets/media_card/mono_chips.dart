@@ -1,12 +1,10 @@
 /// 22px mono chip family for media card artwork corners and title rows.
 library;
 
-import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-
-import 'overlay_colors.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/overlay_colors.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Duration overlay on artwork (bottom-right) — tabular mono numerals.
 class MediaCardDurationBadge extends StatelessWidget {

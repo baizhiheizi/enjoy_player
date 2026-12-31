@@ -1,6 +1,3 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -13,6 +10,8 @@ import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_review_
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_review_launch.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_stats_cards.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VocabularyReviewTab extends ConsumerWidget {
   const VocabularyReviewTab({super.key, required this.stats});

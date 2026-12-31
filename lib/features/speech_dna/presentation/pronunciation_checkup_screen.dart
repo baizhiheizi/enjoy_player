@@ -3,10 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
@@ -21,6 +17,9 @@ import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_insufficient_view.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_round_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PronunciationCheckupScreen extends ConsumerWidget {
   const PronunciationCheckupScreen({super.key});

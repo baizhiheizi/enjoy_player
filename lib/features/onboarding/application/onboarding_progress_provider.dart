@@ -1,13 +1,12 @@
 /// Persisted onboarding tip progress for the signed-in user.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_progress.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'onboarding_progress_provider.g.dart';
 

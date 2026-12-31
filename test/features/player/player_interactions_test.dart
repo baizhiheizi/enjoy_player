@@ -1,7 +1,7 @@
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
-import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

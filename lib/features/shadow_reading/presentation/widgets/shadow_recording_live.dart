@@ -6,13 +6,11 @@
 /// pulse evaluation and the ring/caption rendering.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/recording_elapsed_ticker.dart';
-
-import 'shadow_record_fab.dart';
-import 'shadow_recording_caption.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_record_fab.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_recording_caption.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ShadowRecordingLive extends StatefulWidget {
   const ShadowRecordingLive({

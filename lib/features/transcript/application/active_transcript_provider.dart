@@ -1,10 +1,9 @@
 /// Providers for the currently selected primary and secondary transcript ids.
 library;
 
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/dexie_target_type_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import '../../../data/db/app_database_provider.dart';
-import '../../../data/db/dexie_target_type_provider.dart';
 
 part 'active_transcript_provider.g.dart';
 

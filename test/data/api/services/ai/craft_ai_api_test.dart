@@ -3,8 +3,8 @@ import 'dart:convert';
 
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
-import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/domain/craft/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

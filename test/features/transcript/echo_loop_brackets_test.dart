@@ -2,8 +2,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_brackets.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _bracketSide = 80.0;
 const _bracketColor = Color(0xFF7C3AED);

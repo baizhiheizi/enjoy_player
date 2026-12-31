@@ -20,11 +20,10 @@ import 'package:enjoy_player/features/transcript/data/transcript_repository.dart
 import 'package:enjoy_player/features/transcript/data/youtube_caption_fetcher.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../../helpers/temp_dir_cleanup.dart';
-import '../../../fakes/fakes.dart';
-
 import 'package:http/http.dart' as http;
+
+import '../../../fakes/fakes.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 class _StubYoutubeCaptionFetcher extends YoutubeCaptionFetcher {
   _StubYoutubeCaptionFetcher(this._results)

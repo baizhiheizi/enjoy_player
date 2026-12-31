@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_navigation.dart';
 import 'package:flutter/services.dart';
@@ -81,7 +81,7 @@ void main() {
     test('is safe to call without a pending timer', () {
       final stub = _Stub();
       final nav = stub.build();
-      expect(() => nav.cancelNudge(), returnsNormally);
+      expect(nav.cancelNudge, returnsNormally);
     });
 
     test('clears a previously scheduled nudge timer', () {
@@ -570,7 +570,7 @@ void main() {
       await nav.recoverStalledPlayback(
         maxStallRecoveries: 3,
         stallRecoveryCount: () => 1,
-        setStallRecoveryCount: (n) => recordedCounts.add(n),
+        setStallRecoveryCount: recordedCounts.add,
         prepareWatchReload: () => prepareCalls++,
         cancelStallWatchdog: () => cancelCalls++,
       );

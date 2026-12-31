@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
@@ -14,6 +11,8 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_audio_engine.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_service.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'pronounce_playback_controller.g.dart';
 

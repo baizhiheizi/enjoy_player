@@ -1,8 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/domain/subtitle/ipa_mapping.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_word_ipa.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('convertIpaToNormal', () {

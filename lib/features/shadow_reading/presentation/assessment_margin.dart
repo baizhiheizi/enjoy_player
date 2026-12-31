@@ -6,9 +6,6 @@
 library;
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -18,6 +15,8 @@ import 'package:enjoy_player/features/player/application/player_margin_provider.
 import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_body.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens [assessment] in the side margin (wide player windows).
 Future<void> showAssessmentMargin({

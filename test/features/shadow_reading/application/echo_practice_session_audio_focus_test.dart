@@ -15,8 +15,8 @@ import 'package:enjoy_player/features/shadow_reading/application/shadow_take_sto
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../fakes/fakes.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 final class _TestInputDeviceCtrl extends RecordingInputDeviceCtrl {
   @override

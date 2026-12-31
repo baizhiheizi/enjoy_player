@@ -11,15 +11,14 @@
 library;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:enjoy_player/core/theme/colors.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/omarchy_palette.dart';
+import 'package:enjoy_player/core/theme/omarchy_theme_builder.dart';
+import 'package:enjoy_player/core/theme/page_transitions.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:flutter/services.dart';
-
-import 'colors.dart';
-import 'enjoy_tokens.dart';
-import 'omarchy_palette.dart';
-import 'omarchy_theme_builder.dart';
-import 'page_transitions.dart';
-import 'typography.dart';
+import 'package:material_ui/material_ui.dart';
 
 part 'app_theme_buttons.dart';
 part 'app_theme_controls.dart';

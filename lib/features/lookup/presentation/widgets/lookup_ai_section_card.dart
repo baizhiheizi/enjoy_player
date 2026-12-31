@@ -6,10 +6,6 @@
 /// section's provider — and therefore never spends a credit.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
-
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/lookup/application/lookup_credits_exhausted_provider.dart';
 import 'package:enjoy_player/features/lookup/presentation/lookup_credits_reporting.dart';
@@ -18,6 +14,9 @@ import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_expansi
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_section_auth_gate.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_section_shimmer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import 'package:material_ui/material_ui.dart';
 
 /// The expandable card plus auth gate every lookup sheet section renders.
 class LookupSectionShell extends StatelessWidget {

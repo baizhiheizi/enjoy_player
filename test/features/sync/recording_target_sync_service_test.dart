@@ -146,7 +146,7 @@ void main() {
       'returns empty success when called inside the cooldown window',
       () async {
         api = _FakeRecordingApi([
-          List.generate(10, (i) => recording(i)),
+          List.generate(10, recording),
         ], _NullApiClient());
         service = RecordingTargetSyncService(db: db, recordingApi: api);
         final t0 = DateTime.utc(2024, 6, 1, 12);
@@ -177,7 +177,7 @@ void main() {
 
     test('hits the API again after the cooldown elapses', () async {
       api = _FakeRecordingApi([
-        List.generate(10, (i) => recording(i)),
+        List.generate(10, recording),
         List.generate(5, (i) => recording(100 + i)),
       ], _NullApiClient());
       service = RecordingTargetSyncService(db: db, recordingApi: api);
@@ -203,7 +203,7 @@ void main() {
 
     test('cooldowns are per-target and do not leak across pairs', () async {
       api = _FakeRecordingApi([
-        List.generate(3, (i) => recording(i)),
+        List.generate(3, recording),
         List.generate(2, (i) => recording(100 + i)),
       ], _NullApiClient());
       service = RecordingTargetSyncService(db: db, recordingApi: api);
@@ -229,9 +229,7 @@ void main() {
         '(issue #827 B3)', () async {
       final countingDb = _CountingRecordingDb(NativeDatabase.memory());
       addTearDown(countingDb.close);
-      api = _FakeRecordingApi([
-        List.generate(3, (i) => recording(i)),
-      ], _NullApiClient());
+      api = _FakeRecordingApi([List.generate(3, recording)], _NullApiClient());
       service = RecordingTargetSyncService(db: countingDb, recordingApi: api);
 
       final result = await service.pullRecordingsForTarget(
@@ -253,9 +251,7 @@ void main() {
       final countingDb = _CountingRecordingDb(NativeDatabase.memory());
       addTearDown(countingDb.close);
       countingDb.recordingDaoOverride.failNextBatchUpsert();
-      api = _FakeRecordingApi([
-        List.generate(3, (i) => recording(i)),
-      ], _NullApiClient());
+      api = _FakeRecordingApi([List.generate(3, recording)], _NullApiClient());
       service = RecordingTargetSyncService(db: countingDb, recordingApi: api);
 
       final result = await service.pullRecordingsForTarget(

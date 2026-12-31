@@ -5,13 +5,11 @@ library;
 import 'dart:async';
 
 import 'package:cross_file/cross_file.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
-import 'package:logging/logging.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/files/app_managed_media_gc.dart';
@@ -19,16 +17,17 @@ import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/data/files/local_media_post_write.dart';
 import 'package:enjoy_player/data/files/media_duration_probe.dart';
 import 'package:enjoy_player/data/files/media_resolver.dart';
-import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/data/youtube_oembed_api.dart';
+import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 
 part 'library_repository_local_import.dart';
-part 'library_repository_youtube_metadata.dart';
-part 'library_repository_row_updates.dart';
 part 'library_repository_relocate.dart';
+part 'library_repository_row_updates.dart';
+part 'library_repository_youtube_metadata.dart';
 
 typedef YoutubeMetadataPatch = ({String title, String? thumbnailUrl});
 

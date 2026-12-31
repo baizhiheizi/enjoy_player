@@ -4,8 +4,6 @@
 library;
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -13,11 +11,11 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/assessment_word_timing.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_error_messages.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_score_indicators.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'assessment_error_messages.dart';
-import 'assessment_score_indicators.dart';
-import 'score_level.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SelectedWordPanel extends StatelessWidget {
   const SelectedWordPanel({

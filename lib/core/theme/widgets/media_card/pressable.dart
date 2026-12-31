@@ -1,13 +1,11 @@
 /// Shared press, hover-notifier, and mobile delete-sheet wrapper for media cards.
 library;
 
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
-
-import 'helpers.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/helpers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Wraps a media card in [EnjoyPressable], owning the hover [ValueNotifier]
 /// and the mobile long-press delete sheet wiring.

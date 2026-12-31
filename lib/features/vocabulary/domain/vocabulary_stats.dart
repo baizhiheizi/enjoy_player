@@ -1,8 +1,8 @@
 /// Derived vocabulary book stats for the P1 stats strip.
 library;
 
-import 'vocabulary_models.dart';
-import 'vocabulary_srs.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_srs.dart';
 
 /// Aggregates over a snapshot of [VocabularyItem]s at [now].
 final class VocabularyStats {

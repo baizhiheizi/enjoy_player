@@ -1,10 +1,6 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_api.dart';
@@ -17,6 +13,9 @@ import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as p;
 
 import '../../../helpers/temp_dir_cleanup.dart';
 
@@ -426,7 +425,7 @@ void main() {
             status: AsrLongFormJobStatus.accepted,
           );
         }),
-      readUploadApi: () => _FakeUploadApi(),
+      readUploadApi: _FakeUploadApi.new,
       sleep: (_) async {},
     );
     addTearDown(service.dispose);

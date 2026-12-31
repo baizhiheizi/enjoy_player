@@ -1,12 +1,10 @@
 /// Duet checkbox and radio dot replacing stock Material selection controls.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-
-import 'selection_control_interaction.dart';
+import 'package:enjoy_player/core/theme/widgets/selection_control_interaction.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EnjoyCheckbox extends StatelessWidget {
   const EnjoyCheckbox({

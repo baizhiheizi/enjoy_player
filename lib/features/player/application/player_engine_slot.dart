@@ -4,10 +4,8 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_player_engine.dart';
@@ -15,7 +13,8 @@ import 'package:enjoy_player/features/player/application/open_steps.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
-import 'package:enjoy_player/core/media/playable_source.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 
 final _log = logNamed('PlayerEngineSlot');
 

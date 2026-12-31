@@ -8,11 +8,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:logging/logging.dart';
-import 'package:posthog_flutter/posthog_flutter.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_config.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
@@ -23,6 +18,10 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:logging/logging.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'analytics_bootstrap.g.dart';
 

@@ -17,9 +17,6 @@ library;
 
 import 'dart:async';
 
-import 'package:logging/logging.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
@@ -31,6 +28,8 @@ import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_pipeline.dart';
 import 'package:enjoy_player/features/asr/application/asr_task_tracker.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
+import 'package:logging/logging.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'asr_generation_controller.g.dart';
 
@@ -52,7 +51,7 @@ class AsrGenerationController extends _$AsrGenerationController {
   }
 
   /// Whether a generation is currently in flight for [mediaId].
-  bool get isInFlight => _gate.inFlight;
+  bool isInFlight() => _gate.inFlight;
 
   /// Starts (or supersedes) a generation pass. Returns a [Future] that
   /// completes when the pass is done (success, error, or cancellation).

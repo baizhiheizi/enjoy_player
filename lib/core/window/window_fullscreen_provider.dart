@@ -3,10 +3,9 @@ library;
 
 import 'dart:async';
 
+import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:window_manager/window_manager.dart';
-
-import 'desktop_window.dart';
 
 part 'window_fullscreen_provider.g.dart';
 

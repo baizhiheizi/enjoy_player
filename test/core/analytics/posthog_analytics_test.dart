@@ -1,11 +1,10 @@
 library;
 
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/posthog_analytics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
-
-import 'package:enjoy_player/core/analytics/analytics_events.dart';
-import 'package:enjoy_player/core/analytics/posthog_analytics.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,8 +1,7 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton_primitives.dart'
     show Skeleton, SkeletonTickerHost;
+import 'package:material_ui/material_ui.dart';
 
 /// Full-viewport loading shell (e.g. app bootstrap).
 class SkeletonAppBootstrap extends StatelessWidget {

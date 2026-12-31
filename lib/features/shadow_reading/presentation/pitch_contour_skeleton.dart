@@ -3,9 +3,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_chart.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'pitch_contour_chart.dart';
 
 /// Placeholder footprint matching [PitchContourChart] height band.
 class PitchContourChartSkeleton extends StatelessWidget {

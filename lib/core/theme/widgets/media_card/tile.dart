@@ -10,17 +10,15 @@ import 'dart:io';
 import 'dart:ui' show lerpDouble;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-
-import 'artwork_stack.dart';
-import 'glass_overlays.dart';
-import 'helpers.dart';
-import 'media_card_sync_badge.dart';
-import 'mono_chips.dart';
-import 'overlay_colors.dart';
-import 'pressable.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/artwork_stack.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/glass_overlays.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/helpers.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/media_card_sync_badge.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/mono_chips.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/overlay_colors.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/pressable.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MediaCardTile extends StatelessWidget {
   const MediaCardTile({

@@ -1,9 +1,8 @@
 /// When global hotkeys should defer to the focused widget (text fields, etc.).
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/features/transcript/presentation/transcript_text_selection_scope.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Returns true when [FocusManager.instance.primaryFocus] is on an editable
 /// text field that should consume keyboard shortcuts (search, settings, etc.).

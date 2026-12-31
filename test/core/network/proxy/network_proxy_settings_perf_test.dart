@@ -1,16 +1,15 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
-import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
 import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 class _CountingSettingsDao extends SettingsDao {
   _CountingSettingsDao(super.db);

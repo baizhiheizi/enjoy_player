@@ -1,6 +1,6 @@
 import 'package:enjoy_player/domain/subscription_tier.dart';
-import 'package:enjoy_player/features/subscription/domain/payment_session.dart';
 import 'package:enjoy_player/features/subscription/domain/payment_processor.dart';
+import 'package:enjoy_player/features/subscription/domain/payment_session.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,12 +1,11 @@
 import 'dart:convert';
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 CraftEntryModel _entry({
   String? alignmentJson,

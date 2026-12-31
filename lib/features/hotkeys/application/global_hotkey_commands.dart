@@ -5,13 +5,12 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/scheduler.dart';
-
 import 'package:enjoy_player/core/routing/library_source.dart';
-import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
+import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
+import 'package:flutter/scheduler.dart';
 
 /// `global.help` (default `Shift+/`) — opens the cheatsheet, or closes it when
 /// already open.

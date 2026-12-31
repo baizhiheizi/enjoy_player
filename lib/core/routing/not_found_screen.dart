@@ -1,15 +1,14 @@
 /// Fallback screen for unknown go_router locations.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NotFoundScreen extends StatelessWidget {
   const NotFoundScreen({required this.uri, super.key});

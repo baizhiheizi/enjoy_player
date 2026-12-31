@@ -7,7 +7,9 @@ class FakeVocabularyReviewSession extends VocabularyReviewSession {
     : _seed = initial ?? const ReviewSessionState(queue: []);
 
   final ReviewSessionState _seed;
-  int clearPracticeCalls = 0;
+  int _clearPracticeCalls = 0;
+
+  int clearPracticeCalls() => _clearPracticeCalls;
 
   @override
   ReviewSessionState build() => _seed;
@@ -18,7 +20,7 @@ class FakeVocabularyReviewSession extends VocabularyReviewSession {
 
   @override
   Future<void> clearPractice() async {
-    clearPracticeCalls++;
+    _clearPracticeCalls++;
     final current = state;
     if (current.practicePhase == ReviewPracticePhase.none) return;
     state = current.copyWith(

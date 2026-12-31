@@ -1,10 +1,6 @@
 /// Per-line shadow-reading recording counts for transcript UI.
 library;
 
-import 'package:flutter/foundation.dart' show listEquals;
-import 'package:logging/logging.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -14,7 +10,10 @@ import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/sync/application/recordings_for_target_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_recording_counts.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:logging/logging.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'transcript_line_recording_counts_provider.g.dart';
 

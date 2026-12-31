@@ -3,14 +3,12 @@ library;
 
 import 'dart:async';
 
-import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/core/routing/not_found_screen.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/ai_providers_screen.dart';
-import 'package:enjoy_player/shell/profile/profile_edit_screen.dart';
-import 'package:enjoy_player/shell/profile/profile_preferences_screen.dart';
-import 'package:enjoy_player/shell/profile/profile_screen.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/sign_in_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_usage_screen.dart';
@@ -19,25 +17,26 @@ import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.d
 import 'package:enjoy_player/features/library/presentation/home_screen.dart';
 import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/features/library/presentation/library_screen.dart';
-import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:enjoy_player/features/settings/presentation/hotkeys_settings_screen.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_screen.dart';
 import 'package:enjoy_player/features/settings/presentation/sync_status_screen.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/presentation/subscription_screen.dart';
-
 import 'package:enjoy_player/features/subscription/presentation/widgets/auto_renew_plan_sheet.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
 import 'package:enjoy_player/features/update/presentation/update_prompt_dialog.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_review_session_screen.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_screen.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:enjoy_player/shell/profile/profile_edit_screen.dart';
+import 'package:enjoy_player/shell/profile/profile_preferences_screen.dart';
+import 'package:enjoy_player/shell/profile/profile_screen.dart';
+import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'board_data.dart';

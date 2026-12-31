@@ -1,10 +1,6 @@
 /// Shared UI entry point for local-file ASR generation.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/features/asr/application/asr_failure_messages.dart';
@@ -18,6 +14,9 @@ import 'package:enjoy_player/features/transcript/application/transcript_reposito
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_language_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Starts ASR only for a local library file and surfaces the terminal outcome.
 Future<void> launchAsrGeneration(

@@ -2,9 +2,6 @@
 /// path, prepaid duration and processor, and dispatches both purchase flows.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
@@ -16,12 +13,14 @@ import 'package:enjoy_player/features/subscription/domain/purchase_request.dart'
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/payment_path_selector.dart';
-import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_panels.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_panels.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_sheet_helpers.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/subscription_duration_selector.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class UnifiedPurchaseSheetBody extends ConsumerStatefulWidget {
   const UnifiedPurchaseSheetBody({
@@ -163,7 +162,7 @@ class UnifiedPurchaseSheetBodyState
       orElse: () => null,
     );
     final prepaidTotal = plansAsync.maybeWhen(
-      data: (plans) => _prepaidTotal(plans),
+      data: _prepaidTotal,
       orElse: () => null,
     );
 

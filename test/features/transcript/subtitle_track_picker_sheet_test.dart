@@ -1,36 +1,35 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
-import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/transcript/application/active_transcript_provider.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_controller.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_selection_providers.dart';
+import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
-import 'package:enjoy_player/features/auth/domain/user_profile.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
-import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet.dart';
-import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sections.dart';
-import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_tiles.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_primitives.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sections.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_tiles.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_display_settings_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/transcript_settings_overrides.dart';
 
@@ -47,7 +46,7 @@ List<Override> _pickerOverrides({
   required List<TranscriptTrack> tracks,
   _SpyAutoTranslateCtrl? autoTranslateCtrl,
 }) => [
-  playerControllerProvider.overrideWith(() => _NoSessionPlayerController()),
+  playerControllerProvider.overrideWith(_NoSessionPlayerController.new),
   allTranscriptsForMediaProvider(_mediaId)
       .overrideWith((ref) => Stream.value(tracks)),
   activeTranscriptIdProvider(_mediaId).overrideWith(
@@ -66,8 +65,8 @@ List<Override> _pickerOverrides({
       .overrideWith(() => autoTranslateCtrl ?? _SpyAutoTranslateCtrl()),
   autoTranslateSelectionIdProvider(_mediaId)
       .overrideWith((ref) async => 'ai-selection-id'),
-  appPreferencesCtrlProvider.overrideWith(() => _ZhNativePrefsCtrl()),
-  authCtrlProvider.overrideWith(() => _SignedInAuthCtrl()),
+  appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
+  authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
   ...transcriptIpaOverlayOffOverrides(),
   karaokeHighlightSettingsProvider.overrideWith(
     () => KaraokeHighlightSettingsOverride(false),
@@ -75,14 +74,16 @@ List<Override> _pickerOverrides({
 ];
 
 class _SpyAutoTranslateCtrl extends AutoTranslateCtrl {
-  int selectCalls = 0;
+  int _selectCalls = 0;
+
+  int selectCalls() => _selectCalls;
 
   @override
   AutoTranslateUiState build(String mediaId) => const AutoTranslateUiState();
 
   @override
   Future<void> selectAutoTranslate() async {
-    selectCalls += 1;
+    _selectCalls += 1;
   }
 }
 
@@ -274,7 +275,7 @@ void main() {
     await tester.tap(find.text(l10n.subtitlesAutoTranslate));
     await tester.pumpAndSettle();
 
-    expect(spy.selectCalls, 1);
+    expect(spy.selectCalls(), 1);
   });
 
   testWidgets(
@@ -297,7 +298,7 @@ void main() {
       await tester.tap(find.text(l10n.subtitlesAutoTranslate));
       await tester.pumpAndSettle();
 
-      expect(spy.selectCalls, 0);
+      expect(spy.selectCalls(), 0);
     },
   );
 
@@ -395,7 +396,7 @@ void main() {
     tester,
   ) async {
     final overrides = <Override>[
-      playerControllerProvider.overrideWith(() => _NoSessionPlayerController()),
+      playerControllerProvider.overrideWith(_NoSessionPlayerController.new),
       allTranscriptsForMediaProvider(_mediaId)
           .overrideWith((ref) => const Stream.empty()),
       activeTranscriptIdProvider(_mediaId)
@@ -413,8 +414,8 @@ void main() {
           .overrideWith(_SpyAutoTranslateCtrl.new),
       autoTranslateSelectionIdProvider(_mediaId)
           .overrideWith((ref) async => 'ai-selection-id'),
-      appPreferencesCtrlProvider.overrideWith(() => _ZhNativePrefsCtrl()),
-      authCtrlProvider.overrideWith(() => _SignedInAuthCtrl()),
+      appPreferencesCtrlProvider.overrideWith(_ZhNativePrefsCtrl.new),
+      authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
       ...transcriptIpaOverlayOffOverrides(),
       karaokeHighlightSettingsProvider.overrideWith(
         () => KaraokeHighlightSettingsOverride(false),

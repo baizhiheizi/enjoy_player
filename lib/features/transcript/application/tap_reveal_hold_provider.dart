@@ -17,9 +17,8 @@ library;
 
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/features/transcript/domain/transcript_blur.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'tap_reveal_hold_provider.g.dart';
 

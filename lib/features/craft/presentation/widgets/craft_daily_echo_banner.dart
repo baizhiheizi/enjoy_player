@@ -1,12 +1,11 @@
 /// Progress banner shown while Daily Echo steps through today's entries.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftDailyEchoBanner extends StatelessWidget {
   const CraftDailyEchoBanner({

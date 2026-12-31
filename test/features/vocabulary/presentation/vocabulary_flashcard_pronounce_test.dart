@@ -1,7 +1,3 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -14,6 +10,9 @@ import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_flashca
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_flashcard_state.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _AuthSignedInCtrl extends AuthCtrl {
   @override
@@ -23,14 +22,16 @@ class _AuthSignedInCtrl extends AuthCtrl {
 }
 
 class _TrackingPlaybackController extends PronouncePlaybackController {
-  int stopCount = 0;
+  int _stopCount = 0;
+
+  int stopCount() => _stopCount;
 
   @override
   PronouncePlaybackState build() => const PronouncePlaybackState.idle();
 
   @override
   Future<void> stop() async {
-    stopCount++;
+    _stopCount++;
     state = const PronouncePlaybackState.idle();
   }
 }
@@ -131,6 +132,6 @@ void main() {
     await tester.tap(find.text('hello'));
     await tester.pump();
     expect(unflipped, isTrue);
-    expect(playback.stopCount, greaterThan(0));
+    expect(playback.stopCount(), greaterThan(0));
   });
 }

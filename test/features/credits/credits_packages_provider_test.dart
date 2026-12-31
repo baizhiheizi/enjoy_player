@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/credits_api.dart';
 import 'package:enjoy_player/data/api/services/credits_packages_api.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/data/credits_packages_repository.dart';
@@ -199,14 +199,18 @@ void main() {
           const AsyncLoading<void>(),
         );
         expect(
-          container.read(tierReconcileCtrlProvider.notifier).hasPendingPurchase,
+          container
+              .read(tierReconcileCtrlProvider.notifier)
+              .hasPendingPurchase(),
           isFalse,
         );
         fakeUrlLauncher.delayed = null;
         second.complete(_validSession);
         expect(await active, _validSession);
         expect(
-          container.read(tierReconcileCtrlProvider.notifier).hasPendingPurchase,
+          container
+              .read(tierReconcileCtrlProvider.notifier)
+              .hasPendingPurchase(),
           isTrue,
         );
       },
@@ -269,7 +273,9 @@ void main() {
           expect(fakeUrlLauncher.lastLaunchedUrl, isNull);
         }
         expect(
-          container.read(tierReconcileCtrlProvider.notifier).hasPendingPurchase,
+          container
+              .read(tierReconcileCtrlProvider.notifier)
+              .hasPendingPurchase(),
           isFalse,
         );
         expect(
@@ -350,7 +356,7 @@ void main() {
         expect(state, const AsyncData<void>(null));
 
         final reconcile = container.read(tierReconcileCtrlProvider.notifier);
-        expect(reconcile.hasPendingPackagePurchase, isTrue);
+        expect(reconcile.hasPendingPackagePurchase(), isTrue);
       },
     );
 

@@ -1,9 +1,8 @@
 /// Client timezone helpers for API "today" stats (IANA id preferred).
 library;
 
-import 'package:flutter_timezone/flutter_timezone.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 
 final _log = logNamed('client.timezone');
 

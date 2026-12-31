@@ -1,7 +1,6 @@
+import 'package:enjoy_player/core/layout/constrained_app_viewport.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:enjoy_player/core/layout/constrained_app_viewport.dart';
 
 void main() {
   const childKey = Key('child');

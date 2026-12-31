@@ -5,9 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
@@ -21,6 +18,8 @@ import 'package:enjoy_player/features/transcript/application/transcript_reposito
 import 'package:enjoy_player/features/transcript/domain/transcript_line_editing.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_editor_line_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 final _log = logNamed('TranscriptEditor');
 

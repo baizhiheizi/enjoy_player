@@ -14,11 +14,10 @@ import 'dart:typed_data';
 import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/core/utils/stream_combine_latest.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/media_library_row.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
-
-import 'app_database.dart';
-import 'media_library_row.dart';
 
 part 'media_registry_mapping.dart';
 part 'media_registry_reads.dart';

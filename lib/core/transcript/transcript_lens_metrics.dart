@@ -1,6 +1,5 @@
-import 'package:flutter/widgets.dart';
-
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
+import 'package:flutter/widgets.dart';
 
 /// Marks a transcript rendered in the video player's side column.
 class TranscriptVideoColumnScope extends InheritedWidget {

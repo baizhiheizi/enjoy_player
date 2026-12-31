@@ -1,10 +1,9 @@
 /// Shared 16:9 open-in-flight portal for the local and YouTube loading stages.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_surface_target.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 16:9 portal target shown while [openMedia] is in flight.
 ///

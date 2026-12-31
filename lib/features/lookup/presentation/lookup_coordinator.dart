@@ -1,18 +1,17 @@
 /// Opens the transcript dictionary / translation bottom sheet.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/features/hotkeys/presentation/hotkey_focus_policy.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/features/hotkeys/presentation/hotkey_focus_policy.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/lookup/presentation/dictionary_lookup_sheet.dart';
 import 'package:enjoy_player/features/player/application/player_margin_provider.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_margin.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
 
 final Logger _log = logNamed('lookup');
 

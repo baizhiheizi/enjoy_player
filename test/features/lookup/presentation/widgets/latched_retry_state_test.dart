@@ -1,6 +1,6 @@
 import 'package:enjoy_player/features/lookup/presentation/widgets/latched_retry_state.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _Harness extends ParentRetryWidget {
   const _Harness({required super.onRetry, super.isRetrying});

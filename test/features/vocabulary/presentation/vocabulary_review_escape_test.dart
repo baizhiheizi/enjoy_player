@@ -1,17 +1,16 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/hotkeys/application/escape_dismissal.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Mirrors [AppHotkeysKeyboardListener] Escape → [popGoRouter] only.
 void _dispatchGlobalEscape(GoRouter goRouter) {
@@ -139,7 +138,7 @@ void main() {
                 final session = container.read(
                   vocabularyReviewSessionProvider.notifier,
                 );
-                if (session.hasActiveSession) {
+                if (session.hasActiveSession()) {
                   session.clear();
                 }
                 return true;

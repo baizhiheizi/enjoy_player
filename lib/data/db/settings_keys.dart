@@ -7,7 +7,7 @@
 /// copies. See `settings_schema.dart` for the machinery.
 library;
 
-import 'settings_schema.dart';
+import 'package:enjoy_player/data/db/settings_schema.dart';
 
 export 'settings_schema.dart';
 

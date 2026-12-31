@@ -42,7 +42,7 @@ Future<void> openVocabularyClipWindow({
   echo.deactivate();
   await player.openMedia(mediaId, options: OpenMediaOptions.explicitLaunch);
 
-  await player.activeEngine.awaitSurfaceReady();
+  await player.activeEngine().awaitSurfaceReady();
 
   await player.seekToSeconds(startSec);
 
@@ -52,7 +52,7 @@ Future<void> openVocabularyClipWindow({
     await player.play();
   } else {
     try {
-      await player.activeEngine.pause();
+      await player.activeEngine().pause();
     } on Object catch (e, st) {
       _log.fine('pause after clip open failed: $e', e, st);
     }

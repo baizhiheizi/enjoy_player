@@ -4,14 +4,13 @@ library;
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:path/path.dart' as p;
-import 'package:sqlite3/sqlite3.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/files/app_directories.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/data/files/lasting_local_access.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
 
 /// The `videos` / `audios` tables the *cross-file* raw-SQL probe searches in
 /// other per-user SQLite files, plus [crossFileProbeLocalUriColumn] — the

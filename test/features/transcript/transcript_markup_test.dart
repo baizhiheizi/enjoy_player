@@ -1,9 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 String? _highlightedPlain(InlineSpan span) {
   final buf = StringBuffer();

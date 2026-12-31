@@ -1,16 +1,15 @@
 /// HTTP client + API base URL (same unit to avoid circular imports).
 library;
 
-import 'package:flutter/foundation.dart' show kReleaseMode;
-import 'package:http/http.dart' as http;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/application/in_flight_op.dart';
 import 'package:enjoy_player/core/validation/trim_trailing_slashes.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/secure_token_store.dart';
 import 'package:enjoy_player/data/db/device_global_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:http/http.dart' as http;
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'api_client_provider.g.dart';
 

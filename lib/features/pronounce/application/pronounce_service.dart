@@ -1,11 +1,10 @@
 /// Worker pronounce HTTP via [guardAiCall].
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_api_failures.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_result.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'pronounce_service.g.dart';
 

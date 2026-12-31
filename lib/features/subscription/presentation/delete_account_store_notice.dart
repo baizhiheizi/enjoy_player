@@ -1,14 +1,13 @@
 /// Store subscription management notice resolver for account deletion dialogs.
 library;
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
-
-import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 
 /// Resolves an Apple / Google Play management notice for [status], if any.
 DeleteAccountStoreNotice? resolveDeleteAccountStoreNotice(

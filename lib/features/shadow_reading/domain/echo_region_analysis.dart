@@ -1,7 +1,7 @@
 /// Echo-region pitch series types — mirrors web `echo-region-analysis.ts`.
 library;
 
-import 'waveform_envelope.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/waveform_envelope.dart';
 
 const Object _unset = Object();
 

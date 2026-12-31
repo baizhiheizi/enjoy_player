@@ -1,9 +1,8 @@
 /// Default shortcuts for enjoy_player (subset of web `HOTKEY_DEFINITIONS`).
 library;
 
+import 'package:enjoy_player/features/hotkeys/domain/hotkey_definition.dart';
 import 'package:meta/meta.dart';
-
-import 'hotkey_definition.dart';
 
 final List<HotkeyDefinition> hotkeyDefinitions = [
   const HotkeyDefinition(

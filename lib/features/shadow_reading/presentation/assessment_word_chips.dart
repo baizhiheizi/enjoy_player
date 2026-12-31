@@ -4,14 +4,12 @@
 library;
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'score_level.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Key for the word chip colors: the three score hues plus omitted words.
 class AssessmentWordLegend extends StatelessWidget {

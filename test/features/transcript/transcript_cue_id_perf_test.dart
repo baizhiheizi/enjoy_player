@@ -1,10 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_blur.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const int _kSweepLines = 512;
 const int _kWindowLines = 40;

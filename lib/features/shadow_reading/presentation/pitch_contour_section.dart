@@ -1,28 +1,23 @@
 /// Collapsible pitch contour with analysis — mirrors web `PitchContourSection`.
 library;
 
+import 'dart:async';
+
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
-import 'dart:async';
-
-import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
-
 import 'package:enjoy_player/features/shadow_reading/application/echo_pitch_analysis_service.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
-
-import 'pitch_contour_chart.dart';
-import 'pitch_contour_legend.dart';
-import 'pitch_contour_skeleton.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_chart.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_legend.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_skeleton.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PitchContourSection extends ConsumerStatefulWidget {
   const PitchContourSection({

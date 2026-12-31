@@ -5,9 +5,8 @@ library;
 
 import 'dart:async';
 
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:logging/logging.dart';
 
 final Logger _log = logNamed('subscription.iap');
 

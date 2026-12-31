@@ -1,10 +1,9 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_plan.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_runner.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/temp_dir_cleanup.dart';
 

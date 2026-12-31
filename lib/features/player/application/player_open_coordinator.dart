@@ -3,8 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/application/single_flight_gate.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/media/playable_source.dart';
@@ -29,6 +27,7 @@ import 'package:enjoy_player/features/player/domain/media_relocate_exception.dar
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/youtube_playback_unavailable_exception.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 export 'package:enjoy_player/features/player/application/open_steps.dart';
 
@@ -179,7 +178,7 @@ class PlayerOpenCoordinator {
       dexieTargetType: dexie,
     );
 
-    await steps.run('cancel position tracker', () => positionTracker.cancel());
+    await steps.run('cancel position tracker', positionTracker.cancel);
 
     final swapped = await steps.run(
       'ensure engine for playable source',

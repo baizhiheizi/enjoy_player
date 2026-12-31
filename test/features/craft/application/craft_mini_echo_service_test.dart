@@ -3,22 +3,21 @@ import 'dart:io';
 
 import 'package:azure_speech/azure_speech.dart';
 import 'package:drift/native.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
 import 'package:enjoy_player/features/craft/application/craft_mini_echo_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
-import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../fakes/fakes.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
 
 AssessmentResult _defaultAssessmentResult() {
   final raw = <String, dynamic>{

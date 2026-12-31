@@ -2,11 +2,10 @@ library;
 
 import 'dart:io' show Platform;
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_config.dart';
 import 'package:enjoy_player/core/analytics/analytics_platform_gate.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('analytics_config', () {

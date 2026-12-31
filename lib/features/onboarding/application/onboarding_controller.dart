@@ -3,13 +3,12 @@ library;
 
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_progress_provider.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_progress.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'onboarding_controller.g.dart';
 
@@ -41,7 +40,7 @@ class OnboardingController extends _$OnboardingController {
   @override
   int build() => 0;
 
-  bool get isActive => _active;
+  bool isActive() => _active;
 
   void attachDriver(OnboardingShowcaseDriver driver) {
     _driver = driver;

@@ -1,14 +1,13 @@
 /// Isolated-test overrides so transcript tiles never open SettingsDao.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
-import 'package:flutter_riverpod/misc.dart' show Override;
-
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_typeface_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
+import 'package:flutter_riverpod/misc.dart' show Override;
 
 class IpaOverlaySettingsOverride extends IpaOverlaySettings {
   IpaOverlaySettingsOverride(this.enabled);

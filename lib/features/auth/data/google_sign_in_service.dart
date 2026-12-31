@@ -1,13 +1,12 @@
 /// Google Sign-In wrapper for Enjoy account auth.
 library;
 
+import 'package:enjoy_player/core/application/in_flight_op.dart';
+import 'package:enjoy_player/features/auth/domain/google_auth_config.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'package:enjoy_player/core/application/in_flight_op.dart';
-import 'package:enjoy_player/features/auth/domain/google_auth_config.dart';
 
 part 'google_sign_in_service.g.dart';
 

@@ -1,9 +1,7 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-
-import 'shadow_record_fab.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_record_fab.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Idle shadow-reading toolbar: optional **leading** slot (share) · pitch
 /// toggle (left) · record FAB (center) · takes actions slot (right). The FAB

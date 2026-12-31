@@ -1,26 +1,25 @@
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/app_router.dart';
 import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
+import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/app_hotkeys_keyboard_listener.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_focus_policy.dart';
-import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-
-import 'package:enjoy_player/l10n/app_localizations.dart';
-import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../fakes/fakes.dart';
 
@@ -366,7 +365,7 @@ void main() {
         character: '/',
       );
       await tester.pumpAndSettle();
-      expect(harness.echoSession.cancelRecordingCalls, 0);
+      expect(harness.echoSession.cancelRecordingCalls(), 0);
     });
   });
 
@@ -395,10 +394,10 @@ void main() {
       final harness = await _mountHarness(tester, session: _videoSession());
       await _stroke(tester, [], LogicalKeyboardKey.keyZ, character: 'z');
       await tester.pump();
-      expect(harness.playerCtrl.togglePlayCalls, 0);
+      expect(harness.playerCtrl.togglePlayCalls(), 0);
       expect(harness.playerInteractions.prevLineCalls, 0);
       expect(harness.playerInteractions.nextLineCalls, 0);
-      expect(harness.fullscreen.toggleCalls, 0);
+      expect(harness.fullscreen.toggleCalls(), 0);
       expect(harness.router.state.uri.path, '/library');
     });
   });

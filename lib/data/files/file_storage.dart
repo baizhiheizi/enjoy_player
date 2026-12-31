@@ -8,17 +8,15 @@ import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:crypto/crypto.dart';
+import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/files/app_directories.dart';
+import 'package:enjoy_player/data/files/chunked_file_hash.dart';
+import 'package:enjoy_player/data/files/lasting_local_access.dart';
+import 'package:enjoy_player/data/files/security_scoped_bookmark.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
-
-import 'package:enjoy_player/core/errors/app_failure.dart';
-import 'package:enjoy_player/core/logging/log.dart';
-
-import 'app_directories.dart';
-import 'chunked_file_hash.dart';
-import 'lasting_local_access.dart';
-import 'security_scoped_bookmark.dart';
 
 final _log = logNamed('data.file_storage');
 

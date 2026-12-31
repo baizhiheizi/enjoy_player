@@ -9,13 +9,12 @@
 /// (spec FR-007, research D3/D4).
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_capture_pref.dart';
 import 'package:enjoy_player/core/analytics/analytics_config.dart';
 import 'package:enjoy_player/core/analytics/analytics_platform_gate.dart';
 import 'package:enjoy_player/core/analytics/posthog_analytics.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'analytics_provider.g.dart';
 

@@ -35,9 +35,8 @@
 /// See ADR-0060.
 library;
 
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:flutter/services.dart';
 
 final _log = logNamed('securityScopedBookmark');
 

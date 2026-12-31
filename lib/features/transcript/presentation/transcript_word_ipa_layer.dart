@@ -2,15 +2,14 @@
 /// boxes so aligned cues avoid per-word [Wrap]/[Column] widget explosions.
 library;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_word_ipa.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_selection_toolbar.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_render.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:material_ui/material_ui.dart';
 
 export 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_render.dart'
     show

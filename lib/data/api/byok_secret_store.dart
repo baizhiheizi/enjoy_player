@@ -1,14 +1,13 @@
 /// Secure storage for BYOK API keys (device-local, not in Drift).
 library;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/api/secure_storage_guard.dart';
 import 'package:enjoy_player/data/api/secure_storage_op_lock.dart';
 import 'package:enjoy_player/data/api/secure_storage_options.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'byok_secret_store.g.dart';
 

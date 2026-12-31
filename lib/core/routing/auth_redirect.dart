@@ -1,8 +1,8 @@
 /// Pure auth-gate redirect rules for [GoRouter] (login-only app access).
 library;
 
-import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -62,7 +62,7 @@ final class PlayerControllerProvider
   }
 }
 
-String _$playerControllerHash() => r'4852972346bd38c773c98e53fb58ccda893f4e0d';
+String _$playerControllerHash() => r'7e1abed72f8721b1fc4ef675978396ed79dde01e';
 
 /// Deterministic end-of-media completion loop (ADR-0044).
 ///

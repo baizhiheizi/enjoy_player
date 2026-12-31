@@ -1,11 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 const _lineOnlyJson = '[{"text":"Hello world.","start":0,"duration":700}]';
 

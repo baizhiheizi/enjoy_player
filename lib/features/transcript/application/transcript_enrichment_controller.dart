@@ -1,17 +1,16 @@
 /// The Riverpod surface of the explicit CC-sheet enrich.
 library;
 
-import 'package:forced_alignment/forced_alignment.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_target_resolver.dart';
-import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enricher.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_state.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/data/forced_alignment_enrichment_backend.dart';
+import 'package:forced_alignment/forced_alignment.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'transcript_enricher.dart';
 export 'transcript_enrichment_state.dart';
@@ -22,9 +21,7 @@ part 'transcript_enrichment_controller.g.dart';
 TranscriptEnricher transcriptEnricher(Ref ref) {
   final repo = ref.watch(transcriptRepositoryProvider);
   return TranscriptEnricher(
-    replaceTimeline: ({required transcriptId, required lines}) {
-      return repo.replaceTimeline(transcriptId: transcriptId, lines: lines);
-    },
+    replaceTimeline: repo.replaceTimeline,
     backend: const ForcedAlignmentEnrichmentBackend(),
   );
 }

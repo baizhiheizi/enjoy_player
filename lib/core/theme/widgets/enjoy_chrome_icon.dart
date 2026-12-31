@@ -3,8 +3,8 @@
 /// stroke language.
 library;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Semantic chrome glyphs (stable ids used by shell, transport, and tests).
 enum EnjoyChromeGlyph {

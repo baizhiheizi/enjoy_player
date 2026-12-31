@@ -5,14 +5,14 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
+import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:enjoy_player/features/craft/data/craft_library_repository.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
-import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import '../../../support/test_path_provider.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
+import '../../../support/test_path_provider.dart';
 
 const _testUserId = 'test-user';
 

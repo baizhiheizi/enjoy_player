@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:ota_update/ota_update.dart';
-
 import 'package:enjoy_player/features/update/application/direct_update_strategy.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ota_update/ota_update.dart';
 
 class _FakeOtaUpdate implements OtaUpdate {
   int executeCalls = 0;

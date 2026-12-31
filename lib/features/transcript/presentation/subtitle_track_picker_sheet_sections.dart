@@ -4,22 +4,20 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
-
-import 'subtitle_track_picker_helpers.dart';
-import 'subtitle_track_picker_sections.dart';
-import 'subtitle_track_picker_sheet_action_handlers.dart';
-import 'subtitle_track_picker_tiles.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_helpers.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sections.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet_action_handlers.dart';
+import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_tiles.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 String? autoTranslateBlockedMessage(
   AppLocalizations l10n,

@@ -1,11 +1,10 @@
 /// Single source of truth for the daily credits limit shown in UI.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'daily_credits_limit_provider.g.dart';
 

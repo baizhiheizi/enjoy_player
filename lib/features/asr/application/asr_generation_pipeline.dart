@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:logging/logging.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -27,6 +24,8 @@ import 'package:enjoy_player/features/asr/domain/asr_audio_extraction_failure.da
 import 'package:enjoy_player/features/asr/domain/asr_timeline_builder.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:logging/logging.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 final Logger _log = logNamed('asr.controller');
 

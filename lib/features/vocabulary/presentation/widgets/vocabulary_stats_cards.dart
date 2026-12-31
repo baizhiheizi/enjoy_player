@@ -1,5 +1,3 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -10,6 +8,7 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_l10n.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_word_list.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 const int _kSecondsPerCard = 15;
 const double vocabularyStatsSplitMinWidth = 856;

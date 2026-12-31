@@ -1,10 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'helpers/temp_dir_cleanup.dart';
-
-import 'package:path/path.dart' as p;
 
 const _scriptPath = '.github/scripts/release_finalize.sh';
 const _tag = 'v9.9.9';

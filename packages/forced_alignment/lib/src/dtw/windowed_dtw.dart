@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import '../constants.dart';
-import '../mfcc/mfcc_extractor.dart';
-import 'cost.dart';
+import 'package:forced_alignment/src/constants.dart';
+import 'package:forced_alignment/src/dtw/cost.dart';
+import 'package:forced_alignment/src/mfcc/mfcc_extractor.dart';
 
 /// Direction codes stored per band cell for the backtrace.
 const _kDirNone = 0;

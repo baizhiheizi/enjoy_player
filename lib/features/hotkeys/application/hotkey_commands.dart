@@ -8,17 +8,16 @@
 /// the pressed binding and whose gate passes wins.
 library;
 
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/features/craft/application/craft_hotkey_commands.dart';
+import 'package:enjoy_player/features/hotkeys/application/global_hotkey_commands.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
-import 'package:enjoy_player/features/hotkeys/domain/hotkey_chord.dart';
-import 'package:enjoy_player/features/hotkeys/application/global_hotkey_commands.dart';
 import 'package:enjoy_player/features/hotkeys/application/modal_close_hotkey_command.dart';
+import 'package:enjoy_player/features/hotkeys/domain/hotkey_chord.dart';
 import 'package:enjoy_player/features/library/application/library_search_hotkey_command.dart';
 import 'package:enjoy_player/features/player/application/hotkeys/player_hotkey_commands.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_reading_hotkey_commands.dart';
+import 'package:flutter/services.dart';
 
 /// All registered commands, in dispatch (priority) order.
 final List<HotkeyCommand> hotkeyCommands = [
@@ -45,7 +44,7 @@ Map<LogicalKeyboardKey, List<_CompiledBinding>> _resolveDispatchIndex({
   required HotkeysCtrl ctrl,
   required List<HotkeyCommand> commands,
 }) {
-  final rev = ctrl.bindingsRevision;
+  final rev = ctrl.bindingsRevision();
   final cached = _dispatchIndexCache[ctrl];
   if (cached != null &&
       cached.revision == rev &&

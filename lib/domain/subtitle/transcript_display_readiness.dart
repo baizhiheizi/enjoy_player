@@ -2,8 +2,8 @@
 library;
 
 import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_word_ipa.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Derived display capability for the current primary transcript.
 class TranscriptDisplayReadiness {

@@ -30,7 +30,7 @@ void main() {
     test('every declared key belongs to a known family', () {
       for (final key in SettingsKeys.declaredKeys) {
         expect(
-          _knownFamilies.any((f) => key.name.startsWith(f)),
+          _knownFamilies.any(key.name.startsWith),
           isTrue,
           reason:
               '${key.name} does not start with any known settings family '
