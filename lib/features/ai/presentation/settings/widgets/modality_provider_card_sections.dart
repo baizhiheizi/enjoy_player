@@ -1,5 +1,35 @@
 part of 'modality_provider_card.dart';
 
+const double _kToggleInlineMinWidth = 560;
+const double _kTwoColumnFormMinWidth = 760;
+
+String? _draftByokOrigin({
+  required ModalityKind modality,
+  required SpeechByokKind speechKind,
+  required String baseUrl,
+  required String region,
+}) {
+  if (modality == ModalityKind.llm) {
+    return normalizedByokOrigin(baseUrl);
+  }
+  if (speechKind == SpeechByokKind.azureSpeech) {
+    final normalized = region.trim().toLowerCase();
+    return normalized.isEmpty ? null : 'azure:$normalized';
+  }
+  return normalizedByokOrigin(baseUrl);
+}
+
+String? _firstByokFieldError(
+  AppLocalizations l10n,
+  List<ByokValidationError> errors,
+  List<ByokValidationError> kinds,
+) {
+  for (final err in errors) {
+    if (kinds.contains(err)) return err.message(l10n);
+  }
+  return null;
+}
+
 class _ModalityCardHeader extends StatelessWidget {
   const _ModalityCardHeader({
     required this.icon,

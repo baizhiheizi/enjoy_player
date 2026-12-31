@@ -61,6 +61,7 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
   String? _maskedApiKeyPreview;
   bool _saving = false;
   bool _testing = false;
+  String? _typedKeyOrigin;
   List<ByokValidationError> _validationErrors = const [];
 
   bool get _supportsByokForm =>
@@ -115,8 +116,20 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
       _modelController.text = speech.model!;
     }
     _regionController.text = speech?.region ?? '';
-    _apiKeyController.clear();
+    _clearTypedApiKey();
     _validationErrors = const [];
+  }
+
+  String? _currentDraftOrigin() => _draftByokOrigin(
+    modality: widget.modality,
+    speechKind: _speechKind,
+    baseUrl: _baseUrlController.text,
+    region: _regionController.text,
+  );
+
+  void _clearTypedApiKey() {
+    _apiKeyController.clear();
+    _typedKeyOrigin = null;
   }
 
   Future<void> _loadKeyHint() async {
@@ -132,6 +145,15 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
   }
 
   void _onDraftChanged() {
+    final hasTypedKey = _apiKeyController.text.trim().isNotEmpty;
+    final origin = _currentDraftOrigin();
+    if (!hasTypedKey) {
+      _typedKeyOrigin = null;
+    } else if (_typedKeyOrigin == null) {
+      _typedKeyOrigin = origin;
+    } else if (origin != null && origin != _typedKeyOrigin) {
+      _clearTypedApiKey();
+    }
     setState(() => _validationErrors = const []);
   }
 
@@ -143,12 +165,8 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
         candidate: _currentDraftConfig(),
       );
 
-  String? _fieldError(AppLocalizations l10n, List<ByokValidationError> kinds) {
-    for (final err in _validationErrors) {
-      if (kinds.contains(err)) return err.message(l10n);
-    }
-    return null;
-  }
+  String? _fieldError(AppLocalizations l10n, List<ByokValidationError> kinds) =>
+      _firstByokFieldError(l10n, _validationErrors, kinds);
 
   AIServiceConfig _currentDraftConfig() => _provider == AIProvider.enjoy
       ? const AIServiceConfig(provider: AIProvider.enjoy)
@@ -225,6 +243,7 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
               busy: busy,
               stacked: stackedHeader,
               onProviderChanged: (next) => setState(() {
+                if (next != _provider) _clearTypedApiKey();
                 _provider = next;
                 _validationErrors = const [];
               }),
@@ -273,10 +292,18 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
                                 _presetId = null;
                                 _baseUrlController.clear();
                                 _modelController.clear();
+                                _clearTypedApiKey();
                                 _validationErrors = const [];
                               });
                             },
                             onPresetSelected: (preset) => setState(() {
+                              final originChanged =
+                                  preset.id != _presetId ||
+                                  normalizedByokOrigin(preset.baseUrl) !=
+                                      normalizedByokOrigin(
+                                        _baseUrlController.text,
+                                      );
+                              if (originChanged) _clearTypedApiKey();
                               _apiSpec = preset.apiSpec;
                               _presetId = preset.id;
                               _baseUrlController.text = preset.baseUrl;
@@ -303,6 +330,7 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
                             twoColumn: twoColumnForm,
                             onFieldChanged: _onDraftChanged,
                             onKindChanged: (kind) => setState(() {
+                              if (kind != _speechKind) _clearTypedApiKey();
                               _speechKind = kind;
                               _validationErrors = const [];
                             }),
@@ -462,6 +490,3 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
     }
   }
 }
-
-const double _kToggleInlineMinWidth = 560;
-const double _kTwoColumnFormMinWidth = 760;
