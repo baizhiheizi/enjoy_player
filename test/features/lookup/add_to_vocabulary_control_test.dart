@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -126,6 +127,14 @@ void main() {
         .extension<EnjoyThemeTokens>()!;
 
     await tester.pumpWidget(harness(request(start: 1000), asPill: true));
+    expect(find.text('Save'), findsOneWidget);
+    final loadingPressable = tester.widget<EnjoyPressable>(
+      find.descendant(
+        of: find.byType(AddToVocabularyControl),
+        matching: find.byType(EnjoyPressable),
+      ),
+    );
+    expect(loadingPressable.onTap, isNull);
     await tester.pumpAndSettle();
 
     expect(find.text('Save'), findsOneWidget);

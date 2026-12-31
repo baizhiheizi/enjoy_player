@@ -67,9 +67,10 @@ class ShadowRecordingCaptionRow extends StatelessWidget {
                       l10n.shadowRecordingOverTarget(
                         _formatSecsOneDecimal(overBySec),
                       ),
-                      style: enjoyMonoStyle(
-                        context,
-                        size: 11.5,
+                      style: tt.labelSmall?.copyWith(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                         color: tok.danger,
                       ),
                       maxLines: 1,

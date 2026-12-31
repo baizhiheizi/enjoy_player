@@ -268,15 +268,41 @@ class _PracticePosterPreviewSheetState
               ],
             )
           : data == null
-          ? SizedBox(
-              height: 420,
-              child: Center(
-                child: LoadingIcon(
-                  size: 28,
-                  strokeWidth: 2.5,
-                  color: t.brandInk,
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.practicePosterPreviewTitle,
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 28,
+                          color: t.ink,
+                        ),
+                      ),
+                    ),
+                    EnjoyIconButton(
+                      icon: EnjoyIcons.close,
+                      variant: EnjoyButtonVariant.ghost,
+                      tooltip: l10n.lookupClose,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
                 ),
-              ),
+                SizedBox(
+                  height: 360,
+                  child: Center(
+                    child: LoadingIcon(
+                      size: 28,
+                      strokeWidth: 2.5,
+                      color: t.brandInk,
+                    ),
+                  ),
+                ),
+              ],
             )
           : SizedBox(
               height: math.min(

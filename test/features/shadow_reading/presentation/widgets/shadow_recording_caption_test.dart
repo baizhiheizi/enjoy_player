@@ -108,6 +108,12 @@ void main() {
     expect(find.text('2.3 s / 2.0 s'), findsOneWidget);
     expect(find.text('+0.3s over target'), findsOneWidget);
     expect(find.byIcon(EnjoyIcons.dot), findsOneWidget);
+    final overText = tester.widget<Text>(find.text('+0.3s over target'));
+    expect(overText.style?.fontFamily, isNot('GeistMono'));
+    expect(
+      overText.style?.fontFeatures,
+      contains(const FontFeature.tabularFigures()),
+    );
   });
 
   testWidgets('falls back to "x.x s" plain text when targetSec is zero', (

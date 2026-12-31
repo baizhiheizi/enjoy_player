@@ -267,15 +267,7 @@ class _ScoreFourBarMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final filled = score >= 90
-        ? 4
-        : score >= 75
-        ? 3
-        : score >= 50
-        ? 2
-        : score > 0
-        ? 1
-        : 0;
+    final filled = score <= 0 ? 0 : 4 - assessmentScoreLevel(score).index;
     return Row(
       key: const ValueKey('takes-summary-score-meter'),
       mainAxisSize: MainAxisSize.min,

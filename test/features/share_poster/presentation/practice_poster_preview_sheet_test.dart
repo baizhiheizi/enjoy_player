@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
@@ -335,7 +337,28 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1280, 820));
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await _showSheet(tester, container: container, mediaId: 'v-desktop');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('en'),
+          home: _LauncherBody(mediaId: 'v-desktop'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
+    expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
+    expect(find.text('Share your practice'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));

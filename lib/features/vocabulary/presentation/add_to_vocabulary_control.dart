@@ -187,17 +187,22 @@ class _AddToVocabularyControlState
 
   @override
   Widget build(BuildContext context) {
-    if (_unavailable || _kind == null) {
+    if (_unavailable) {
       return const SizedBox.shrink();
     }
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final label = _label(l10n);
+    final loading = _kind == null;
     final inBook = _kind == VocabularyCtaKind.alreadyInVocabulary;
     final isAddContext = _kind == VocabularyCtaKind.addContext;
 
     if (widget.asPill) {
-      final fg = (inBook || isAddContext) ? t.brandInk : t.ink;
+      final fg = loading
+          ? t.ink3
+          : (inBook || isAddContext)
+          ? t.brandInk
+          : t.ink;
       final bg = (inBook || isAddContext) ? t.brandSoft : t.sunk;
       final border = isAddContext
           ? BorderSide(color: t.brandInk.withValues(alpha: 0.35))
@@ -224,7 +229,7 @@ class _AddToVocabularyControlState
             borderRadius: radius,
             child: EnjoyPressable(
               borderRadius: radius,
-              onTap: _busy ? null : () => unawaited(_onPrimary()),
+              onTap: (_busy || loading) ? null : () => unawaited(_onPrimary()),
               semanticsLabel: label,
               excludeSemantics: true,
               child: ConstrainedBox(
@@ -263,6 +268,10 @@ class _AddToVocabularyControlState
           ),
         ),
       );
+    }
+
+    if (loading) {
+      return const SizedBox.shrink();
     }
 
     final scheme = Theme.of(context).colorScheme;
