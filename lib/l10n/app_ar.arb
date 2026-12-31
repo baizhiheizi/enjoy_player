@@ -1290,7 +1290,7 @@
   "craftCopyExpressionAction": "نسخ التعبير",
   "craftMoreActionsTooltip": "المزيد من الإجراءات",
   "craftFullReportAction": "التقرير الكامل",
-  "craftTapRecordHint": "اضغط للترديد",
+  "craftTapRecordHint": "ترديد",
   "craftRecordingLabel": "جارٍ التسجيل…",
   "craftDayCountLabel": "{day} · {count}",
   "craftShortAccuracy": "الدقة",
@@ -1542,5 +1542,9 @@
   "craftDiscardUpload": "تجاهل",
   "assessmentVoiceOriginal": "الأصلي",
   "assessmentVoiceMyTake": "تسجيلي",
-  "pitchContourEmpty": "لم يتم اكتشاف نبرة صوتية"
+  "pitchContourEmpty": "لم يتم اكتشاف نبرة صوتية",
+  "craftNotesTipHeader": "نصيحة للتعبير",
+  "craftAllChunksSaved": "{count, plural, =0{لم يُحفظ أي تعبير} =1{حُفظ تعبير واحد في المفردات} =2{حُفظ تعبيران في المفردات} few{حُفظت {count} تعبيرات في المفردات} many{حُفظ {count} تعبيرًا في المفردات} other{حُفظ {count} تعبير في المفردات}}",
+  "craftReleaseToReview": "اترك لمراجعة المسودة",
+  "craftDraftLimitReachedNotice": "بلغ التسجيل الحد الأقصى للمدة وتوقف تلقائيًا."
 }

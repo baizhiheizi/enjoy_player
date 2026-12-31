@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_edit_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ Future<void> showCraftEntryMoreMenu(
   BuildContext context, {
   required CraftEntryModel entry,
   required CraftEditSourceCallback onEditSource,
+  CraftFailure? Function()? readEditFailure,
   required VoidCallback onDelete,
   required Future<void> Function() onSaveAllChunks,
   Future<void> Function()? onSaveToLibrary,
@@ -31,12 +33,7 @@ Future<void> showCraftEntryMoreMenu(
     builder: (sheetCtx) => SafeArea(
       top: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          t.space16,
-          0,
-          t.space16,
-          MediaQuery.paddingOf(sheetCtx).bottom + t.space16,
-        ),
+        padding: EdgeInsets.fromLTRB(t.space16, 0, t.space16, t.space16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -91,6 +88,7 @@ Future<void> showCraftEntryMoreMenu(
         context,
         entry: entry,
         onEditSource: onEditSource,
+        readFailure: readEditFailure,
       );
     case 'copy':
       await Clipboard.setData(ClipboardData(text: entry.activeText));

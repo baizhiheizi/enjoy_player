@@ -71,16 +71,18 @@ class _InspirationChip extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     return EnjoyPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(t.radiusFull),
+      borderRadius: BorderRadius.circular(t.radiusTile),
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: t.space12,
           vertical: t.space8,
         ),
-        decoration: BoxDecoration(
-          color: t.raised,
-          borderRadius: BorderRadius.circular(t.radiusFull),
-          border: Border.all(color: t.line),
+        decoration: ShapeDecoration(
+          color: t.paper,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(t.radiusTile),
+            side: BorderSide(color: t.line),
+          ),
         ),
         child: Text(
           label,

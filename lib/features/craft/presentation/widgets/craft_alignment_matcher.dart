@@ -121,3 +121,24 @@ List<_AlignmentItem?>? _matchAlignmentToSurface(
   }
   return cursor == items.length ? matched : null;
 }
+
+List<_AlignmentItem?> _matchAlignmentLoose(
+  List<String> tokens,
+  List<_AlignmentItem> items,
+) {
+  final matched = List<_AlignmentItem?>.filled(tokens.length, null);
+  var cursor = 0;
+  for (var i = 0; i < tokens.length && cursor < items.length; i++) {
+    final norm = normalizeCraftWord(tokens[i]);
+    if (norm.isEmpty) continue;
+    final limit = math.min(items.length - 1, cursor + 3);
+    for (var j = cursor; j <= limit; j++) {
+      if (items[j].normWord == norm) {
+        matched[i] = items[j];
+        cursor = j + 1;
+        break;
+      }
+    }
+  }
+  return matched;
+}

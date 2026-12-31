@@ -93,4 +93,28 @@ void main() {
     final when = reference.words.firstWhere((w) => w.text == 'when');
     expect(loudly.endTime, lessThanOrEqualTo(when.startTime + 1e-9));
   });
+
+  test('proposal sentence preserves consonant boundaries and l/z order in native eSpeak', () async {
+    const sentence = 'We still need to line up a few details on this proposal.';
+    final reference = await EspeakSynthHost.synthesize(
+      text: sentence,
+      language: 'en-US',
+    );
+    expect(reference.words.map((w) => w.text), tokenizeWords(sentence));
+    final byWord = {
+      for (final w in reference.words)
+        w.text: w.phones.map((p) => p.phone).join(),
+    };
+    expect(byWord['still'], endsWith('l'));
+    expect(byWord['need'], startsWith('n'));
+    expect(byWord['line'], endsWith('n'));
+    expect(byWord['up']!.startsWith('n'), isFalse);
+    expect(byWord['details'], endsWith('lz'));
+    for (final word in reference.words) {
+      for (final phone in word.phones) {
+        expect(phone.startTime, greaterThanOrEqualTo(word.startTime - 1e-9));
+        expect(phone.endTime, lessThanOrEqualTo(word.endTime + 1e-9));
+      }
+    }
+  });
 }

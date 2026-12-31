@@ -14,12 +14,14 @@ class CraftPlayerReturnBanner extends StatelessWidget {
     required this.returnContext,
     required this.onReturnToPlayer,
     this.onUseQuote,
+    this.showBackAction = true,
     super.key,
   });
 
   final CraftReturnContext returnContext;
   final VoidCallback onReturnToPlayer;
   final ValueChanged<String>? onUseQuote;
+  final bool showBackAction;
 
   @override
   Widget build(BuildContext context) {
@@ -58,12 +60,13 @@ class CraftPlayerReturnBanner extends StatelessWidget {
                     ),
                   ),
                 ),
-                EnjoyButton.ghost(
-                  size: EnjoyButtonSize.small,
-                  icon: EnjoyIcons.backDirectional,
-                  onPressed: onReturnToPlayer,
-                  child: Text(l10n.craftBackToPlayer),
-                ),
+                if (showBackAction)
+                  EnjoyButton.ghost(
+                    size: EnjoyButtonSize.small,
+                    icon: EnjoyIcons.backDirectional,
+                    onPressed: onReturnToPlayer,
+                    child: Text(l10n.craftBackToPlayer),
+                  ),
               ],
             ),
             if (quote.isNotEmpty) ...[

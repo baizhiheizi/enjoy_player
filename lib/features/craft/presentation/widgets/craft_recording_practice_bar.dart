@@ -5,7 +5,6 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/recording_elapsed_ticker.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,8 +31,8 @@ class _CraftRecordingPracticeBarState extends State<CraftRecordingPracticeBar>
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      height: 52,
-      padding: EdgeInsets.symmetric(horizontal: t.space8),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: EdgeInsets.symmetric(horizontal: t.space8, vertical: 4),
       decoration: ShapeDecoration(
         color: t.youSoft,
         shape: RoundedSuperellipseBorder(
@@ -47,10 +46,11 @@ class _CraftRecordingPracticeBarState extends State<CraftRecordingPracticeBar>
             message: l10n.craftCaptureCancel,
             child: EnjoyPressable(
               onTap: widget.onCancel,
-              borderRadius: BorderRadius.circular(18),
+              shape: const CircleBorder(),
+              semanticsLabel: l10n.craftCaptureCancel,
               child: Container(
-                width: 36,
-                height: 36,
+                width: 40,
+                height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: t.paper,
@@ -66,10 +66,16 @@ class _CraftRecordingPracticeBarState extends State<CraftRecordingPracticeBar>
               children: [
                 Icon(EnjoyIcons.waveformFill, size: 17, color: t.youInk),
                 const SizedBox(width: 6),
-                Text(
-                  l10n.craftRecordingLabel,
-                  style: Theme.of(context).textTheme.labelMedium
-                      ?.copyWith(color: t.youInk, fontWeight: FontWeight.w600),
+                Flexible(
+                  child: Text(
+                    l10n.craftRecordingLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: t.youInk,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 ValueListenableBuilder<int>(
@@ -91,11 +97,31 @@ class _CraftRecordingPracticeBarState extends State<CraftRecordingPracticeBar>
             message: l10n.craftCaptureStop,
             child: EnjoyPressable(
               onTap: widget.onStop,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(t.radiusFull),
               pressedScale: 0.94,
-              child: const DockRecordRing(
-                diskSize: 40,
-                dotShape: DockRecordDotShape.stopSquare,
+              semanticsLabel: l10n.craftCaptureStop,
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: ShapeDecoration(
+                  color: t.you,
+                  shape: const StadiumBorder(),
+                  shadows: t.shadowRecordButton,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(EnjoyIcons.stop, size: 14, color: t.onYou),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.craftCaptureStop,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: t.onYou,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

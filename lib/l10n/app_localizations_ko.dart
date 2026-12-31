@@ -4046,7 +4046,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftFullReportAction => '전체 리포트';
 
   @override
-  String get craftTapRecordHint => '눌러서 따라 말하기';
+  String get craftTapRecordHint => '따라 읽기';
 
   @override
   String get craftRecordingLabel => '녹음 중…';
@@ -4941,4 +4941,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pitchContourEmpty => '감지된 유성 음높이가 없습니다';
+
+  @override
+  String get craftNotesTipHeader => '표현 팁';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    return '$count개 표현을 단어장에 저장했습니다';
+  }
+
+  @override
+  String get craftReleaseToReview => '놓아서 초안 확인';
+
+  @override
+  String get craftDraftLimitReachedNotice => '녹음 시간 제한에 도달하여 자동으로 중지되었습니다.';
 }

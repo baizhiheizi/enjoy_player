@@ -1720,7 +1720,7 @@
   "craftCopyExpressionAction": "复制当前表达",
   "craftMoreActionsTooltip": "更多操作",
   "craftFullReportAction": "完整报告",
-  "craftTapRecordHint": "点紫圆跟读",
+  "craftTapRecordHint": "跟读",
   "craftRecordingLabel": "正在录音…",
   "craftDayCountLabel": "{day} · {count} 句",
   "craftShortAccuracy": "准确",
@@ -2001,5 +2001,9 @@
   "craftDiscardUpload": "丢弃",
   "assessmentVoiceOriginal": "原声",
   "assessmentVoiceMyTake": "我的录音",
-  "pitchContourEmpty": "未检测到有效音高"
+  "pitchContourEmpty": "未检测到有效音高",
+  "craftNotesTipHeader": "表达提示",
+  "craftAllChunksSaved": "已收藏 {count} 个词块到生词本",
+  "craftReleaseToReview": "松开 确认草稿",
+  "craftDraftLimitReachedNotice": "录音已达时长上限，已自动停止。"
 }

@@ -1,4 +1,4 @@
-/// Full-height text composer bottom sheet for typing, pasting, or dictating in Craft.
+/// Full-height adaptive text composer sheet/dialog for typing, pasting, or dictating in Craft.
 library;
 
 import 'dart:async';
@@ -36,14 +36,18 @@ Future<String?> showCraftTextComposerSheet({
   required List<String> inspirationPrompts,
   int maxVoiceDurationSeconds = craftCaptureLimitSeconds,
 }) {
-  return showEnjoySheet<String>(
+  final asSheet =
+      MediaQuery.sizeOf(context).width <
+      EnjoyThemeTokens.of(context).breakpointCompact;
+  return showEnjoyAdaptiveSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (sheetCtx) => _CraftTextComposerSheetBody(
+    builder: (_) => _CraftTextComposerSheetBody(
       initialText: initialText,
       inspirationPrompts: inspirationPrompts,
       maxVoiceDurationSeconds: maxVoiceDurationSeconds,
+      asSheet: asSheet,
     ),
   );
 }
@@ -53,11 +57,13 @@ class _CraftTextComposerSheetBody extends ConsumerStatefulWidget {
     required this.initialText,
     required this.inspirationPrompts,
     required this.maxVoiceDurationSeconds,
+    required this.asSheet,
   });
 
   final String initialText;
   final List<String> inspirationPrompts;
   final int maxVoiceDurationSeconds;
+  final bool asSheet;
 
   @override
   ConsumerState<_CraftTextComposerSheetBody> createState() =>
@@ -69,8 +75,11 @@ class _CraftTextComposerSheetBodyState
   late final TextEditingController _controller = TextEditingController(
     text: widget.initialText,
   );
+  final ValueNotifier<int> _dictationSeconds = ValueNotifier<int>(0);
   MicCaptureSession? _mic;
   Timer? _capTimer;
+  Timer? _elapsedTimer;
+  DateTime? _dictationStartedAt;
   bool _isStarting = false;
   bool _isRecording = false;
   bool _isPreparing = false;
@@ -78,25 +87,46 @@ class _CraftTextComposerSheetBodyState
   CraftFailure? _dictationFailure;
   int _dictationGen = 0;
 
+  int get _dictationCapSeconds => math.min(
+    math.max(1, widget.maxVoiceDurationSeconds),
+    craftCaptureLimitSeconds,
+  );
+
   @override
   void dispose() {
     _dictationGen++;
-    _capTimer?.cancel();
+    _stopTimers();
     final mic = _mic;
     _mic = null;
     if (mic != null) {
       unawaited(mic.cancel().then((_) => mic.dispose()));
     }
+    _dictationSeconds.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _stopTimers() {
+    _capTimer?.cancel();
+    _capTimer = null;
+    _elapsedTimer?.cancel();
+    _elapsedTimer = null;
+    _dictationStartedAt = null;
   }
 
   Future<void> _pasteFromClipboard() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final pasted = data?.text;
     if (pasted == null || pasted.isEmpty || !mounted) return;
-    _controller.text = pasted;
-    _controller.selection = TextSelection.collapsed(offset: pasted.length);
+    final value = _controller.value;
+    final selection = value.selection;
+    final start = selection.isValid ? selection.start : value.text.length;
+    final end = selection.isValid ? selection.end : value.text.length;
+    final nextText = value.text.replaceRange(start, end, pasted);
+    _controller.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: start + pasted.length),
+    );
   }
 
   void _fillPrompt(String prompt) {
@@ -111,6 +141,25 @@ class _CraftTextComposerSheetBodyState
     return dir;
   }
 
+  Future<void> _cancelDictation() async {
+    if (!_isStarting && !_isRecording) return;
+    _dictationGen++;
+    _stopTimers();
+    _dictationSeconds.value = 0;
+    final mic = _mic;
+    _mic = null;
+    setState(() {
+      _isStarting = false;
+      _isRecording = false;
+      _dictationError = null;
+      _dictationFailure = null;
+    });
+    if (mic != null) {
+      await mic.cancel();
+      await mic.dispose();
+    }
+  }
+
   Future<void> _toggleDictation() async {
     if (_isPreparing) return;
     final l10n = AppLocalizations.of(context)!;
@@ -119,15 +168,7 @@ class _CraftTextComposerSheetBodyState
       return;
     }
     if (_isStarting) {
-      _dictationGen++;
-      _capTimer?.cancel();
-      final mic = _mic;
-      _mic = null;
-      setState(() => _isStarting = false);
-      if (mic != null) {
-        await mic.cancel();
-        await mic.dispose();
-      }
+      await _cancelDictation();
       return;
     }
     final gen = ++_dictationGen;
@@ -163,11 +204,19 @@ class _CraftTextComposerSheetBodyState
         await mic.dispose();
         return;
       }
-      final capSeconds = math.min(
-        math.max(1, widget.maxVoiceDurationSeconds),
-        craftCaptureLimitSeconds,
-      );
-      _capTimer?.cancel();
+      final capSeconds = _dictationCapSeconds;
+      _stopTimers();
+      _dictationStartedAt = DateTime.now();
+      _dictationSeconds.value = 0;
+      _elapsedTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+        final started = _dictationStartedAt;
+        if (!mounted || started == null) return;
+        final secs = DateTime.now()
+            .difference(started)
+            .inSeconds
+            .clamp(0, capSeconds);
+        if (_dictationSeconds.value != secs) _dictationSeconds.value = secs;
+      });
       _capTimer = Timer(Duration(seconds: capSeconds), () {
         if (mounted && _isRecording) {
           unawaited(_stopAndTranscribe());
@@ -192,8 +241,8 @@ class _CraftTextComposerSheetBodyState
   Future<void> _stopAndTranscribe() async {
     final l10n = AppLocalizations.of(context)!;
     final gen = ++_dictationGen;
-    _capTimer?.cancel();
-    _capTimer = null;
+    _stopTimers();
+    _dictationSeconds.value = 0;
     final mic = _mic;
     _mic = null;
     setState(() {
@@ -260,7 +309,9 @@ class _CraftTextComposerSheetBodyState
     final l10n = AppLocalizations.of(context)!;
     final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = widget.asSheet && viewInsetsBottom == 0
+        ? MediaQuery.paddingOf(context).bottom
+        : 0.0;
     final isDictating = _isStarting || _isRecording;
 
     final textField = Expanded(
@@ -279,33 +330,42 @@ class _CraftTextComposerSheetBodyState
     );
 
     return Padding(
-      padding: EdgeInsets.only(bottom: viewInsetsBottom),
+      padding: EdgeInsets.only(bottom: widget.asSheet ? viewInsetsBottom : 0),
       child: SizedBox(
-        height: (screenHeight - viewInsetsBottom) * 0.85,
+        height: widget.asSheet
+            ? (screenHeight - viewInsetsBottom) * 0.85
+            : math.min(560, screenHeight * 0.78),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PaddedSheetDragHandle(),
+            if (widget.asSheet) const PaddedSheetDragHandle(),
             Container(
               padding: EdgeInsets.symmetric(
                 horizontal: t.space12,
-                vertical: t.space4,
+                vertical: widget.asSheet ? t.space4 : t.space8,
               ),
               decoration: BoxDecoration(
                 border: Border(bottom: BorderSide(color: t.line)),
               ),
-              child: Row(
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  EnjoyButton.ghost(
-                    size: EnjoyButtonSize.small,
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(
-                      MaterialLocalizations.of(context).cancelButtonLabel,
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: EnjoyButton.ghost(
+                      size: EnjoyButtonSize.small,
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(
+                        MaterialLocalizations.of(context).cancelButtonLabel,
+                      ),
                     ),
                   ),
-                  Expanded(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 84),
                     child: Text(
                       l10n.craftComposerTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: tt.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -313,7 +373,6 @@ class _CraftTextComposerSheetBodyState
                       ),
                     ),
                   ),
-                  const SizedBox(width: 56),
                 ],
               ),
             ),
@@ -345,6 +404,10 @@ class _CraftTextComposerSheetBodyState
                                 failure: _dictationFailure,
                                 isDictating: isDictating,
                                 isPreparing: _isPreparing,
+                                elapsedSeconds: _dictationSeconds,
+                                maxSeconds: _dictationCapSeconds,
+                                onCancelDictation: () =>
+                                    unawaited(_cancelDictation()),
                               ),
                               if (text.trim().isEmpty &&
                                   widget.inspirationPrompts.isNotEmpty) ...[
@@ -358,7 +421,7 @@ class _CraftTextComposerSheetBodyState
                                       EnjoyPressable(
                                         onTap: () => _fillPrompt(prompt),
                                         borderRadius: BorderRadius.circular(
-                                          t.radiusFull,
+                                          t.radiusTile,
                                         ),
                                         child: Container(
                                           padding: EdgeInsets.symmetric(
@@ -367,7 +430,11 @@ class _CraftTextComposerSheetBodyState
                                           ),
                                           decoration: ShapeDecoration(
                                             color: t.ground,
-                                            shape: StadiumBorder(
+                                            shape: RoundedSuperellipseBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    t.radiusTile,
+                                                  ),
                                               side: BorderSide(color: t.line),
                                             ),
                                           ),
@@ -387,6 +454,7 @@ class _CraftTextComposerSheetBodyState
                         ),
                       ),
                       CraftComposerFooter(
+                        asSheet: widget.asSheet,
                         isLong: isLong,
                         charCount: charCount,
                         isDictating: isDictating,

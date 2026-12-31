@@ -7,8 +7,10 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_meter.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 class CraftComposerDictationNotices extends StatelessWidget {
@@ -17,6 +19,9 @@ class CraftComposerDictationNotices extends StatelessWidget {
     this.failure,
     required this.isDictating,
     required this.isPreparing,
+    this.elapsedSeconds,
+    this.maxSeconds = craftCaptureLimitSeconds,
+    this.onCancelDictation,
     super.key,
   });
 
@@ -24,6 +29,9 @@ class CraftComposerDictationNotices extends StatelessWidget {
   final CraftFailure? failure;
   final bool isDictating;
   final bool isPreparing;
+  final ValueListenable<int>? elapsedSeconds;
+  final int maxSeconds;
+  final VoidCallback? onCancelDictation;
 
   @override
   Widget build(BuildContext context) {
@@ -37,13 +45,8 @@ class CraftComposerDictationNotices extends StatelessWidget {
         if (failure != null) ...[
           SizedBox(height: t.space8),
           Container(
-            padding: EdgeInsets.fromLTRB(t.space12, 0, t.space12, t.space8),
-            decoration: ShapeDecoration(
-              color: Theme.of(context).colorScheme.errorContainer,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(t.radiusControl),
-              ),
-            ),
+            padding: EdgeInsets.all(t.space12),
+            decoration: craftFailureSurfaceDecoration(context, failure!),
             child: CraftInlineFailure(failure: failure!, l10n: l10n),
           ),
         ] else if (error != null) ...[
@@ -66,12 +69,14 @@ class CraftComposerDictationNotices extends StatelessWidget {
           SizedBox(height: t.space8),
           Container(
             key: const ValueKey('craft-composer-dictation-status'),
-            padding: EdgeInsets.symmetric(
-              horizontal: t.space12,
-              vertical: t.space8,
+            padding: EdgeInsetsDirectional.fromSTEB(
+              t.space12,
+              t.space4,
+              t.space4,
+              t.space4,
             ),
             decoration: ShapeDecoration(
-              color: t.brandSoft,
+              color: isDictating ? t.youSoft : t.brandSoft,
               shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(t.radiusControl),
               ),
@@ -81,14 +86,49 @@ class CraftComposerDictationNotices extends StatelessWidget {
                 if (isPreparing)
                   LoadingIcon(size: 14, color: t.brandInk)
                 else
-                  Icon(EnjoyIcons.micFill, size: 14, color: t.brandInk),
+                  Icon(EnjoyIcons.micFill, size: 14, color: t.youInk),
                 SizedBox(width: t.space8),
-                Text(
-                  isPreparing
-                      ? l10n.craftPreparingDraftStatus
-                      : l10n.craftRecordingLabel,
-                  style: tt.bodySmall?.copyWith(color: t.brandInk),
+                Expanded(
+                  child: Text(
+                    isPreparing
+                        ? l10n.craftPreparingDraftStatus
+                        : l10n.craftRecordingLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodySmall?.copyWith(
+                      color: isDictating ? t.youInk : t.brandInk,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
+                if (isDictating && elapsedSeconds != null) ...[
+                  SizedBox(width: t.space8),
+                  ValueListenableBuilder<int>(
+                    valueListenable: elapsedSeconds!,
+                    builder: (context, secs, _) => Text(
+                      '${formatCraftClock(secs)} / ${formatCraftClock(maxSeconds)}',
+                      key: const ValueKey('craft-composer-dictation-timer'),
+                      style: enjoyMonoStyle(
+                        context,
+                        size: 11.5,
+                        weight: FontWeight.w600,
+                        color: t.youInk,
+                      ),
+                    ),
+                  ),
+                ],
+                if (isDictating && onCancelDictation != null) ...[
+                  SizedBox(width: t.space4),
+                  EnjoyIconButton(
+                    key: const ValueKey('craft-composer-dictation-cancel'),
+                    icon: EnjoyIcons.close,
+                    tooltip: l10n.craftCaptureCancel,
+                    variant: EnjoyButtonVariant.ghost,
+                    size: 36,
+                    onPressed: onCancelDictation,
+                  ),
+                ] else
+                  SizedBox(width: t.space8, height: 36),
               ],
             ),
           ),
@@ -100,6 +140,7 @@ class CraftComposerDictationNotices extends StatelessWidget {
 
 class CraftComposerFooter extends StatelessWidget {
   const CraftComposerFooter({
+    this.asSheet = false,
     required this.isLong,
     required this.charCount,
     required this.isDictating,
@@ -112,6 +153,7 @@ class CraftComposerFooter extends StatelessWidget {
     super.key,
   });
 
+  final bool asSheet;
   final bool isLong;
   final int charCount;
   final bool isDictating;
@@ -132,7 +174,7 @@ class CraftComposerFooter extends StatelessWidget {
         t.space16,
         t.space12,
         t.space16,
-        bottomPadding + t.space16,
+        bottomPadding + t.space12,
       ),
       decoration: BoxDecoration(
         color: t.ground,
@@ -206,7 +248,7 @@ class CraftComposerFooter extends StatelessWidget {
                       variant: isDictating
                           ? EnjoyButtonVariant.brand
                           : EnjoyButtonVariant.secondary,
-                      size: 34,
+                      size: asSheet ? t.iconButtonSizePhone : 36,
                       onPressed: isPreparing ? null : onToggleDictation,
                     ),
                   ],

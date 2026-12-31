@@ -408,8 +408,11 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     await stopPlayback();
   }
 
-  Future<void> switchVariant(CraftEntryModel entry, CraftVariant variant) =>
-      _switchVariantImpl(entry, variant);
+  Future<void> switchVariant(
+    CraftEntryModel entry,
+    CraftVariant variant, {
+    double? speed,
+  }) => _switchVariantImpl(entry, variant, speed: speed);
 
   Future<void> startMiniEcho(CraftEntryModel entry) async {
     if (_state.canToggleEcho(entry.id)) {
@@ -417,16 +420,8 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     }
   }
 
-  Future<void> toggleMiniEcho(CraftEntryModel entry) async {
-    if (!_state.canToggleEcho(entry.id)) return;
-    if (_state.startingEchoEntryId == entry.id) {
-      await cancelMiniEcho(entry.id);
-    } else if (_state.recordingEchoEntryId == entry.id) {
-      await stopMiniEchoAndAssess(entry);
-    } else {
-      await startMiniEcho(entry);
-    }
-  }
+  Future<void> toggleMiniEcho(CraftEntryModel entry) =>
+      _toggleMiniEchoImpl(entry);
 
   Future<void> cancelMiniEcho(String entryId) =>
       _captureCoordinator.cancelEcho(entryId);

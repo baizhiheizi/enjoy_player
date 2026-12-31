@@ -4179,7 +4179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftFullReportAction => 'Full report';
 
   @override
-  String get craftTapRecordHint => 'Tap to shadow';
+  String get craftTapRecordHint => 'Shadow';
 
   @override
   String get craftRecordingLabel => 'Recording…';
@@ -5104,4 +5104,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pitchContourEmpty => 'No voiced pitch detected';
+
+  @override
+  String get craftNotesTipHeader => 'Expression tip';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saved $count phrases to Vocabulary',
+      one: 'Saved 1 phrase to Vocabulary',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get craftReleaseToReview => 'Release to review draft';
+
+  @override
+  String get craftDraftLimitReachedNotice =>
+      'Recording reached the time limit and stopped automatically.';
 }

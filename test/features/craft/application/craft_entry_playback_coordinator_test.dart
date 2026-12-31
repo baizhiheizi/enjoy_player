@@ -1071,4 +1071,55 @@ void main() {
     expect(env.state.failure, isNull);
     expect(cache.activeOversizedFileCount, 0);
   });
+
+  test(
+    'switchVariant preserves active 0.85x speed instead of resetting to 1.0x',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_var_spd_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-var-spd').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/natural-85.mp3',
+            durationMs: 1200,
+          ),
+          'concise:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/concise-85.mp3',
+            durationMs: 850,
+          ),
+        },
+      );
+      await db.craftEntryDao.insertRow(entry.toRow());
+      final env = FakeCraftSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entry, speed: 0.85);
+      expect(env.state.playingSpeed, 0.85);
+
+      await coordinator.switchVariant(entry, CraftVariant.concise);
+      expect(env.state.playingSpeed, 0.85);
+      expect(engine.playedPaths, hasLength(2));
+    },
+  );
 }

@@ -13,6 +13,33 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Whether [failure] is a technical fault rather than a recoverable product
+/// or account state (credits, Pro gate, sign-in).
+bool isCraftFaultFailure(CraftFailure failure) {
+  if (failure is CraftCreditsFailure || failure is CraftProRequiredFailure) {
+    return false;
+  }
+  return failure.action == CraftFailureAction.retry;
+}
+
+/// Surface decoration for inline Craft failure boxes: calm neutral `sunk` +
+/// `line` for recoverable business states, `errorContainer` strictly for faults.
+ShapeDecoration craftFailureSurfaceDecoration(
+  BuildContext context,
+  CraftFailure failure, {
+  double? radius,
+}) {
+  final t = EnjoyThemeTokens.of(context);
+  final isFault = isCraftFaultFailure(failure);
+  return ShapeDecoration(
+    color: isFault ? Theme.of(context).colorScheme.errorContainer : t.sunk,
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(radius ?? t.radiusControl),
+      side: isFault ? BorderSide.none : BorderSide(color: t.line),
+    ),
+  );
+}
+
 /// Non-blocking failure caption plus its action.
 class CraftInlineFailure extends StatelessWidget {
   const CraftInlineFailure({
@@ -53,30 +80,31 @@ class CraftInlineFailure extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final theme = Theme.of(context);
     final action = _action(context);
+    final isFault = isCraftFaultFailure(failure);
 
-    return Padding(
-      padding: EdgeInsets.only(top: t.space12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            failure.message(l10n),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: t.scoreBad,
-              height: 1.4,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          failure.message(l10n),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: isFault ? t.danger : t.ink2,
+            height: 1.4,
+          ),
+        ),
+        if (action != null) ...[
+          SizedBox(height: t.space4),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: EnjoyButton.ghost(
+              size: EnjoyButtonSize.small,
+              onPressed: action.onPressed,
+              child: Text(action.label),
             ),
           ),
-          if (action != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: EnjoyButton.ghost(
-                size: EnjoyButtonSize.small,
-                onPressed: action.onPressed,
-                child: Text(action.label),
-              ),
-            ),
         ],
-      ),
+      ],
     );
   }
 }

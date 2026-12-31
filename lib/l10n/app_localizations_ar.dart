@@ -4170,7 +4170,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get craftFullReportAction => 'التقرير الكامل';
 
   @override
-  String get craftTapRecordHint => 'اضغط للترديد';
+  String get craftTapRecordHint => 'ترديد';
 
   @override
   String get craftRecordingLabel => 'جارٍ التسجيل…';
@@ -5089,4 +5089,29 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pitchContourEmpty => 'لم يتم اكتشاف نبرة صوتية';
+
+  @override
+  String get craftNotesTipHeader => 'نصيحة للتعبير';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'حُفظ $count تعبير في المفردات',
+      many: 'حُفظ $count تعبيرًا في المفردات',
+      few: 'حُفظت $count تعبيرات في المفردات',
+      two: 'حُفظ تعبيران في المفردات',
+      one: 'حُفظ تعبير واحد في المفردات',
+      zero: 'لم يُحفظ أي تعبير',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get craftReleaseToReview => 'اترك لمراجعة المسودة';
+
+  @override
+  String get craftDraftLimitReachedNotice =>
+      'بلغ التسجيل الحد الأقصى للمدة وتوقف تلقائيًا.';
 }

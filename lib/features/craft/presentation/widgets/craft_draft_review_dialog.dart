@@ -3,7 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -163,7 +162,6 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
     if (review == null) return const SizedBox.shrink();
 
     final draft = review.draft;
-
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
@@ -180,6 +178,9 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
       l10n.craftContextChipInterview,
       l10n.craftContextChipPresentation,
     ];
+    final footerBottomInset =
+        (widget.asSheet && mq.viewInsets.bottom == 0 ? mq.padding.bottom : 0) +
+        t.space12;
 
     return PopScope(
       canPop: !isSubmitting,
@@ -202,6 +203,17 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                   !isSubmitting &&
                   meetsCraftMinTextLength(trimmed) &&
                   !exceedsLong;
+              final baseBorder = OutlineInputBorder(
+                borderRadius: BorderRadius.circular(t.radiusControl),
+                borderSide: BorderSide(color: exceedsLong ? t.danger : t.line),
+              );
+              final focusedBorder = OutlineInputBorder(
+                borderRadius: BorderRadius.circular(t.radiusControl),
+                borderSide: BorderSide(
+                  color: exceedsLong ? t.danger : t.brandInk,
+                  width: 1.5,
+                ),
+              );
 
               return Column(
                 mainAxisSize: widget.asSheet
@@ -220,22 +232,39 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                     decoration: BoxDecoration(
                       border: Border(bottom: BorderSide(color: t.line)),
                     ),
-                    child: Column(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l10n.craftDraftReviewTitle,
-                          style: tt.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: t.ink,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.craftDraftReviewTitle,
+                                style: tt.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: t.ink,
+                                ),
+                              ),
+                              SizedBox(height: t.space4),
+                              Text(
+                                isLong
+                                    ? l10n.craftDraftReviewLongDescription
+                                    : l10n.craftDraftReviewShortDescription,
+                                style: tt.bodySmall?.copyWith(color: t.ink3),
+                              ),
+                            ],
                           ),
                         ),
-                        SizedBox(height: t.space4),
-                        Text(
-                          isLong
-                              ? l10n.craftDraftReviewLongDescription
-                              : l10n.craftDraftReviewShortDescription,
-                          style: tt.bodySmall?.copyWith(color: t.ink3),
+                        SizedBox(width: t.space8),
+                        EnjoyIconButton(
+                          key: const ValueKey('craft-draft-review-close'),
+                          icon: EnjoyIcons.close,
+                          tooltip: MaterialLocalizations.of(context)
+                              .closeButtonTooltip,
+                          variant: EnjoyButtonVariant.ghost,
+                          size: widget.asSheet ? t.iconButtonSizePhone : 36,
+                          onPressed: isSubmitting ? null : _popWith,
                         ),
                       ],
                     ),
@@ -246,22 +275,21 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (review.limitReached) ...[
+                            CraftDraftInfoBanner(
+                              key: const ValueKey('craft-draft-limit-reached'),
+                              icon: EnjoyIcons.clock,
+                              text: l10n.craftDraftLimitReachedNotice,
+                            ),
+                            SizedBox(height: t.space12),
+                          ],
                           if (state.failure != null) ...[
                             Container(
                               key: const ValueKey('craft-draft-review-error'),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: t.space12,
-                                vertical: t.space8,
-                              ),
-                              decoration: ShapeDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .errorContainer,
-                                shape: RoundedSuperellipseBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    t.radiusControl,
-                                  ),
-                                ),
+                              padding: EdgeInsets.all(t.space12),
+                              decoration: craftFailureSurfaceDecoration(
+                                context,
+                                state.failure!,
                               ),
                               child: CraftInlineFailure(
                                 failure: state.failure!,
@@ -271,36 +299,10 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                             SizedBox(height: t.space12),
                           ],
                           if (draft.ambiguityHint != null) ...[
-                            Container(
+                            CraftDraftInfoBanner(
                               key: const ValueKey('craft-draft-ambiguity-hint'),
-                              padding: EdgeInsets.all(t.space12),
-                              decoration: ShapeDecoration(
-                                color: t.brandSoft,
-                                shape: RoundedSuperellipseBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    t.radiusControl,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    EnjoyIcons.info,
-                                    size: 16,
-                                    color: t.brandInk,
-                                  ),
-                                  SizedBox(width: t.space8),
-                                  Expanded(
-                                    child: Text(
-                                      draft.ambiguityHint!,
-                                      style: tt.bodySmall?.copyWith(
-                                        color: t.brandInk,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              icon: EnjoyIcons.info,
+                              text: draft.ambiguityHint!,
                             ),
                             SizedBox(height: t.space12),
                           ],
@@ -325,7 +327,7 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                                   color: exceedsLong ? t.danger : t.ink3,
                                   weight: exceedsLong
                                       ? FontWeight.w600
-                                      : FontWeight.w400,
+                                      : FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -340,22 +342,9 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                             decoration: InputDecoration(
                               filled: true,
                               fillColor: t.ground,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  t.radiusControl,
-                                ),
-                                borderSide: BorderSide(
-                                  color: exceedsLong ? t.danger : t.line,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  t.radiusControl,
-                                ),
-                                borderSide: BorderSide(
-                                  color: exceedsLong ? t.danger : t.line,
-                                ),
-                              ),
+                              border: baseBorder,
+                              enabledBorder: baseBorder,
+                              focusedBorder: focusedBorder,
                             ),
                           ),
                           if (exceedsLong) ...[
@@ -402,74 +391,18 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                       ),
                     ),
                   ),
-                  Container(
-                    padding: EdgeInsets.fromLTRB(
-                      t.space16,
-                      t.space12,
-                      t.space16,
-                      (widget.asSheet ? mq.padding.bottom : 0) + t.space12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: t.ground,
-                      border: Border(top: BorderSide(color: t.line)),
-                    ),
-                    child: Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: t.space8,
-                      runSpacing: t.space8,
-                      children: [
-                        EnjoyButton.ghost(
-                          size: EnjoyButtonSize.small,
-                          onPressed: isSubmitting ? null : _popWith,
-                          child: Text(
-                            MaterialLocalizations.of(context).cancelButtonLabel,
-                          ),
-                        ),
-                        if (isLong) ...[
-                          EnjoyButton.secondary(
-                            size: EnjoyButtonSize.small,
-                            onPressed: canSubmit
-                                ? () => unawaited(_extractCards(draft))
-                                : null,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (action ==
-                                    CraftLongPassageAction.extractCards) ...[
-                                  const LoadingIcon(size: 14),
-                                  const SizedBox(width: 6),
-                                ],
-                                Text(l10n.craftDraftExtractCardsCta),
-                              ],
-                            ),
-                          ),
-                          EnjoyButton.brand(
-                            size: EnjoyButtonSize.small,
-                            onPressed: canSubmit
-                                ? () => unawaited(_translateToLibrary(draft))
-                                : null,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (action ==
-                                    CraftLongPassageAction.libraryScript) ...[
-                                  LoadingIcon(size: 14, color: t.onYou),
-                                  const SizedBox(width: 6),
-                                ],
-                                Text(l10n.craftDraftTranslateToLibraryCta),
-                              ],
-                            ),
-                          ),
-                        ] else
-                          EnjoyButton.brand(
-                            size: EnjoyButtonSize.small,
-                            onPressed: canSubmit
-                                ? () => _confirmCard(draft)
-                                : null,
-                            child: Text(l10n.craftDraftConfirmCraftCta),
-                          ),
-                      ],
-                    ),
+                  CraftDraftReviewFooter(
+                    asSheet: widget.asSheet,
+                    isLong: isLong,
+                    canSubmit: canSubmit,
+                    isSubmitting: isSubmitting,
+                    action: action,
+                    bottomInset: footerBottomInset,
+                    onCancel: _popWith,
+                    onConfirmCard: () => _confirmCard(draft),
+                    onExtractCards: () => unawaited(_extractCards(draft)),
+                    onTranslateToLibrary: () =>
+                        unawaited(_translateToLibrary(draft)),
                   ),
                 ],
               );
