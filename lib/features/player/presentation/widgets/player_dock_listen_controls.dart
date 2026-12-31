@@ -28,6 +28,8 @@ class DockListenControls extends StatelessWidget {
     required this.onReplay,
     required this.onTogglePlay,
     required this.onSpeed,
+    this.prevEnabled = true,
+    this.nextEnabled = true,
   });
 
   final String mediaId;
@@ -39,6 +41,8 @@ class DockListenControls extends StatelessWidget {
   final bool buffering;
   final double playbackRate;
   final bool showFullscreen;
+  final bool prevEnabled;
+  final bool nextEnabled;
   final Future<void> Function() onPrev;
   final Future<void> Function() onNext;
   final Future<void> Function() onReplay;
@@ -72,7 +76,7 @@ class DockListenControls extends StatelessWidget {
         DockIconButton(
           icon: EnjoyIcons.skipBack,
           tooltip: l10n.previousLine,
-          enabled: !buffering,
+          enabled: !buffering && prevEnabled,
           onTap: onPrev,
         ),
         Padding(
@@ -87,7 +91,7 @@ class DockListenControls extends StatelessWidget {
         DockIconButton(
           icon: EnjoyIcons.skipForward,
           tooltip: l10n.nextLine,
-          enabled: !buffering,
+          enabled: !buffering && nextEnabled,
           onTap: onNext,
         ),
         if (!phone) const DockRepeatButton(),

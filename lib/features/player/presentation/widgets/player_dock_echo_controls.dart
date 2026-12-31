@@ -27,6 +27,8 @@ class DockEchoControls extends StatelessWidget {
     required this.onTogglePlay,
     required this.onRecord,
     required this.onSpeed,
+    this.prevEnabled = true,
+    this.nextEnabled = true,
   });
 
   final String mediaId;
@@ -35,6 +37,8 @@ class DockEchoControls extends StatelessWidget {
   final bool showLineMeta;
   final double playbackRate;
   final bool playing;
+  final bool prevEnabled;
+  final bool nextEnabled;
   final Future<void> Function() onPrev;
   final Future<void> Function() onNext;
   final Future<void> Function() onReplay;
@@ -71,12 +75,14 @@ class DockEchoControls extends StatelessWidget {
     final skipBack = DockIconButton(
       icon: EnjoyIcons.skipBack,
       tooltip: l10n.previousLine,
+      enabled: prevEnabled,
       width: phone ? 38 : 44,
       onTap: onPrev,
     );
     final skipForward = DockIconButton(
       icon: EnjoyIcons.skipForward,
       tooltip: l10n.nextLine,
+      enabled: nextEnabled,
       width: phone ? 38 : 44,
       onTap: onNext,
     );

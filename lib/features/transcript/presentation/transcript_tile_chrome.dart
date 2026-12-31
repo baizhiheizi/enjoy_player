@@ -3,6 +3,7 @@
 library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
@@ -29,6 +30,7 @@ class TranscriptTileChrome extends StatelessWidget {
     required this.onTap,
     this.lineCounter,
     this.useYouAccent = false,
+    this.isHighlighted = false,
     this.onLongPress,
     required this.onHoverChanged,
     super.key,
@@ -48,6 +50,7 @@ class TranscriptTileChrome extends StatelessWidget {
   final int? recordingCount;
   final String? lineCounter;
   final bool useYouAccent;
+  final bool isHighlighted;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final ValueChanged<bool> onHoverChanged;
@@ -133,7 +136,25 @@ class TranscriptTileChrome extends StatelessWidget {
                 clipBehavior: Clip.none,
                 alignment: AlignmentDirectional.topEnd,
                 children: [
-                  Text(timestampText, style: timestampStyle, maxLines: 1),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isHighlighted && !inLens) ...[
+                          Icon(
+                            EnjoyIcons.starFill,
+                            key: const ValueKey('transcript-line-star'),
+                            size: 9,
+                            color: tok.originalInk.withValues(alpha: 0.78),
+                          ),
+                          const SizedBox(width: 2),
+                        ],
+                        Text(timestampText, style: timestampStyle, maxLines: 1),
+                      ],
+                    ),
+                  ),
                   if (hasTakes)
                     PositionedDirectional(
                       top: metrics.timeFontSize + metrics.practicedDotGap,
@@ -164,9 +185,20 @@ class TranscriptTileChrome extends StatelessWidget {
                 if (showGutter &&
                     !metrics.timeInGutter &&
                     !inLens &&
-                    (isActive || hasTakes)) ...[
+                    (isActive || hasTakes || isHighlighted)) ...[
                   Row(
                     children: [
+                      if (isHighlighted) ...[
+                        Icon(
+                          EnjoyIcons.starFill,
+                          key: const ValueKey('transcript-line-star'),
+                          size: 10.5,
+                          color: isActive
+                              ? voiceInkColor
+                              : tok.originalInk.withValues(alpha: 0.78),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       Text(
                         timestampText,
                         style: timestampStyle.copyWith(

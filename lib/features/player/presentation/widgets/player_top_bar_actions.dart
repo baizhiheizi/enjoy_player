@@ -5,14 +5,14 @@ library;
 import 'dart:async' show unawaited;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
-import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
-import 'package:enjoy_player/features/player/domain/player_lens.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_more_menu.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar_chip.dart';
 import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
@@ -40,50 +40,56 @@ class PlayerTopBarHighlightsAction extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final isOpen = ref.watch(
-      mediaHighlightsCtrlProvider(mediaId).select((s) => s.isOpen),
+    final filterEnabled = ref.watch(
+      mediaHighlightsCtrlProvider(mediaId).select((s) => s.filterEnabled),
     );
-    final tooltip = isOpen
+    final isLoading = ref.watch(
+      mediaHighlightsCtrlProvider(mediaId).select((s) => s.isLoading),
+    );
+    final tooltip = filterEnabled
         ? l10n.highlightsBackToTranscript
         : l10n.highlightsToggleLabel;
-    final fg = isOpen
+    final fg = (filterEnabled || isLoading)
         ? t.originalInk
         : (enabled ? t.ink2 : t.ink3.withValues(alpha: 0.45));
 
     Future<void> toggle() async {
-      final lens = ref.read(playerLensProvider);
-      if (lens != PlayerLens.listen) {
-        await ref
-            .read(playerInteractionsProvider)
-            .selectLens(PlayerLens.listen);
-      }
-      if (!context.mounted) return;
-      final ctrl = ref.read(mediaHighlightsCtrlProvider(mediaId).notifier);
-      final currentlyOpen = ref
-          .read(mediaHighlightsCtrlProvider(mediaId))
-          .isOpen;
-      if (lens != PlayerLens.listen && currentlyOpen) return;
       final primaryLines =
           ref.read(transcriptLinesForMediaProvider(mediaId)).value ??
           const <TranscriptLine>[];
       final secondaryLines =
           ref.read(secondaryTranscriptLinesForMediaProvider(mediaId)).value ??
           const <TranscriptLine>[];
-      ctrl.toggleOpen(
-        primaryLines: primaryLines,
-        secondaryLines: secondaryLines,
-      );
+      final outcome = await ref
+          .read(playerInteractionsProvider)
+          .toggleHighlightFilter(
+            primaryLines: primaryLines,
+            secondaryLines: secondaryLines,
+          );
+      if (!context.mounted) return;
+      switch (outcome) {
+        case HighlightToggleOutcome.signInRequired:
+          AppNotice.info(context, l10n.highlightsSignInHint);
+        case HighlightToggleOutcome.failed:
+          AppNotice.error(context, l10n.highlightsErrorTitle);
+        case HighlightToggleOutcome.empty:
+          AppNotice.info(context, l10n.highlightsEmpty);
+        case HighlightToggleOutcome.enabled:
+        case HighlightToggleOutcome.disabled:
+        case HighlightToggleOutcome.loading:
+          break;
+      }
     }
 
     return Tooltip(
       message: tooltip,
       child: EnjoyPressable(
         key: const ValueKey('player-top-bar-highlights'),
-        onTap: enabled ? () => unawaited(toggle()) : null,
+        onTap: enabled && !isLoading ? () => unawaited(toggle()) : null,
         shape: const CircleBorder(),
         pressedScale: 0.94,
         washColor: t.sunk,
-        selected: isOpen,
+        selected: filterEnabled,
         semanticsLabel: tooltip,
         child: SizedBox(
           width: width ?? height,
@@ -94,14 +100,18 @@ class PlayerTopBarHighlightsAction extends ConsumerWidget {
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: isOpen ? t.originalSoft : Colors.transparent,
+                color: filterEnabled ? t.originalSoft : Colors.transparent,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                isOpen ? EnjoyIcons.starFill : EnjoyIcons.star,
-                size: 18,
-                color: fg,
-              ),
+              child: isLoading
+                  ? Center(
+                      child: LoadingIcon(size: 14, strokeWidth: 2, color: fg),
+                    )
+                  : Icon(
+                      filterEnabled ? EnjoyIcons.starFill : EnjoyIcons.star,
+                      size: 18,
+                      color: fg,
+                    ),
             ),
           ),
         ),

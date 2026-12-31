@@ -3189,55 +3189,10 @@
   "todayFiveSummarySkipped": "Skipped",
   "todayFiveSummaryDoneAction": "Back to Home",
   "highlightsToggleLabel": "Highlights",
-  "highlightsTitle": "Highlights",
-  "highlightsBatchCounter": "{current} / {total}",
-  "@highlightsBatchCounter": {
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "highlightsNextBatch": "Next",
   "highlightsBackToTranscript": "Transcript",
-  "highlightsLoading": "Finding highlights…",
   "highlightsEmpty": "No highlights yet for this transcript.",
   "highlightsErrorTitle": "Couldn't load highlights",
-  "highlightsErrorHint": "Try again in a moment.",
   "highlightsSignInHint": "Sign in to see highlights from this transcript.",
-  "highlightsSelectTooltip": "Select for clip",
-  "clipSelectedCount": "{count} selected",
-  "@clipSelectedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "clipClearSelection": "Clear",
-  "clipSaveAction": "Save clip",
-  "clipSaving": "Saving…",
-  "clipSavedSuccess": "Saved clip to your library.",
-  "clipSaveFailed": "Couldn't save clip. Try again.",
-  "clipSaveFfmpegMissing": "Audio tool unavailable on this device.",
-  "clipSaveSourceUnavailable": "Clips can be saved from local or cloud-library media.",
-  "clipSaveSignInRequired": "Sign in to save clips to your library.",
-  "remixAction": "Say it my way",
-  "remixSheetTitle": "Say it my way",
-  "remixInputHint": "Say or rephrase this idea in your own words…",
-  "remixSubmitAction": "Remix",
-  "remixStreaming": "Refining…",
-  "remixVariantNatural": "Natural",
-  "remixVariantConcise": "Concise",
-  "remixVariantFormal": "Formal",
-  "remixPlayAudio": "Play",
-  "remixStopAudio": "Stop",
-  "remixSignInRequired": "Sign in to use Say it my way.",
-  "remixFailed": "Couldn't generate a remix. Try again.",
-  "remixAudioUnavailable": "Audio isn't ready yet.",
   "todayFiveBlindRecallPromptHint": "Say the expression from memory, then reveal to check.",
   "todayFiveBlindRecallHiddenLabel": "Target expression hidden",
   "todayFiveBlindRecallHintAction": "Hint",
@@ -3455,9 +3410,7 @@
   },
   "craftReleaseToReview": "Release to review draft",
   "craftDraftLimitReachedNotice": "Recording reached the time limit and stopped automatically.",
-  "highlightsClipModeAction": "Clip",
   "transcriptJumpToCurrentLine": "Jump to current line",
-  "remixAudioGenerating": "Generating audio…",
   "practicePosterPreviewSubtitle": "Save or share a poster card of your shadow-reading quote and practice stats.",
   "@practicePosterPreviewSubtitle": {
     "description": "Subtitle inside the desktop share practice poster preview modal."
@@ -3740,5 +3693,14 @@
   "settingsDiagnosticsTipsTitle": "Diagnostics & tips",
   "settingsDiagnosticsTipsSubtitle": "Verbose logging, diagnostic export, and reset product tips",
   "settingsDiagnosticsLoggingOn": "On",
-  "settingsDiagnosticsLoggingOff": "Off"
+  "settingsDiagnosticsLoggingOff": "Off",
+  "highlightsGroupLineCount": "{count} lines",
+  "@highlightsGroupLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "highlightsNoteToggleTooltip": "Expression note"
 }

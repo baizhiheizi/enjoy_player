@@ -46,6 +46,7 @@ class TranscriptLineTile extends ConsumerStatefulWidget {
     this.onLookupRequested,
     this.onRetranslateSecondary,
     this.dimWhenInactive = false,
+    this.isHighlighted = false,
     super.key,
   });
 
@@ -94,6 +95,8 @@ class TranscriptLineTile extends ConsumerStatefulWidget {
   /// Lyric-style focus: rest this cue slightly dimmed unless it is active,
   /// in the echo region, or hovered. Set by lists while a cue is playing.
   final bool dimWhenInactive;
+
+  final bool isHighlighted;
 
   @override
   ConsumerState<TranscriptLineTile> createState() => _TranscriptLineTileState();
@@ -238,6 +241,7 @@ class _TranscriptLineTileState extends ConsumerState<TranscriptLineTile> {
           recordingCount: widget.recordingCount,
           lineCounter: lineCounter,
           useYouAccent: useYouAccent,
+          isHighlighted: widget.isHighlighted,
           onTap: () => _handleTap(context),
           onLongPress: isMobilePlatform ? _revealHoldOnly : null,
           onHoverChanged: _setHoverSafe,

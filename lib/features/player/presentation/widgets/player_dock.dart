@@ -21,6 +21,7 @@ import 'package:enjoy_player/features/player/presentation/widgets/transport/sent
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_playback_rate_sheet.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/echo_practice_notice_presenter.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,6 +86,15 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
       transcriptHasLinesForMediaProvider(chrome.mediaId)
           .select((a) => a.value ?? false),
     );
+    final highlightNav = ref.watch(
+      mediaHighlightsCtrlProvider(chrome.mediaId).select(
+        (s) => s.isFilterActive
+            ? (atFirst: s.atFirstGroup, atLast: s.atLastGroup)
+            : null,
+      ),
+    );
+    final prevEnabled = !(highlightNav?.atFirst ?? false);
+    final nextEnabled = !(highlightNav?.atLast ?? false);
     final playbackRate = ref.watch(
       playerPreferencesCtrlProvider.select((p) => p.playbackRate),
     );
@@ -171,6 +181,8 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
                             showLineMeta: showLineMeta,
                             playbackRate: playbackRate,
                             playing: playing,
+                            prevEnabled: prevEnabled,
+                            nextEnabled: nextEnabled,
                             onPrev: interactions.prevLine,
                             onNext: interactions.nextLine,
                             onReplay: interactions.replayLine,
@@ -197,6 +209,8 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
                             buffering: buffering,
                             playbackRate: playbackRate,
                             showFullscreen: showFullscreen,
+                            prevEnabled: prevEnabled,
+                            nextEnabled: nextEnabled,
                             onPrev: interactions.prevLine,
                             onNext: interactions.nextLine,
                             onReplay: interactions.replayLine,

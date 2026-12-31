@@ -222,11 +222,19 @@ void main() {
       expect(dictA.hashCode, dictB.hashCode);
       expect(dictA, isNot(dictB.copyWith(textDraft: 'bye')));
 
-      const hlA = MediaHighlightsState(isOpen: true, selectedIds: {'a', 'b'});
-      const hlB = MediaHighlightsState(isOpen: true, selectedIds: {'b', 'a'});
+      const hlA = MediaHighlightsState(
+        filterEnabled: true,
+        activeGroupIndex: 1,
+        noteExpanded: true,
+      );
+      const hlB = MediaHighlightsState(
+        filterEnabled: true,
+        activeGroupIndex: 1,
+        noteExpanded: true,
+      );
       expect(hlA, hlB);
       expect(hlA.hashCode, hlB.hashCode);
-      expect(hlA, isNot(hlB.copyWith(isOpen: false)));
+      expect(hlA, isNot(hlB.copyWith(filterEnabled: false)));
 
       const dnaA = SpeechDnaActionState(savedCraftSentences: {'x', 'y'});
       const dnaB = SpeechDnaActionState(savedCraftSentences: {'y', 'x'});
