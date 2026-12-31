@@ -12,19 +12,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _FakeHotkeysCtrl extends HotkeysCtrl {
-  _FakeHotkeysCtrl(this._bindings);
-
-  final Map<String, String> _bindings;
-
-  @override
-  Future<Map<String, String>> build() async => Map.of(_bindings);
-}
+import '../../../fakes/fakes.dart';
 
 Widget _app(Map<String, String> bindings) {
   return ProviderScope(
     overrides: [
-      hotkeysCtrlProvider.overrideWith(() => _FakeHotkeysCtrl(bindings)),
+      hotkeysCtrlProvider.overrideWith(() => FakeHotkeysCtrl(bindings)),
     ],
     child: MaterialApp(
       theme: buildAppTheme(),

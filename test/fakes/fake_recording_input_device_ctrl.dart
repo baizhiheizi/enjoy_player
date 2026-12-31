@@ -14,4 +14,7 @@ class FakeRecordingInputDeviceCtrl extends RecordingInputDeviceCtrl {
 
   @override
   Future<RecordingInputDeviceState> build() async => initial;
+
+  @override
+  Future<void> refresh() async {}
 }

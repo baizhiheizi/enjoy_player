@@ -1,13 +1,9 @@
 import 'dart:async';
 
 import 'package:enjoy_player/data/api/api_client.dart';
-import 'package:enjoy_player/data/api/secure_token_store.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
-import 'package:enjoy_player/data/api/services/auth_api.dart';
-import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/data/api/services/user_api.dart';
 import 'package:enjoy_player/features/auth/application/auth_repository_provider.dart';
-import 'package:enjoy_player/features/auth/data/auth_repository.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/community/application/active_users_provider.dart';
@@ -16,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+
+import '../../../fakes/fakes.dart';
 
 const _profile = UserProfile(id: 'u1', email: 'user@example.com', name: 'User');
 
@@ -48,21 +46,6 @@ class _FakeUserApi extends UserApi {
   }
 }
 
-class _FakeAuthRepository extends AuthRepository {
-  _FakeAuthRepository(this._initial)
-    : super(
-        authApi: AuthApi(authClient: _testClient(), userClient: _testClient()),
-        directUploadsApi: DirectUploadsApi(_testClient()),
-        tokenStore: SecureTokenStore(const FlutterSecureStorage()),
-        getBaseUrl: () async => 'https://example.invalid',
-      );
-
-  final AuthState _initial;
-
-  @override
-  Future<AuthState> loadInitialAuthState() async => _initial;
-}
-
 Future<AsyncValue<ActiveUsersResponse?>> _awaitFirstEmission(
   ProviderContainer container,
 ) async {
@@ -89,7 +72,9 @@ ProviderContainer _container({
 }) {
   return ProviderContainer(
     overrides: [
-      authRepositoryProvider.overrideWithValue(_FakeAuthRepository(initial)),
+      authRepositoryProvider.overrideWithValue(
+        FakeAuthRepository(initialState: initial),
+      ),
       userApiProvider.overrideWithValue(api),
     ],
   );

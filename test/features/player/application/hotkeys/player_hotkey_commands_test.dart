@@ -10,30 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../fakes/fakes.dart';
 
-class _FakeWindowFullscreen extends WindowFullscreen {
-  _FakeWindowFullscreen({required bool fullscreen})
-    : _isFullscreen = fullscreen;
-
-  // ignore: unused_field
-  bool _isFullscreen;
-  var toggleCalls = 0;
-
-  @override
-  bool build() => _isFullscreen;
-
-  @override
-  Future<void> setFullscreen(bool value) async {
-    _isFullscreen = value;
-    state = value;
-  }
-
-  @override
-  Future<void> toggle() async {
-    toggleCalls++;
-    await setFullscreen(!state);
-  }
-}
-
 PlaybackSession _session({required String mediaType}) => PlaybackSession(
   mediaId: 'm1',
   dexieTargetType: mediaType == 'video' ? 'Video' : 'Audio',
@@ -49,14 +25,14 @@ PlaybackSession _session({required String mediaType}) => PlaybackSession(
 
 void main() {
   late FakePlayerController player;
-  late _FakeWindowFullscreen fullscreen;
+  late FakeWindowFullscreen fullscreen;
   late FakePlayerInteractions interactions;
   late ProviderContainer container;
 
   setUp(() {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     player = FakePlayerController();
-    fullscreen = _FakeWindowFullscreen(fullscreen: false);
+    fullscreen = FakeWindowFullscreen(fullscreen: false);
     container = ProviderContainer(
       overrides: [
         playerControllerProvider.overrideWith(() => player),

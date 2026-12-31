@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
@@ -131,8 +132,7 @@ void main() {
     final rounds = await benchRoundsMs(entries, runPass);
     final sink = [0];
     await runPass(_corpus(entries), sink);
-    // ignore: avoid_print
-    print(
+    stdout.writeln(
       '$label ($entries-entry timelines) rounds ms '
       '${rounds.map((m) => m.toStringAsFixed(3))} sink ${sink[0]}',
     );

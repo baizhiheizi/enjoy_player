@@ -6,7 +6,6 @@ import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
 import 'package:enjoy_player/shell/profile/profile_content.dart';
@@ -60,35 +59,8 @@ const _activeAppleStatus = SubscriptionStatus(
   ),
 );
 
-class _FakeAuthCtrl extends AuthCtrl {
-  _FakeAuthCtrl({this.deleteError, this.deleteCompleter});
-
-  final Object? deleteError;
-  final Completer<void>? deleteCompleter;
-  int deleteCalls = 0;
-
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _fakeProfile);
-
-  @override
-  Future<void> deleteAccount() async {
-    deleteCalls++;
-    if (deleteCompleter != null) {
-      await deleteCompleter!.future;
-    }
-    if (deleteError != null) {
-      if (deleteError case final AuthFailure failure
-          when failure.code == AuthFailureCode.sessionRevoked) {
-        state = const AsyncData(AuthSignedOut());
-      }
-      throw deleteError!;
-    }
-    state = const AsyncData(AuthSignedOut());
-  }
-}
-
 Widget _harness({
-  required _FakeAuthCtrl authCtrl,
+  required FakeAuthCtrl authCtrl,
   SubscriptionStatus subscriptionStatus = _freeStatus,
 }) {
   final scheme = ColorScheme.fromSeed(
@@ -148,7 +120,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('ProfileContent cancel leaves user signed in', (tester) async {
-    final authCtrl = _FakeAuthCtrl();
+    final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
     await tester.pumpWidget(_harness(authCtrl: authCtrl));
     await tester.pumpAndSettle();
 
@@ -173,7 +145,7 @@ void main() {
   testWidgets(
     'ProfileContent confirm deletes account and navigates to /sign-in',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(_harness(authCtrl: authCtrl));
       await tester.pumpAndSettle();
 
@@ -196,11 +168,13 @@ void main() {
   testWidgets(
     'ProfileContent shows error notice and stays signed in on failure',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl(
+      final authCtrl = FakeAuthCtrl.signedIn(
+        profile: _fakeProfile,
         deleteError: const AuthFailure(
           'Too many requests',
           code: AuthFailureCode.rateLimited,
         ),
+        signOutOnSessionRevoked: true,
       );
       await tester.pumpWidget(_harness(authCtrl: authCtrl));
       await tester.pumpAndSettle();
@@ -225,7 +199,7 @@ void main() {
   testWidgets(
     'ProfileContent shows Apple subscription warning when active Apple sub exists',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
         _harness(authCtrl: authCtrl, subscriptionStatus: _activeAppleStatus),
       );
@@ -260,7 +234,7 @@ void main() {
   ) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     try {
-      final authCtrl = _FakeAuthCtrl();
+      final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(_harness(authCtrl: authCtrl));
       await tester.pumpAndSettle();
 
@@ -290,7 +264,11 @@ void main() {
     tester,
   ) async {
     final completer = Completer<void>();
-    final authCtrl = _FakeAuthCtrl(deleteCompleter: completer);
+    final authCtrl = FakeAuthCtrl.signedIn(
+      profile: _fakeProfile,
+      deleteCompleter: completer,
+      signOutOnSessionRevoked: true,
+    );
     await tester.pumpWidget(_harness(authCtrl: authCtrl));
     await tester.pumpAndSettle();
 
@@ -320,11 +298,13 @@ void main() {
   testWidgets(
     'ProfileContent redirects to /sign-in on 401 sessionRevoked failure',
     (tester) async {
-      final authCtrl = _FakeAuthCtrl(
+      final authCtrl = FakeAuthCtrl.signedIn(
+        profile: _fakeProfile,
         deleteError: const AuthFailure(
           'Unauthorized',
           code: AuthFailureCode.sessionRevoked,
         ),
+        signOutOnSessionRevoked: true,
       );
       await tester.pumpWidget(_harness(authCtrl: authCtrl));
       await tester.pumpAndSettle();

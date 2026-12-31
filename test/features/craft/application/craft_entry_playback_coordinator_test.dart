@@ -13,47 +13,13 @@ import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 
 import '../helpers/fake_craft_card_audio_engine.dart';
 
-import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
-import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
-import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 import '../../../helpers/temp_dir_cleanup.dart';
-
-final class _FakeSessionEnv implements CraftSessionEnv {
-  _FakeSessionEnv(this.db) : userId = 'u1', state = const CraftEntriesState();
-  @override
-  int get accountEpoch => 0;
-
-  final AppDatabase db;
-  String? userId;
-  bool mounted = true;
-  CraftEntriesState state;
-
-  @override
-  bool get isMounted => mounted;
-
-  @override
-  String? get currentUserId => userId;
-
-  @override
-  AppDatabase readDatabase() => db;
-
-  @override
-  void patchState(CraftEntriesState Function(CraftEntriesState current) patch) {
-    state = patch(state);
-  }
-
-  @override
-  Future<void> enqueueSync(
-    SyncEntityType type,
-    String id,
-    SyncAction action,
-  ) async {}
-}
+import '../../../fakes/fakes.dart';
 
 final class _GatedEntriesApi extends CraftEntriesApi {
   _GatedEntriesApi(this.synthesizeGate)
@@ -193,7 +159,7 @@ void main() {
     final entry = _entryWithoutAudio('entry-synth');
     await db.craftEntryDao.insertRow(entry.toRow());
 
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final synthGate = Completer<Map<String, dynamic>>();
     final entriesApi1 = _GatedEntriesApi(synthGate);
     var httpDownloads = 0;
@@ -291,7 +257,7 @@ void main() {
     addTearDown(() => deleteTempDir(root));
 
     final entry = _entryWithAudio('entry-dl');
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final dlStarted1 = Completer<void>();
     final dlGate1 = Completer<http.Response>();
     final dlStarted2 = Completer<void>();
@@ -356,7 +322,7 @@ void main() {
 
     final entry = _entryWithAudio('entry-align');
     await db.craftEntryDao.insertRow(entry.toRow());
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
 
     final playGate = Completer<void>();
     final gatedEngine = _GatedPlayEngine(playGate: playGate);
@@ -433,7 +399,7 @@ void main() {
     addTearDown(() => deleteTempDir(root));
 
     final entry = _entryWithAudio('entry-toggle');
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final engine = FakeCraftCardAudioEngine();
     addTearDown(engine.dispose);
 
@@ -513,7 +479,7 @@ void main() {
       await db.craftEntryDao.insertRow(entryA.toRow());
       await db.craftEntryDao.insertRow(entryB.toRow());
 
-      final env = _FakeSessionEnv(db);
+      final env = FakeCraftSessionEnv(db);
       final engine = FakeCraftCardAudioEngine();
       addTearDown(engine.dispose);
 
@@ -569,7 +535,7 @@ void main() {
       addTearDown(() => deleteTempDir(root));
 
       final entry = _entryWithAudio('entry-clear');
-      final env = _FakeSessionEnv(db);
+      final env = FakeCraftSessionEnv(db);
       final engine = FakeCraftCardAudioEngine();
       addTearDown(engine.dispose);
 
@@ -623,7 +589,7 @@ void main() {
 
     final entry = _entryWithAudio('entry-pause-align');
     await db.craftEntryDao.insertRow(entry.toRow());
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final engine = FakeCraftCardAudioEngine();
     addTearDown(engine.dispose);
     final alignStarted = Completer<void>();
@@ -669,7 +635,7 @@ void main() {
     addTearDown(() => deleteTempDir(root));
 
     final entry = _entryWithAudio('entry-pr-err');
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final engine = _GatedPlayEngine();
     addTearDown(engine.dispose);
 
@@ -741,7 +707,7 @@ void main() {
     addTearDown(() => deleteTempDir(root));
 
     final entry = _entryWithAudio('entry-rsm-abort');
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final engine = FakeCraftCardAudioEngine();
     addTearDown(engine.dispose);
     final beforePlayStarted = Completer<void>();
@@ -796,7 +762,7 @@ void main() {
       addTearDown(() => deleteTempDir(root));
 
       final entry = _entryWithAudio('entry-stop-err');
-      final env = _FakeSessionEnv(db);
+      final env = FakeCraftSessionEnv(db);
       final engine = _GatedPlayEngine();
       addTearDown(engine.dispose);
 
@@ -840,7 +806,7 @@ void main() {
       addTearDown(() => deleteTempDir(root));
 
       final entry = _entryWithAudio('entry-ensure');
-      final env = _FakeSessionEnv(db);
+      final env = FakeCraftSessionEnv(db);
       final engine = FakeCraftCardAudioEngine();
       addTearDown(engine.dispose);
 
@@ -890,7 +856,7 @@ void main() {
         ),
       },
     );
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final engine = FakeCraftCardAudioEngine();
     addTearDown(engine.dispose);
 
@@ -950,7 +916,7 @@ void main() {
         ),
       },
     );
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final engine = FakeCraftCardAudioEngine();
     addTearDown(engine.dispose);
 
@@ -1005,7 +971,7 @@ void main() {
           ),
         },
       );
-      final env = _FakeSessionEnv(db);
+      final env = FakeCraftSessionEnv(db);
       final engine = FakeCraftCardAudioEngine();
       addTearDown(engine.dispose);
       final dlBStarted = Completer<void>();
@@ -1061,7 +1027,7 @@ void main() {
     addTearDown(() => deleteTempDir(root));
 
     final entry = _entryWithAudio('entry-deny-focus');
-    final env = _FakeSessionEnv(db);
+    final env = FakeCraftSessionEnv(db);
     final engine = FakeCraftCardAudioEngine()..allowPlay = false;
     addTearDown(engine.dispose);
     final cache = CraftAudioCache(

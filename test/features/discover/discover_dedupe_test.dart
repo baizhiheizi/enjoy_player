@@ -130,7 +130,7 @@ void main() {
         }
       });
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final initialCount = emissions.length;
       expect(initialCount, greaterThanOrEqualTo(1));
 
@@ -138,7 +138,7 @@ void main() {
         channelId,
         DateTime.utc(2024, 3, 1),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions.length, lessThanOrEqualTo(initialCount + 2));
 
@@ -156,7 +156,7 @@ void main() {
       final emissions = <List<DiscoverChannel>>[];
       final sub = repo.watchSubscriptions().listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
 
@@ -164,7 +164,7 @@ void main() {
         channelId,
         'TED Talks',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, greaterThan(baseline));
       expect(emissions.last.first.displayName, 'TED Talks');
@@ -190,7 +190,7 @@ void main() {
       final emissions = <List<FeedEntry>>[];
       final sub = repo.watchTimeline().listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
 
@@ -205,7 +205,7 @@ void main() {
           fetchedAt: DateTime.utc(2024, 6, 2),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, baseline);
 
@@ -230,7 +230,7 @@ void main() {
       final emissions = <List<FeedEntry>>[];
       final sub = repo.watchTimeline().listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
 
@@ -245,7 +245,7 @@ void main() {
           fetchedAt: DateTime.utc(2024, 7, 2),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, greaterThan(baseline));
       expect(emissions.last, hasLength(2));
@@ -271,7 +271,7 @@ void main() {
       final emissions = <List<FeedEntry>>[];
       final sub = repo.watchTimeline().listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
 
@@ -280,7 +280,7 @@ void main() {
         videoId: 'videoA123456',
         durationSeconds: 300,
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, greaterThan(baseline));
       expect(emissions.last.first.durationSeconds, 300);
@@ -318,7 +318,7 @@ void main() {
       final emissions = <List<FeedEntry>>[];
       final sub = repo.watchChannelFeed(channelId).listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
       expect(baseline, greaterThanOrEqualTo(1));
       expect(emissions.last, hasLength(1));
@@ -335,7 +335,7 @@ void main() {
           fetchedAt: DateTime.utc(2024, 7, 2),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, baseline);
 
@@ -349,7 +349,7 @@ void main() {
       final emissions = <List<FeedEntry>>[];
       final sub = repo.watchTimeline().listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
 
       final rows = <YoutubeFeedEntryRow>[];
@@ -368,7 +368,7 @@ void main() {
       }
       await db.youtubeFeedEntryDao.upsertEntries(rows);
 
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await pumpEventQueue();
 
       expect(emissions.length - baseline, lessThanOrEqualTo(1));
       expect(emissions.last, hasLength(50));
@@ -380,12 +380,12 @@ void main() {
       final emissions = <List<FeedEntry>>[];
       final sub = repo.watchTimeline().listen(emissions.add);
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       final baseline = emissions.length;
 
       await db.youtubeFeedEntryDao.upsertEntries(const []);
 
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(emissions.length, baseline);
 
@@ -399,7 +399,7 @@ void main() {
 
         final loopEmissions = <List<FeedEntry>>[];
         final loopSub = repo.watchTimeline().listen(loopEmissions.add);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final loopBaseline = loopEmissions.length;
 
         final loopRows = <YoutubeFeedEntryRow>[];
@@ -419,13 +419,13 @@ void main() {
         for (final row in loopRows) {
           await db.youtubeFeedEntryDao.upsertEntry(row);
         }
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await pumpEventQueue();
         await loopSub.cancel();
         final loopDelta = loopEmissions.length - loopBaseline;
 
         final batchEmissions = <List<FeedEntry>>[];
         final batchSub = repo.watchTimeline().listen(batchEmissions.add);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final batchBaseline = batchEmissions.length;
 
         final batchRows = <YoutubeFeedEntryRow>[];
@@ -443,7 +443,7 @@ void main() {
           );
         }
         await db.youtubeFeedEntryDao.upsertEntries(batchRows);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await pumpEventQueue();
         await batchSub.cancel();
         final batchDelta = batchEmissions.length - batchBaseline;
 

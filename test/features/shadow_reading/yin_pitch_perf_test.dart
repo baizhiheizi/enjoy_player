@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -350,8 +351,7 @@ void main() {
         }
       }
 
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'yin envelope (5s 44.1kHz, 520 pts): '
         'legacy=${legacyTimes.map((t) => t.toStringAsFixed(2)).join("/")} ms '
         'fft=${fastTimes.map((t) => t.toStringAsFixed(2)).join("/")} ms '

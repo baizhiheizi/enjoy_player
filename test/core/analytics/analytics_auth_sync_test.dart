@@ -11,6 +11,8 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 
+import '../../fakes/fakes.dart';
+
 /// Records facade calls instead of talking to a vendor.
 final class _RecordingAnalytics implements Analytics {
   final List<String> captures = [];
@@ -48,20 +50,6 @@ final class _RecordingAnalytics implements Analytics {
   Future<void> flush() async {}
 }
 
-final class _FakeAuthCtrl extends AuthCtrl {
-  _FakeAuthCtrl(this._initial);
-
-  AuthState _initial;
-
-  @override
-  Future<AuthState> build() async => _initial;
-
-  void emitState(AuthState state) {
-    _initial = state;
-    this.state = AsyncValue.data(state);
-  }
-}
-
 UserProfile _profile(String id) => UserProfile(
   id: id,
   email: 'ana@example.com',
@@ -83,7 +71,7 @@ void main() {
         overrides: [
           analyticsProvider.overrideWithValue(recording),
           authCtrlProvider.overrideWith(
-            () => _FakeAuthCtrl(AuthSignedIn(profile: _profile('u-1'))),
+            () => FakeAuthCtrl(AuthSignedIn(profile: _profile('u-1'))),
           ),
         ],
       );
@@ -105,7 +93,7 @@ void main() {
 
   test('sign-out resets attribution; next sign-in identifies afresh', () async {
     final recording = _RecordingAnalytics();
-    final auth = _FakeAuthCtrl(AuthSignedIn(profile: _profile('u-1')));
+    final auth = FakeAuthCtrl(AuthSignedIn(profile: _profile('u-1')));
     final container = ProviderContainer(
       overrides: [
         analyticsProvider.overrideWithValue(recording),
@@ -119,11 +107,11 @@ void main() {
     await _settle();
     expect(recording.identifies, ['u-1']);
 
-    auth.emitState(const AuthSignedOut());
+    auth.emit(const AuthSignedOut());
     await _settle();
     expect(recording.resets, 1);
 
-    auth.emitState(
+    auth.emit(
       const AuthSignedIn(
         profile: UserProfile(
           id: 'u-2',
@@ -143,7 +131,7 @@ void main() {
       overrides: [
         analyticsProvider.overrideWithValue(recording),
         authCtrlProvider.overrideWith(
-          () => _FakeAuthCtrl(AuthSignedIn(profile: _profile('u-1'))),
+          () => FakeAuthCtrl(AuthSignedIn(profile: _profile('u-1'))),
         ),
       ],
     );

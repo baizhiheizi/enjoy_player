@@ -1,17 +1,11 @@
-import 'dart:async';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/data/api/api_client.dart';
-import 'package:enjoy_player/data/api/services/iap_api.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
-import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/presentation/store_iap_host.dart';
@@ -23,25 +17,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:in_app_purchase_android/billing_client_wrappers.dart';
-import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
-/// Signed-in auth whose [AuthCtrl.refreshProfile] is a no-op so reconcile does
-/// not touch a real repository.
-class _NoOpRefreshAuthCtrl extends AuthCtrl {
-  _NoOpRefreshAuthCtrl(this.profile);
-
-  final UserProfile profile;
-
-  @override
-  Future<AuthState> build() async => AuthSignedIn(profile: profile);
-
-  @override
-  Future<void> refreshProfile() async {}
-}
+import '../../../fakes/fakes.dart';
 
 const _freeProfile = UserProfile(
   id: 'u1',
@@ -70,84 +49,15 @@ const _freeTokenStatus = SubscriptionStatus(
   iapAccountToken: '11111111-1111-4111-8111-111111111111',
 );
 
-class _FakeStoreIapClient implements StoreIapClient {
-  final StreamController<List<PurchaseDetails>> _stream =
-      StreamController<List<PurchaseDetails>>.broadcast();
-
-  @override
-  Stream<List<PurchaseDetails>> get purchaseStream => _stream.stream;
-
-  void emit(List<PurchaseDetails> purchases) => _stream.add(purchases);
-
-  @override
-  Future<bool> isAvailable() async => true;
-
-  @override
-  Future<ProductDetailsResponse> queryProductDetails(
-    Set<String> identifiers,
-  ) async => ProductDetailsResponse(
-    productDetails: const <ProductDetails>[],
-    notFoundIDs: const <String>[],
-  );
-
-  @override
-  Future<bool> buySubscription({
-    required ProductDetails productDetails,
-    required String applicationUserName,
-    GooglePlayPurchaseDetails? oldSubscription,
-    ReplacementMode? replacementMode,
-  }) async => true;
-
-  @override
-  Future<bool> buyConsumable({
-    required ProductDetails productDetails,
-    required String applicationUserName,
-  }) async => true;
-
-  @override
-  Future<void> completePurchase(PurchaseDetails purchase) async {}
-
-  @override
-  Future<void> restorePurchases({String? applicationUserName}) async {}
-
-  @override
-  Future<GooglePlayPurchaseDetails?> findActiveGooglePlaySubscription({
-    String? applicationUserName,
-  }) async => null;
-
-  void dispose() => unawaited(_stream.close());
-}
-
-class _FakeIapRepository extends IapRepository {
-  _FakeIapRepository()
-    : super(
-        IapApi(
-          ApiClient(
-            httpClient: http.Client(),
-            getBaseUrl: () async => 'https://enjoy.bot',
-            getAccessToken: () async => null,
-          ),
-        ),
-      );
-
-  @override
-  Future<IapVerifyResult> verifyApple({
-    String? signedTransaction,
-    String? transactionId,
-    String? productId,
-  }) async => const IapSubscriptionVerifyResult(
-    productId: 'enjoy_pro_yearly',
-    transactionId: 'sk2-1',
-  );
-}
-
 Widget _harness({
   required UserProfile profile,
   List<Override> overrides = const [],
 }) {
   return ProviderScope(
     overrides: [
-      authCtrlProvider.overrideWith(() => _NoOpRefreshAuthCtrl(profile)),
+      authCtrlProvider.overrideWith(
+        () => FakeAuthCtrl.signedIn(profile: profile),
+      ),
       subscriptionStatusProvider.overrideWith((ref) async => _proStatus),
       ...overrides,
     ],
@@ -176,7 +86,7 @@ void main() {
       ProviderScope(
         overrides: [
           authCtrlProvider.overrideWith(
-            () => _NoOpRefreshAuthCtrl(_freeProfile),
+            () => FakeAuthCtrl.signedIn(profile: _freeProfile),
           ),
           subscriptionStatusProvider.overrideWith((ref) async => _liteStatus),
         ],
@@ -210,7 +120,7 @@ void main() {
       ProviderScope(
         overrides: [
           authCtrlProvider.overrideWith(
-            () => _NoOpRefreshAuthCtrl(_proProfile),
+            () => FakeAuthCtrl.signedIn(profile: _proProfile),
           ),
           subscriptionStatusProvider.overrideWith((ref) async => _proStatus),
         ],
@@ -236,16 +146,21 @@ void main() {
       addTearDown(() {
         debugDefaultTargetPlatformOverride = null;
       });
-      final client = _FakeStoreIapClient();
+      final client = FakeStoreIapClient();
       addTearDown(client.dispose);
-      final repo = _FakeIapRepository();
+      final repo = FakeIapRepository(
+        nextAppleResult: const IapSubscriptionVerifyResult(
+          productId: 'enjoy_pro_yearly',
+          transactionId: 'sk2-1',
+        ),
+      );
       var upgraded = false;
 
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             authCtrlProvider.overrideWith(
-              () => _NoOpRefreshAuthCtrl(_freeProfile),
+              () => FakeAuthCtrl.signedIn(profile: _freeProfile),
             ),
             subscriptionStatusProvider.overrideWith(
               (ref) async => upgraded ? _proStatus : _freeTokenStatus,

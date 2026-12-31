@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/presentation/relative_day_label.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -61,8 +63,7 @@ List<double> _benchRounds(String Function(DateTime at) pass, String tag) {
     samples.sort();
     medians.add(samples[samples.length ~/ 2]);
   }
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     '$tag rounds: '
     '${medians.map((m) => m.toStringAsFixed(3)).join(' / ')} ms/pass '
     '($_kRowCount rows, sink=$sink)',

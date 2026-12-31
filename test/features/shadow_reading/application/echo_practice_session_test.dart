@@ -13,7 +13,6 @@ import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
-import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -31,19 +30,7 @@ import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 import '../../../helpers/fake_mic_recorder.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
-
-class _TestInputDeviceCtrl extends RecordingInputDeviceCtrl {
-  @override
-  Future<RecordingInputDeviceState> build() async =>
-      const RecordingInputDeviceState(
-        devices: [],
-        selectedId: null,
-        persistedId: null,
-      );
-
-  @override
-  Future<void> refresh() async {}
-}
+import '../../../fakes/fakes.dart';
 
 class _TestPlayerController extends PlayerController {
   @override
@@ -52,52 +39,6 @@ class _TestPlayerController extends PlayerController {
   void setSession(PlaybackSession? next) {
     state = next;
   }
-}
-
-class _FakePreviewPlayer implements RecordingPreviewPlayback {
-  String? _loaded;
-  final playOrPauseCalls = <String>[];
-  var stopCalls = 0;
-  bool throwOnPlay = false;
-
-  @override
-  String? get loadedPath => _loaded;
-
-  @override
-  Stream<bool> get playing => const Stream<bool>.empty();
-
-  @override
-  Stream<Duration> get position => const Stream<Duration>.empty();
-
-  @override
-  Stream<Duration> get duration => const Stream<Duration>.empty();
-
-  @override
-  Future<void> play(String path) async {
-    _loaded = File(path).absolute.path;
-  }
-
-  @override
-  Future<void> seek(Duration position) async {}
-
-  @override
-  Future<void> playClip(String path, Duration start, Duration end) async {}
-
-  @override
-  Future<void> playOrPauseTake(String path) async {
-    playOrPauseCalls.add(path);
-    if (throwOnPlay) throw StateError('play failed');
-    _loaded = File(path).absolute.path;
-  }
-
-  @override
-  Future<void> stop() async {
-    stopCalls++;
-    _loaded = null;
-  }
-
-  @override
-  Future<void> dispose() async {}
 }
 
 class _SpyAnalytics implements Analytics {
@@ -193,7 +134,7 @@ void main() {
   late AppDatabase db;
   late Directory tempDir;
   late FakeMicRecorder recorder;
-  late _FakePreviewPlayer preview;
+  late FakeRecordingPreviewPlayer preview;
   late _SpyAnalytics analytics;
   late _TestPlayerController playerCtrl;
   late List<(EchoRegionKey, RecordingRow)> dispatchedTakes;
@@ -203,7 +144,7 @@ void main() {
     db = AppDatabase(executor: NativeDatabase.memory());
     tempDir = await Directory.systemTemp.createTemp('echo_practice_session');
     recorder = FakeMicRecorder();
-    preview = _FakePreviewPlayer();
+    preview = FakeRecordingPreviewPlayer(resolveAbsolutePath: true);
     analytics = _SpyAnalytics();
     playerCtrl = _TestPlayerController();
     dispatchedTakes = [];
@@ -222,7 +163,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        recordingInputDeviceCtrlProvider.overrideWith(_TestInputDeviceCtrl.new),
+        recordingInputDeviceCtrlProvider.overrideWith(
+          FakeRecordingInputDeviceCtrl.new,
+        ),
         recordingPreviewPlayerProvider.overrideWithValue(preview),
         analyticsProvider.overrideWithValue(analytics),
         playerControllerProvider.overrideWith(() => playerCtrl),

@@ -78,7 +78,7 @@ void main() {
         emissions.clear();
 
         await _touchSyncStatusOnly(db, 'a-old');
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await pumpEventQueue();
         expect(
           emissions,
           isEmpty,
@@ -90,7 +90,7 @@ void main() {
         await db.videoDao.insertRow(
           _video('v-newest', 'Delta', 'newest', DateTime(2026, 12, 1)),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await pumpEventQueue();
         expect(
           emissions,
           isNotEmpty,
@@ -126,12 +126,12 @@ void main() {
         emissions.clear();
 
         await _touchSyncStatusOnly(db, 'a-old');
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await pumpEventQueue();
         expect(emissions, isEmpty, reason: 'No-op write should be deduped.');
 
         final renamedRow = await db.audioDao.getById('a-old');
         await db.audioDao.insertRow(renamedRow!.copyWith(title: 'Zebra'));
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await pumpEventQueue();
         expect(
           emissions,
           isNotEmpty,
@@ -246,7 +246,7 @@ Future<void> _waitUntil(
     if (sw.elapsed >= timeout) {
       fail('timed out after ${timeout.inMilliseconds}ms waiting for emission');
     }
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await pumpEventQueue();
   }
 }
 

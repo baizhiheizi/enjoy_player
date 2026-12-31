@@ -11,138 +11,42 @@ import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/assessment_capability.dart';
-import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
-import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_mini_echo_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
 import '../../../helpers/temp_dir_cleanup.dart';
+import '../../../fakes/fakes.dart';
 
-final class _FakeSessionEnv implements CraftSessionEnv {
-  _FakeSessionEnv(this.db) : userId = 'u1', state = const CraftEntriesState();
-  @override
-  int get accountEpoch => 0;
-
-  final AppDatabase db;
-  String? userId;
-  bool mounted = true;
-  CraftEntriesState state;
-  final List<(SyncEntityType, String, SyncAction)> enqueued = [];
-
-  @override
-  bool get isMounted => mounted;
-
-  @override
-  String? get currentUserId => userId;
-
-  @override
-  AppDatabase readDatabase() => db;
-
-  @override
-  void patchState(CraftEntriesState Function(CraftEntriesState current) patch) {
-    state = patch(state);
-  }
-
-  @override
-  Future<void> enqueueSync(
-    SyncEntityType type,
-    String id,
-    SyncAction action,
-  ) async {
-    enqueued.add((type, id, action));
-  }
-}
-
-final class _FakeTakePreview implements RecordingPreviewPlayback {
-  final _playing = StreamController<bool>.broadcast();
-  String? _loadedPath;
-  int playCalls = 0;
-  int pauseCalls = 0;
-  int stopCalls = 0;
-
-  @override
-  String? get loadedPath => _loadedPath;
-
-  @override
-  Stream<Duration> get position => const Stream.empty();
-
-  @override
-  Stream<Duration> get duration => const Stream.empty();
-
-  @override
-  Stream<bool> get playing => _playing.stream;
-
-  @override
-  Future<void> play(String path) async {
-    playCalls++;
-    _loadedPath = path;
-    _playing.add(true);
-  }
-
-  @override
-  Future<void> playOrPauseTake(String path) async {
-    pauseCalls++;
-    _playing.add(false);
-  }
-
-  @override
-  Future<void> playClip(String path, Duration start, Duration end) async {}
-
-  @override
-  Future<void> seek(Duration position) async {}
-
-  @override
-  Future<void> stop() async {
-    stopCalls++;
-    _loadedPath = null;
-    _playing.add(false);
-  }
-
-  @override
-  Future<void> dispose() async {
-    await _playing.close();
-  }
-}
-
-final class _FakeAssessmentCapability implements AssessmentCapability {
-  Completer<AssessmentResult>? gate;
-  final Completer<void> assessStarted = Completer<void>();
-
-  @override
-  Future<AssessmentResult> assess(AssessmentRequest request) async {
-    if (!assessStarted.isCompleted) assessStarted.complete();
-    if (gate != null) return gate!.future;
-    final raw = <String, dynamic>{
-      'RecognitionStatus': 'Success',
-      'NBest': [
-        {
-          'PronunciationAssessment': {
-            'AccuracyScore': 92,
-            'FluencyScore': 90,
-            'CompletenessScore': 95,
-            'PronScore': 91,
-          },
-          'Words': [
-            {
-              'Word': 'tight',
-              'PronunciationAssessment': {
-                'AccuracyScore': 88,
-                'ErrorType': 'None',
-              },
-            },
-          ],
+AssessmentResult _defaultAssessmentResult() {
+  final raw = <String, dynamic>{
+    'RecognitionStatus': 'Success',
+    'NBest': [
+      {
+        'PronunciationAssessment': {
+          'AccuracyScore': 92,
+          'FluencyScore': 90,
+          'CompletenessScore': 95,
+          'PronScore': 91,
         },
-      ],
-    };
-    return AssessmentResult(
-      detail: AzurePronunciationAssessmentResult.fromJson(raw),
-      rawJson: raw,
-    );
-  }
+        'Words': [
+          {
+            'Word': 'tight',
+            'PronunciationAssessment': {
+              'AccuracyScore': 88,
+              'ErrorType': 'None',
+            },
+          },
+        ],
+      },
+    ],
+  };
+  return AssessmentResult(
+    detail: AzurePronunciationAssessmentResult.fromJson(raw),
+    rawJson: raw,
+  );
 }
 
 CraftEntryModel _entry(String id) => CraftEntryModel(
@@ -206,8 +110,8 @@ void main() {
 
     final entry = _entry('entry-1');
     await db.craftEntryDao.insertRow(entry.toRow());
-    final env = _FakeSessionEnv(db);
-    final preview = _FakeTakePreview();
+    final env = FakeCraftSessionEnv(db);
+    final preview = FakeRecordingPreviewPlayer(emitPlayingOnActions: true);
     addTearDown(preview.dispose);
     final pendingTimers = <String>{};
     final known = <String, CraftEntryModel>{entry.id: entry};
@@ -215,7 +119,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         assessmentCapabilityProvider.overrideWithValue(
-          _FakeAssessmentCapability(),
+          FakeAssessmentCapability(result: _defaultAssessmentResult()),
         ),
       ],
     );
@@ -289,8 +193,8 @@ void main() {
     final takeFile = File(p.join(root.path, 'take.wav'))
       ..writeAsBytesSync([1, 2, 3]);
     final entry = _entry('entry-1').copyWith(lastTakePath: takeFile.path);
-    final env = _FakeSessionEnv(db);
-    final preview = _FakeTakePreview();
+    final env = FakeCraftSessionEnv(db);
+    final preview = FakeRecordingPreviewPlayer(emitPlayingOnActions: true);
     addTearDown(preview.dispose);
     final stopGate = Completer<void>();
     var cardStopCalls = 0;
@@ -298,7 +202,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         assessmentCapabilityProvider.overrideWithValue(
-          _FakeAssessmentCapability(),
+          FakeAssessmentCapability(result: _defaultAssessmentResult()),
         ),
       ],
     );
@@ -350,10 +254,10 @@ void main() {
 
       final entry = _entry('entry-1');
       await db.craftEntryDao.insertRow(entry.toRow());
-      final env = _FakeSessionEnv(db);
-      final preview = _FakeTakePreview();
+      final env = FakeCraftSessionEnv(db);
+      final preview = FakeRecordingPreviewPlayer(emitPlayingOnActions: true);
       addTearDown(preview.dispose);
-      final cap = _FakeAssessmentCapability();
+      final cap = FakeAssessmentCapability(result: _defaultAssessmentResult());
       final known = <String, CraftEntryModel>{entry.id: entry};
 
       final container = ProviderContainer(

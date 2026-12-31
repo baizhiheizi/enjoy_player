@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,8 +103,7 @@ List<double> _benchRounds(void Function() pass, String tag) {
     samples.sort();
     medians.add(samples[samples.length ~/ 2]);
   }
-  // ignore: avoid_print
-  print(
+  stdout.writeln(
     '$tag rounds: ${medians.map((m) => m.toStringAsFixed(3)).join(' / ')} '
     'ms/pass (sink=$_benchSink)',
   );

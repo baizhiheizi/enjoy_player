@@ -209,7 +209,7 @@ void main() {
 
       final deadline = DateTime.now().add(const Duration(seconds: 2));
       while (emissions.isEmpty && DateTime.now().isBefore(deadline)) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await pumpEventQueue();
       }
       final initial = emissions.toList();
       emissions.clear();
@@ -262,7 +262,7 @@ void main() {
           updatedAt: Value(DateTime.utc(2026, 7, 6, 12)),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(
         emissions,
         isEmpty,
@@ -283,7 +283,7 @@ void main() {
           updatedAt: DateTime.utc(2026, 7, 6, 13),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(emissions, isNotEmpty);
       expect(emissions.last, hasLength(3));
       expect(emissions.last.map((t) => t.id), contains('tr-de-user'));
@@ -300,7 +300,7 @@ void main() {
           updatedAt: DateTime.utc(2026, 7, 6, 14),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(emissions, isNotEmpty);
       final official = emissions.last.firstWhere(
         (t) => t.id == 'tr-en-official',
@@ -320,7 +320,7 @@ void main() {
             updatedAt: Value(DateTime.utc(2026, 7, 6, 15)),
           ),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await pumpEventQueue();
         expect(
           emissions,
           isEmpty,
@@ -334,7 +334,7 @@ void main() {
     test('re-emits when an existing track is deleted', () async {
       await wireAndDrain();
       await db.transcriptDao.deleteId('tr-ja-auto');
-      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await pumpEventQueue();
       expect(emissions, isNotEmpty);
       expect(emissions.last, hasLength(1));
       expect(emissions.last.single.id, 'tr-en-official');

@@ -51,14 +51,14 @@ void main() {
     test('no-op when lineIndex is negative', () async {
       final ctrl = container.read(autoTranslateCtrlProvider(mediaId).notifier);
       await ctrl.retranslateLine(-1);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.calls, isEmpty);
     });
 
     test('no-op when lineIndex exceeds primary lines length', () async {
       final ctrl = container.read(autoTranslateCtrlProvider(mediaId).notifier);
       await ctrl.retranslateLine(99);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.calls, isEmpty);
     });
 
@@ -66,7 +66,12 @@ void main() {
       final ctrl = container.read(autoTranslateCtrlProvider(mediaId).notifier);
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await fake.waitForCallCount(1);
+      await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.inFlightIndexes.isEmpty,
+      );
       expect(fake.calls, ['Hello']);
 
       final state = container.read(autoTranslateCtrlProvider(mediaId));
@@ -74,7 +79,12 @@ void main() {
       expect(repo.linesForRow(aiRow!)[0].text, 'ZH:Hello');
 
       await ctrl.retranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await fake.waitForCallCount(2);
+      await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.inFlightIndexes.isEmpty,
+      );
       expect(fake.calls, ['Hello', 'Hello']);
 
       final updatedRow = await repo.transcriptRowById(state.aiTranscriptId!);
@@ -87,15 +97,21 @@ void main() {
       fake.errorCount = 999;
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      var state = container.read(autoTranslateCtrlProvider(mediaId));
+      var state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.failedLineIndexes.contains(0),
+      );
       expect(state.failedLineIndexes, contains(0));
 
       fake.errorToThrow = null;
       fake.errorCount = 0;
       await ctrl.retranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => !s.failedLineIndexes.contains(0) && s.inFlightIndexes.isEmpty,
+      );
 
       state = container.read(autoTranslateCtrlProvider(mediaId));
       expect(state.failedLineIndexes, isNot(contains(0)));
@@ -105,20 +121,29 @@ void main() {
       final ctrl = container.read(autoTranslateCtrlProvider(mediaId).notifier);
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await fake.waitForCallCount(1);
+      await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.inFlightIndexes.isEmpty,
+      );
 
       final state = container.read(autoTranslateCtrlProvider(mediaId));
       final gate = fake.delayNext();
 
       final future = ctrl.retranslateLine(0);
-      await Future<void>.delayed(Duration.zero);
+      await flushAutoTranslateMicrotasks();
 
       final midRow = await repo.transcriptRowById(state.aiTranscriptId!);
       expect(repo.linesForRow(midRow!)[0].text, '');
 
       gate.complete();
       await future;
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.inFlightIndexes.isEmpty,
+      );
 
       final finalRow = await repo.transcriptRowById(state.aiTranscriptId!);
       expect(repo.linesForRow(finalRow!)[0].text, 'ZH:Hello');
@@ -171,9 +196,11 @@ void main() {
       fake.errorCount = 999;
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      final state = container.read(autoTranslateCtrlProvider(mediaId));
+      final state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.status == AutoTranslateStatus.blocked,
+      );
       expect(state.status, AutoTranslateStatus.blocked);
       expect(state.blockReason, AutoTranslateBlockReason.auth);
     });
@@ -184,9 +211,11 @@ void main() {
       fake.errorCount = 999;
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      final state = container.read(autoTranslateCtrlProvider(mediaId));
+      final state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.status == AutoTranslateStatus.blocked,
+      );
       expect(state.status, AutoTranslateStatus.blocked);
       expect(state.blockReason, AutoTranslateBlockReason.credits);
       expect(state.creditsFailure?.message, 'no credits');
@@ -198,9 +227,11 @@ void main() {
       fake.errorCount = 999;
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-
-      final state = container.read(autoTranslateCtrlProvider(mediaId));
+      final state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.failedLineIndexes.contains(0),
+      );
       expect(state.failedLineIndexes, contains(0));
       expect(state.status, AutoTranslateStatus.active);
       expect(fake.calls.length, kAutoTranslateMaxLineAttempts);
@@ -212,9 +243,12 @@ void main() {
       fake.errorCount = 1;
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      final state = container.read(autoTranslateCtrlProvider(mediaId));
+      await fake.waitForCallCount(2);
+      final state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.inFlightIndexes.isEmpty,
+      );
       expect(state.failedLineIndexes, isNot(contains(0)));
       expect(fake.calls.length, 2);
 
@@ -226,7 +260,7 @@ void main() {
       final ctrl = container.read(autoTranslateCtrlProvider(mediaId).notifier);
 
       ctrl.requestTranslateLine(2);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       expect(fake.calls, isEmpty);
     });
@@ -242,9 +276,11 @@ void main() {
       );
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      final updated = container.read(autoTranslateCtrlProvider(mediaId));
+      final updated = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.status == AutoTranslateStatus.blocked,
+      );
       expect(updated.status, AutoTranslateStatus.blocked);
       expect(updated.blockReason, AutoTranslateBlockReason.stalePrimary);
     });

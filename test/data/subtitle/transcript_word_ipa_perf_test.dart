@@ -132,8 +132,7 @@ void main() {
       sw.stop();
 
       final medianMs = sw.elapsedMicroseconds / runs / 1000;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'familiar IPA rebuild ($mode): '
         '${medianMs.toStringAsFixed(3)} ms/pass '
         '(${words.length} visible words, sink=$sink)',
@@ -164,8 +163,7 @@ void main() {
       }
 
       final medianMs = elapsedUs / runs / 1000;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'transcript readiness scan: ${medianMs.toStringAsFixed(3)} ms/pass '
         '($_kTranscriptLines fresh lines, sink=$sink)',
       );

@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
-import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -40,54 +39,8 @@ import 'package:enjoy_player/features/player/domain/player_settings.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../helpers/fake_mic_recorder.dart';
 import '../../../../helpers/temp_dir_cleanup.dart';
-import '../../../../support/fake_player_engine.dart';
-
-class _FakePreviewPlayer implements RecordingPreviewPlayback {
-  @override
-  String? get loadedPath => null;
-
-  @override
-  Stream<bool> get playing => const Stream<bool>.empty();
-
-  @override
-  Stream<Duration> get position => const Stream<Duration>.empty();
-
-  @override
-  Stream<Duration> get duration => const Stream<Duration>.empty();
-
-  @override
-  Future<void> play(String path) async {}
-
-  @override
-  Future<void> seek(Duration position) async {}
-
-  @override
-  Future<void> playClip(String path, Duration start, Duration end) async {}
-
-  @override
-  Future<void> playOrPauseTake(String path) async {}
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  Future<void> dispose() async {}
-}
-
-class _NoopInputDeviceCtrl extends RecordingInputDeviceCtrl {
-  @override
-  Future<RecordingInputDeviceState> build() async =>
-      const RecordingInputDeviceState(
-        devices: [],
-        selectedId: null,
-        persistedId: null,
-      );
-
-  @override
-  Future<void> refresh() async {}
-}
+import '../../../../fakes/fakes.dart';
 
 class _TestTakeStoreFactory extends ShadowTakeStoreFactory {
   _TestTakeStoreFactory({
@@ -462,7 +415,7 @@ void main() {
       final tempDir = Directory.systemTemp.createTempSync('dock_notice');
       addTearDown(() => deleteTempDir(tempDir));
       final recorder = FakeMicRecorder()..permissionGranted = false;
-      final preview = _FakePreviewPlayer();
+      final preview = FakeRecordingPreviewPlayer();
       final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
       final container = ProviderContainer(
         overrides: [
@@ -472,7 +425,7 @@ void main() {
           playerControllerProvider.overrideWith(_SessionController.new),
           recordingPreviewPlayerProvider.overrideWithValue(preview),
           recordingInputDeviceCtrlProvider.overrideWith(
-            _NoopInputDeviceCtrl.new,
+            FakeRecordingInputDeviceCtrl.new,
           ),
           mediaAnalysisInputProvider('m1').overrideWith((ref) => null),
           shadowTakeStoreFactoryProvider.overrideWithValue(

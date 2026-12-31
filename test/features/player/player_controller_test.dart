@@ -196,31 +196,33 @@ void main() {
     });
 
     test('openMedia ignores stale completion when superseded', () async {
-      fake.openDelay = () =>
-          Future<void>.delayed(const Duration(milliseconds: 250));
+      final gate = Completer<void>();
+      fake.openDelay = () => gate.future;
       final idA = await insertMedia(id: 'a');
       final idB = await insertMedia(id: 'b');
 
       final n = container.read(playerControllerProvider.notifier);
       final f1 = n.openMedia(idA);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
       final f2 = n.openMedia(idB);
+      gate.complete();
       await Future.wait([f1, f2]);
 
       expect(container.read(playerControllerProvider)?.mediaId, idB);
     });
 
     test('clear invalidates in-flight openMedia', () async {
-      fake.openDelay = () =>
-          Future<void>.delayed(const Duration(milliseconds: 250));
+      final gate = Completer<void>();
+      fake.openDelay = () => gate.future;
       final idA = await insertMedia(id: 'a');
       final idB = await insertMedia(id: 'b');
 
       final n = container.read(playerControllerProvider.notifier);
       final f1 = n.openMedia(idA);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await pumpEventQueue();
       await n.clear();
       final f2 = n.openMedia(idB);
+      gate.complete();
       await Future.wait([f1, f2]);
 
       expect(container.read(playerControllerProvider)?.mediaId, idB);
@@ -257,7 +259,7 @@ void main() {
 
       fake.emitPosition(const Duration(milliseconds: 500));
 
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(fake.seekCalls, isNotEmpty);
       expect(fake.seekCalls.last, const Duration(milliseconds: 2000));
@@ -280,7 +282,7 @@ void main() {
             );
 
         fake.emitPosition(const Duration(milliseconds: 4950));
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await pumpEventQueue();
         expect(
           fake.pauseCallCount,
           0,
@@ -288,7 +290,7 @@ void main() {
         );
 
         fake.emitPosition(const Duration(milliseconds: 4970));
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await pumpEventQueue();
         expect(fake.pauseCallCount, greaterThanOrEqualTo(1));
         expect(fake.seekCalls.last, const Duration(milliseconds: 2000));
       },
@@ -311,15 +313,15 @@ void main() {
             );
 
         fake.emitPosition(const Duration(milliseconds: 4850));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await pumpEventQueue();
         expect(fake.pauseCallCount, 0);
 
         fake.emitPosition(const Duration(milliseconds: 4900));
-        await Future<void>.delayed(const Duration(milliseconds: 10));
+        await pumpEventQueue();
         expect(fake.pauseCallCount, 0);
 
         fake.emitPosition(const Duration(milliseconds: 4960));
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await pumpEventQueue();
         expect(fake.pauseCallCount, greaterThanOrEqualTo(1));
         expect(fake.seekCalls.last, const Duration(milliseconds: 2000));
       },
@@ -345,7 +347,7 @@ void main() {
         fake.seekGate = gate;
 
         fake.emitPosition(const Duration(milliseconds: 4970));
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await pumpEventQueue();
         expect(fake.pauseCallCount, 1);
         expect(fake.seekCalls.last, const Duration(milliseconds: 2000));
         final seeksWhileRewinding = fake.seekCalls.length;
@@ -353,7 +355,7 @@ void main() {
         fake.emitPosition(const Duration(milliseconds: 4980));
         fake.emitPosition(const Duration(milliseconds: 4990));
         final clampFuture = n.seekToSeconds(2.5);
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+        await pumpEventQueue();
 
         expect(
           fake.pauseCallCount,
@@ -767,7 +769,7 @@ void main() {
         final n = container.read(playerControllerProvider.notifier);
         await n.openMedia(id);
         fake.emitDuration(const Duration(seconds: 91));
-        await Future<void>.delayed(const Duration(milliseconds: 120));
+        await pumpEventQueue();
         final row = await db.videoDao.getById(id);
         expect(row!.durationSeconds, 91);
       },
@@ -785,14 +787,14 @@ void main() {
         fake.emitDuration(const Duration(seconds: 10));
 
         fake.emitCompleted();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(fake.seekCalls, contains(Duration.zero));
         expect(fake.playCallCount, greaterThanOrEqualTo(1));
 
         final seeksAfterFirst = fake.seekCalls.length;
 
         fake.emitCompleted();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           fake.seekCalls.length,
           seeksAfterFirst + 1,
@@ -813,10 +815,10 @@ void main() {
 
         fake.emitCompleted();
         fake.emitCompleted();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
 
         final seeksAfterBurst = fake.seekCalls.length;
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           fake.seekCalls.length,
           seeksAfterBurst,
@@ -839,7 +841,7 @@ void main() {
         n.abandonPendingOpen();
 
         fake.emitCompleted();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           fake.seekCalls.where((d) => d == Duration.zero).length,
           0,
@@ -861,7 +863,7 @@ void main() {
 
       final seeksBefore = fake.seekCalls.length;
       fake.emitCompleted();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(
         fake.seekCalls.length,
         seeksBefore,
@@ -869,7 +871,7 @@ void main() {
       );
 
       fake.emitCompleted();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.seekCalls.length, seeksBefore);
     });
 
@@ -894,7 +896,7 @@ void main() {
             );
 
         fake.emitCompleted();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           fake.seekCalls.last,
           const Duration(seconds: 3),
@@ -916,7 +918,7 @@ void main() {
 
         final seeksBefore = fake.seekCalls.length;
         fake.emitCompleted();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           fake.seekCalls.length,
           seeksBefore,
@@ -939,7 +941,7 @@ void main() {
         final seeksAfterClear = fake.seekCalls.length;
 
         fake.emitCompleted();
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(
           fake.seekCalls.length,
           seeksAfterClear,
@@ -960,7 +962,7 @@ void main() {
 
         fake.emitCompleted();
         await n.seekToSeconds(5.0);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
 
         expect(fake.seekCalls, contains(const Duration(seconds: 5)));
       },
@@ -1366,7 +1368,7 @@ void main() {
 Future<void> _settleYoutubeRefresh(FakePlayerEngine fake) async {
   for (var i = 0; i < 20; i++) {
     fake.emitBuffering(false);
-    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await pumpEventQueue();
   }
   await pumpEventQueue();
 }

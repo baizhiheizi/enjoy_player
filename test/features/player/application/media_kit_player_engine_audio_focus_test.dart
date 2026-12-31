@@ -5,174 +5,12 @@ import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
 import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:media_kit/media_kit.dart' as mk;
 
-final class _FakeAudioSession implements AudioSessionAdapter {
-  final interruptionsController =
-      StreamController<AudioInterruptionEvent>.broadcast();
-  final noisyController = StreamController<void>.broadcast();
-  final events = <String>[];
-  bool setActiveResult = true;
-
-  @override
-  Future<void> configurePlayback() async => events.add('configurePlayback');
-
-  @override
-  Future<void> configureRecording() async => events.add('configureRecording');
-
-  @override
-  Future<bool> setActive(bool active) async {
-    events.add('setActive($active)');
-    return !active || setActiveResult;
-  }
-
-  @override
-  Stream<AudioInterruptionEvent> get interruptions =>
-      interruptionsController.stream;
-
-  @override
-  Stream<void> get becomingNoisy => noisyController.stream;
-
-  @override
-  Future<void> dispose() async {}
-
-  Future<void> close() async {
-    await interruptionsController.close();
-    await noisyController.close();
-  }
-}
-
-final class _FakeMkPlayer implements mk.Player {
-  _FakeMkPlayer() {
-    stream = mk.PlayerStream(
-      const Stream.empty(),
-      playingController.stream,
-      completedController.stream,
-      positionController.stream,
-      durationController.stream,
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-      const Stream.empty(),
-    );
-  }
-
-  final positionController = StreamController<Duration>.broadcast();
-  final durationController = StreamController<Duration>.broadcast();
-  final playingController = StreamController<bool>.broadcast();
-  final completedController = StreamController<bool>.broadcast();
-
-  bool _playing = false;
-  int openCalls = 0;
-  int playCalls = 0;
-  int pauseCalls = 0;
-  int stopCalls = 0;
-  Completer<void>? openEntered;
-  Completer<void>? openGate;
-  Object? openError;
-  Object? playError;
-  bool setPlayingBeforePlayError = false;
-  Object? playOrPauseError;
-
-  @override
-  mk.PlayerState get state => mk.PlayerState(playing: _playing);
-
-  @override
-  late final mk.PlayerStream stream;
-
-  @override
-  Future<void> open(mk.Playable playable, {bool play = true}) async {
-    openCalls++;
-    openEntered?.complete();
-    final gate = openGate;
-    if (gate != null) {
-      openGate = null;
-      await gate.future;
-    }
-    final err = openError;
-    if (err != null) {
-      openError = null;
-      throw err;
-    }
-  }
-
-  @override
-  Future<void> play() async {
-    playCalls++;
-    final err = playError;
-    if (err != null) {
-      playError = null;
-      if (setPlayingBeforePlayError) {
-        _playing = true;
-        playingController.add(true);
-      }
-      throw err;
-    }
-    _playing = true;
-    playingController.add(true);
-  }
-
-  @override
-  Future<void> playOrPause() async {
-    final err = playOrPauseError;
-    if (err != null) {
-      playOrPauseError = null;
-      throw err;
-    }
-    if (_playing) {
-      await pause();
-    } else {
-      await play();
-    }
-  }
-
-  @override
-  Future<void> pause() async {
-    pauseCalls++;
-    _playing = false;
-    playingController.add(false);
-  }
-
-  @override
-  Future<void> stop() async {
-    stopCalls++;
-    _playing = false;
-    playingController.add(false);
-  }
-
-  @override
-  Future<void> dispose() async {
-    await Future.wait([
-      positionController.close(),
-      durationController.close(),
-      playingController.close(),
-      completedController.close(),
-    ]);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import '../../../fakes/fakes.dart';
 
 void main() {
   test('calls ensureInitialized lazily before creating player and coordinates audio focus', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter();
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(() async {
       await coordinator.dispose();
@@ -180,7 +18,7 @@ void main() {
     });
 
     final events = <String>[];
-    final fakePlayer = _FakeMkPlayer();
+    final fakePlayer = FakeMkPlayer();
     final engine = MediaKitPlayerEngine(
       audioFocus: coordinator,
       ensureInitialized: () => events.add('init'),
@@ -211,14 +49,14 @@ void main() {
   test(
     'open and play respect capture block, focus denial, and mid-open capture',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter();
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(() async {
         await coordinator.dispose();
         await session.close();
       });
 
-      final fakePlayer = _FakeMkPlayer();
+      final fakePlayer = FakeMkPlayer();
       final engine = MediaKitPlayerEngine(
         audioFocus: coordinator,
         ensureInitialized: () {},
@@ -265,7 +103,7 @@ void main() {
   test(
     'cold-start default engine bootstraps audio focus without any preview',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter();
       addTearDown(() async {
         await AudioFocusCoordinator.resetProcessActiveForTesting();
         await session.close();
@@ -279,7 +117,7 @@ void main() {
         ),
       );
 
-      final fakePlayer = _FakeMkPlayer();
+      final fakePlayer = FakeMkPlayer();
       final engine = MediaKitPlayerEngine(
         useProcessAudioFocus: true,
         ensureInitialized: () {},
@@ -300,14 +138,14 @@ void main() {
   test(
     'interruption arriving during delayed open stops playback before resume',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter();
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(() async {
         await coordinator.dispose();
         await session.close();
       });
 
-      final fakePlayer = _FakeMkPlayer();
+      final fakePlayer = FakeMkPlayer();
       final engine = MediaKitPlayerEngine(
         audioFocus: coordinator,
         ensureInitialized: () {},
@@ -338,14 +176,14 @@ void main() {
   );
 
   test('stale delayed open A does not stop or release focus for superseding open B', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter();
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(() async {
       await coordinator.dispose();
       await session.close();
     });
 
-    final fakePlayer = _FakeMkPlayer();
+    final fakePlayer = FakeMkPlayer();
     final engine = MediaKitPlayerEngine(
       audioFocus: coordinator,
       ensureInitialized: () {},
@@ -382,14 +220,14 @@ void main() {
   test(
     'current open throwing in native open or play releases focus and rethrows',
     () async {
-      final session = _FakeAudioSession();
+      final session = FakeAudioSessionAdapter();
       final coordinator = AudioFocusCoordinator(sessionAdapter: session);
       addTearDown(() async {
         await coordinator.dispose();
         await session.close();
       });
 
-      final fakePlayer = _FakeMkPlayer()..openError = StateError('open-failed');
+      final fakePlayer = FakeMkPlayer()..openError = StateError('open-failed');
       final engine = MediaKitPlayerEngine(
         audioFocus: coordinator,
         ensureInitialized: () {},
@@ -417,14 +255,14 @@ void main() {
   );
 
   test('stale delayed open A throwing after open B rethrows without releasing B focus', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter();
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(() async {
       await coordinator.dispose();
       await session.close();
     });
 
-    final fakePlayer = _FakeMkPlayer();
+    final fakePlayer = FakeMkPlayer();
     final engine = MediaKitPlayerEngine(
       audioFocus: coordinator,
       ensureInitialized: () {},
@@ -459,14 +297,14 @@ void main() {
   });
 
   test('play and playOrPause throwing while idle release focus; play throwing while playing preserves focus', () async {
-    final session = _FakeAudioSession();
+    final session = FakeAudioSessionAdapter();
     final coordinator = AudioFocusCoordinator(sessionAdapter: session);
     addTearDown(() async {
       await coordinator.dispose();
       await session.close();
     });
 
-    final fakePlayer = _FakeMkPlayer()..playError = StateError('play-boom');
+    final fakePlayer = FakeMkPlayer()..playError = StateError('play-boom');
     final engine = MediaKitPlayerEngine(
       audioFocus: coordinator,
       ensureInitialized: () {},

@@ -7,7 +7,6 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/application/discover_feed_join.dart';
-import 'package:enjoy_player/features/discover/data/discover_repository.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
@@ -19,6 +18,8 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../fakes/fakes.dart';
 
 const _channelId = 'UC_sub_001';
 
@@ -58,20 +59,6 @@ Stream<List<DiscoverFeedItem>> _feedItems(Stream<List<FeedEntry>> feed) =>
       ),
     );
 
-class _FakeDiscoverRepository extends DiscoverRepository {
-  _FakeDiscoverRepository(super.db, {required super.libraryRepository});
-
-  @override
-  Stream<List<DiscoverChannel>> watchSubscriptions() => const Stream.empty();
-
-  @override
-  Stream<List<FeedEntry>> watchTimeline() => const Stream.empty();
-
-  @override
-  Stream<List<FeedEntry>> watchChannelFeed(String channelId) =>
-      const Stream.empty();
-}
-
 late AppDatabase _db;
 
 Widget _wrap({
@@ -83,7 +70,7 @@ Widget _wrap({
     overrides: [
       appDatabaseProvider.overrideWithValue(_db),
       discoverRepositoryProvider.overrideWithValue(
-        _FakeDiscoverRepository(
+        FakeDiscoverRepository(
           _db,
           libraryRepository: MediaLibraryRepository(_db, FileStorage()),
         ),
@@ -94,7 +81,7 @@ Widget _wrap({
         (ref, channelId) => _feedItems(timeline),
       ),
       discoverRefreshStateProvider.overrideWith(
-        () => _FakeRefreshState(refreshing: refreshing),
+        () => FakeDiscoverRefreshState(refreshing: refreshing),
       ),
     ],
     child: const MaterialApp(
@@ -107,23 +94,6 @@ Widget _wrap({
       home: Scaffold(body: DiscoverScreen()),
     ),
   );
-}
-
-class _FakeRefreshState extends DiscoverRefreshState {
-  _FakeRefreshState({required this.refreshing});
-
-  final bool refreshing;
-
-  @override
-  bool build() => refreshing;
-
-  @override
-  Future<DiscoverRefreshResult> refresh({bool force = false}) async {
-    return const DiscoverRefreshResult(
-      refreshedChannels: 0,
-      failedChannelIds: [],
-    );
-  }
 }
 
 void main() {

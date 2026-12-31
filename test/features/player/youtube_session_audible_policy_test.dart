@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_audible_playback_policy.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Behaviour coverage for [YoutubeAudiblePlaybackPolicy] — the mute-start →
@@ -51,23 +54,25 @@ void main() {
       await session.closeStreams();
     });
 
-    test('restores volume via fallback when progress never arrives', () async {
-      final session = YoutubeSession()..resetForOpen('abc12345678');
-      var restoreCalls = 0;
-      final policy = YoutubeAudiblePlaybackPolicy(
-        session: session,
-        reapplyVolume: () async => restoreCalls++,
-        healPlay: () async {},
-        volumeRestoreDelay: Duration.zero,
-        volumeRestoreFallback: const Duration(milliseconds: 80),
-      );
+    test('restores volume via fallback when progress never arrives', () {
+      fakeAsync((async) {
+        final session = YoutubeSession()..resetForOpen('abc12345678');
+        var restoreCalls = 0;
+        final policy = YoutubeAudiblePlaybackPolicy(
+          session: session,
+          reapplyVolume: () async => restoreCalls++,
+          healPlay: () async {},
+          volumeRestoreDelay: Duration.zero,
+          volumeRestoreFallback: const Duration(milliseconds: 80),
+        );
 
-      session.notePlayingConfirmed();
-      policy.onPlaying();
-      await Future<void>.delayed(const Duration(milliseconds: 120));
+        session.notePlayingConfirmed();
+        policy.onPlaying();
+        async.elapse(const Duration(milliseconds: 80));
 
-      expect(restoreCalls, 1);
-      await session.closeStreams();
+        expect(restoreCalls, 1);
+        unawaited(session.closeStreams());
+      });
     });
 
     test(
@@ -121,31 +126,32 @@ void main() {
       },
     );
 
-    test('DOM pause abandons the pending restore', () async {
-      final session = YoutubeSession()..resetForOpen('abc12345678');
-      var restoreCalls = 0;
-      final policy = YoutubeAudiblePlaybackPolicy(
-        session: session,
-        reapplyVolume: () async => restoreCalls++,
-        healPlay: () async {},
-        volumeRestoreFallback: const Duration(milliseconds: 80),
-      );
+    test('DOM pause abandons the pending restore', () {
+      fakeAsync((async) {
+        final session = YoutubeSession()..resetForOpen('abc12345678');
+        var restoreCalls = 0;
+        final policy = YoutubeAudiblePlaybackPolicy(
+          session: session,
+          reapplyVolume: () async => restoreCalls++,
+          healPlay: () async {},
+          volumeRestoreFallback: const Duration(milliseconds: 80),
+        );
 
-      session.notePlayingConfirmed();
-      policy.onPlaying();
-      policy.onPause();
+        session.notePlayingConfirmed();
+        policy.onPlaying();
+        policy.onPause();
 
-      expect(session.volumeRestorePending, isFalse);
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(restoreCalls, 0);
-      await session.closeStreams();
+        expect(session.volumeRestorePending, isFalse);
+        async.elapse(const Duration(milliseconds: 120));
+        expect(restoreCalls, 0);
+        unawaited(session.closeStreams());
+      });
     });
   });
 
   group('post-restore heal', () {
-    test(
-      'heals a pause that immediately followed the volume restore',
-      () async {
+    test('heals a pause that immediately followed the volume restore', () {
+      fakeAsync((async) {
         final session = YoutubeSession()..resetForOpen('abc12345678');
         var healCalls = 0;
         final policy = YoutubeAudiblePlaybackPolicy(
@@ -161,83 +167,89 @@ void main() {
         policy.onPlaybackProgress(const Duration(milliseconds: 100));
         policy.onPlaybackProgress(const Duration(milliseconds: 200));
 
-        await Future<void>.delayed(Duration.zero);
+        async.flushMicrotasks();
         session.notePauseConfirmed();
 
-        await Future<void>.delayed(const Duration(milliseconds: 60));
+        async.elapse(const Duration(milliseconds: 20));
         expect(healCalls, 1);
-        await session.closeStreams();
-      },
-    );
-
-    test('no heal when playback survives the volume restore', () async {
-      final session = YoutubeSession()..resetForOpen('abc12345678');
-      var healCalls = 0;
-      final policy = YoutubeAudiblePlaybackPolicy(
-        session: session,
-        reapplyVolume: () async {},
-        healPlay: () async => healCalls++,
-        volumeRestoreDelay: Duration.zero,
-        postRestoreHealDelay: const Duration(milliseconds: 20),
-      );
-
-      session.notePlayingConfirmed();
-      policy.onPlaying();
-      policy.onPlaybackProgress(const Duration(milliseconds: 100));
-      policy.onPlaybackProgress(const Duration(milliseconds: 200));
-
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-      expect(healCalls, 0);
-      await session.closeStreams();
+        unawaited(session.closeStreams());
+      });
     });
 
-    test('stale heal is skipped when a new document re-arms restore', () async {
-      final session = YoutubeSession()..resetForOpen('abc12345678');
-      var healCalls = 0;
-      final policy = YoutubeAudiblePlaybackPolicy(
-        session: session,
-        reapplyVolume: () async {},
-        healPlay: () async => healCalls++,
-        volumeRestoreDelay: Duration.zero,
-        postRestoreHealDelay: const Duration(milliseconds: 20),
-      );
+    test('no heal when playback survives the volume restore', () {
+      fakeAsync((async) {
+        final session = YoutubeSession()..resetForOpen('abc12345678');
+        var healCalls = 0;
+        final policy = YoutubeAudiblePlaybackPolicy(
+          session: session,
+          reapplyVolume: () async {},
+          healPlay: () async => healCalls++,
+          volumeRestoreDelay: Duration.zero,
+          postRestoreHealDelay: const Duration(milliseconds: 20),
+        );
 
-      session.notePlayingConfirmed();
-      policy.onPlaying();
-      policy.onPlaybackProgress(const Duration(milliseconds: 100));
-      policy.onPlaybackProgress(const Duration(milliseconds: 200));
-      await Future<void>.delayed(Duration.zero);
+        session.notePlayingConfirmed();
+        policy.onPlaying();
+        policy.onPlaybackProgress(const Duration(milliseconds: 100));
+        policy.onPlaybackProgress(const Duration(milliseconds: 200));
 
-      session.noteWatchDocumentLoaded();
-      session.notePauseConfirmed();
-
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-      expect(healCalls, 0);
-      await session.closeStreams();
+        async.elapse(const Duration(milliseconds: 60));
+        expect(healCalls, 0);
+        unawaited(session.closeStreams());
+      });
     });
 
-    test('heal defers to a just-fired D8 retry (no double play)', () async {
-      final session = YoutubeSession()..resetForOpen('abc12345678');
-      var healCalls = 0;
-      final policy = YoutubeAudiblePlaybackPolicy(
-        session: session,
-        reapplyVolume: () async {},
-        healPlay: () async => healCalls++,
-        volumeRestoreDelay: Duration.zero,
-        postRestoreHealDelay: const Duration(milliseconds: 50),
-      );
+    test('stale heal is skipped when a new document re-arms restore', () {
+      fakeAsync((async) {
+        final session = YoutubeSession()..resetForOpen('abc12345678');
+        var healCalls = 0;
+        final policy = YoutubeAudiblePlaybackPolicy(
+          session: session,
+          reapplyVolume: () async {},
+          healPlay: () async => healCalls++,
+          volumeRestoreDelay: Duration.zero,
+          postRestoreHealDelay: const Duration(milliseconds: 20),
+        );
 
-      session.notePlayingConfirmed();
-      policy.onPlaying();
-      policy.onPlaybackProgress(const Duration(milliseconds: 100));
-      policy.onPlaybackProgress(const Duration(milliseconds: 200));
-      await Future<void>.delayed(Duration.zero);
-      session.notePauseConfirmed();
-      session.noteAutoPlayRetry();
+        session.notePlayingConfirmed();
+        policy.onPlaying();
+        policy.onPlaybackProgress(const Duration(milliseconds: 100));
+        policy.onPlaybackProgress(const Duration(milliseconds: 200));
+        async.flushMicrotasks();
 
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(healCalls, 0);
-      await session.closeStreams();
+        session.noteWatchDocumentLoaded();
+        session.notePauseConfirmed();
+
+        async.elapse(const Duration(milliseconds: 60));
+        expect(healCalls, 0);
+        unawaited(session.closeStreams());
+      });
+    });
+
+    test('heal defers to a just-fired D8 retry (no double play)', () {
+      fakeAsync((async) {
+        final session = YoutubeSession()..resetForOpen('abc12345678');
+        var healCalls = 0;
+        final policy = YoutubeAudiblePlaybackPolicy(
+          session: session,
+          reapplyVolume: () async {},
+          healPlay: () async => healCalls++,
+          volumeRestoreDelay: Duration.zero,
+          postRestoreHealDelay: const Duration(milliseconds: 50),
+        );
+
+        session.notePlayingConfirmed();
+        policy.onPlaying();
+        policy.onPlaybackProgress(const Duration(milliseconds: 100));
+        policy.onPlaybackProgress(const Duration(milliseconds: 200));
+        async.flushMicrotasks();
+        session.notePauseConfirmed();
+        session.noteAutoPlayRetry();
+
+        async.elapse(const Duration(milliseconds: 120));
+        expect(healCalls, 0);
+        unawaited(session.closeStreams());
+      });
     });
   });
 }

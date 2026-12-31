@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -144,8 +146,7 @@ void main() {
       sw.stop();
 
       final medianMs = sw.elapsedMilliseconds / runs;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'subtitle parse: ${medianMs.toStringAsFixed(2)} ms/run (5000 cues)',
       );
       expect(medianMs, lessThan(500));

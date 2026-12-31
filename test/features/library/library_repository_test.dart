@@ -725,7 +725,7 @@ void main() {
 
       final emissions = <List<Media>>[];
       final sub = MediaRegistry(db).watchAll().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(1));
       expect(emissions.first, hasLength(1));
 
@@ -753,7 +753,7 @@ void main() {
           updatedAt: now,
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(1));
 
       await db.audioDao.insertRow(
@@ -780,7 +780,7 @@ void main() {
           updatedAt: now,
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(emissions, hasLength(2));
       expect(emissions.last.single.title, 'renamed');
 
@@ -790,7 +790,7 @@ void main() {
     test('watchAll emits once for an empty library', () async {
       final emissions = <List<Media>>[];
       final sub = MediaRegistry(db).watchAll().listen(emissions.add);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
 
       expect(emissions, hasLength(1));
       expect(emissions.single, isEmpty);

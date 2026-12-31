@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -223,8 +225,9 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
       sw.stop();
-      // ignore: avoid_print
-      print('media_card_grid_fling_10_passes=${sw.elapsedMilliseconds}ms');
+      stdout.writeln(
+        'media_card_grid_fling_10_passes=${sw.elapsedMilliseconds}ms',
+      );
     },
   );
 
@@ -259,8 +262,7 @@ void main() {
       }
       sw.stop();
       expect(debugLookupMarkdownBuildCount, 1);
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'lookup_markdown_memo_2000=${sw.elapsedMicroseconds / 1000}ms sink=$sink',
       );
     },

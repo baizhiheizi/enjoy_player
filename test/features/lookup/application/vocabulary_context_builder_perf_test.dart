@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -551,8 +552,7 @@ void main() {
         sink += pass(scenarios);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy resolve: ${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
       );
     },
@@ -583,8 +583,7 @@ void main() {
         sink += pass(scenarios);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'single-strip resolve: ${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
       );
     },
@@ -604,8 +603,7 @@ void main() {
         sink += _openPairPassLegacy(scenarios);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'legacy open pair: ${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
       );
     },
@@ -625,8 +623,7 @@ void main() {
         sink += _openPairPassProd(scenarios);
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'single-resolution open: ${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
       );
     },

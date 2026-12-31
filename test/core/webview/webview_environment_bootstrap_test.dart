@@ -10,11 +10,7 @@ import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
 import 'package:enjoy_player/core/webview/webview_environment_bootstrap.dart';
 
 import '../../helpers/temp_dir_cleanup.dart';
-
-class _FakeWebViewEnvironment implements WebViewEnvironment {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
+import '../../fakes/fakes.dart';
 
 void main() {
   test(
@@ -32,7 +28,7 @@ void main() {
         },
         createEnvironment: (_) async {
           createCalls++;
-          return _FakeWebViewEnvironment();
+          return FakeWebViewEnvironment();
         },
       );
 
@@ -56,7 +52,7 @@ void main() {
       deleteTempDir(tempRoot);
     });
 
-    final created = _FakeWebViewEnvironment();
+    final created = FakeWebViewEnvironment();
     final createCompleter = Completer<WebViewEnvironment?>();
     WebViewEnvironmentSettings? capturedSettings;
     var createCalls = 0;
@@ -152,7 +148,7 @@ void main() {
         userDataFolderName: 'WebView2',
         logLabel: 'WebView2',
         resolveSupportDirectory: () async => throw StateError('no support dir'),
-        createEnvironment: (_) async => _FakeWebViewEnvironment(),
+        createEnvironment: (_) async => FakeWebViewEnvironment(),
       );
 
       expect(await bootstrap.ensure(), isNull);

@@ -312,8 +312,7 @@ void main() {
       }
       sw.stop();
 
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'CRAFT_DAY_BENCH[$mode]: ${sw.elapsedMicroseconds} us total '
         '(${(sw.elapsedMicroseconds / passes).toStringAsFixed(1)} us/pass, '
         'sink=$sink)',

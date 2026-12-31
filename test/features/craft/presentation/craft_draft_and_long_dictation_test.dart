@@ -350,9 +350,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (container.read(craftEntriesControllerProvider).isCapturing) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
       await tester.pump();
@@ -371,9 +369,7 @@ void main() {
             container.read(craftEntriesControllerProvider).isVoicePaused) {
           break;
         }
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
       await tester.pump();
@@ -388,9 +384,7 @@ void main() {
             !container.read(craftEntriesControllerProvider).isVoicePaused) {
           break;
         }
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
       await tester.pump();
@@ -525,9 +519,7 @@ void main() {
     await tester.pump();
     for (var i = 0; i < 40; i++) {
       if (recorder.startedPaths.isNotEmpty) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => pumpEventQueue());
       await tester.pump();
     }
     await tester.pump();
@@ -540,9 +532,7 @@ void main() {
     await tester.pump();
     for (var i = 0; i < 40; i++) {
       if (find.text('Dictated sentence.').evaluate().isNotEmpty) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
+      await tester.runAsync(() => pumpEventQueue());
       await tester.pump();
     }
     expect(find.text('Dictated sentence.'), findsOneWidget);
@@ -656,9 +646,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (!file.existsSync()) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
       await tester.pumpAndSettle();
@@ -730,9 +718,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (recorder.startedPaths.isNotEmpty) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
       await tester.pump();
@@ -774,9 +760,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (recorder.startedPaths.isNotEmpty) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
       await tester.pump();
@@ -789,9 +773,7 @@ void main() {
       stopCompleter.complete(orphanedWav.path);
       for (var i = 0; i < 40; i++) {
         if (!orphanedWav.existsSync()) break;
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
+        await tester.runAsync(() => pumpEventQueue());
         await tester.pump();
       }
 

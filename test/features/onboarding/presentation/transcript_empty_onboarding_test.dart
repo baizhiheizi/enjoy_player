@@ -33,7 +33,9 @@ void main() {
   tearDown(() {
     try {
       ShowcaseView.get().unregister();
-    } on Object {} // ignore: empty_catches
+    } on Object catch (_) {
+      return;
+    }
   });
 
   testWidgets('YouTube empty state shows Fetch transcript CTA', (tester) async {

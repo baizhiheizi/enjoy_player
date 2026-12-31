@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -238,8 +239,7 @@ void main() {
       }
       sw.stop();
       final msPerPass = sw.elapsedMicroseconds / runs / 1000;
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'mergeUserPitchOntoReference: ${msPerPass.toStringAsFixed(3)} ms/pass (sink=$sink)',
       );
       expect(msPerPass, lessThan(20));

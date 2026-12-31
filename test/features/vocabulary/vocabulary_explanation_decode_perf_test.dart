@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'dart:math';
 
@@ -358,11 +359,10 @@ void main() {
         sink += freshDecodeDictionary(blob)!.senses.length;
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'fresh dictionary decode: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -385,11 +385,10 @@ void main() {
         sink += decodeDictionaryExplanation(blob)!.senses.length;
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'cached dictionary decode: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -416,11 +415,10 @@ void main() {
         )!.senses.length;
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'cached dictionary decode (copy key): '
         '${sw.elapsedMicroseconds / 1000.0} ms (sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -440,11 +438,10 @@ void main() {
         sink += freshParseMarkdown(md).sections.length;
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'fresh markdown parse: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 
@@ -464,11 +461,10 @@ void main() {
         sink += parseContextualMarkdownDocument(md).sections.length;
       }
       sw.stop();
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'cached markdown parse: ${sw.elapsedMicroseconds / 1000.0} ms '
         '(sink $sink)',
-      ); // ignore: avoid_print
+      );
     },
   );
 }

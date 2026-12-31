@@ -195,7 +195,7 @@ void main() {
     test('ignores negative line index', () async {
       final ctrl = container.read(autoTranslateCtrlProvider(mediaId).notifier);
       ctrl.requestTranslateLine(-1);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.calls, isEmpty);
     });
 
@@ -209,12 +209,12 @@ void main() {
         mediaId,
         'some-other-id',
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       final updatedState = container.read(autoTranslateCtrlProvider(mediaId));
       if (updatedState.status != AutoTranslateStatus.active) {
         ctrl.requestTranslateLine(0);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(fake.calls, isEmpty);
       }
     });
@@ -225,14 +225,16 @@ void main() {
       fake.errorCount = 999;
 
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-
-      final stateAfterFail = container.read(autoTranslateCtrlProvider(mediaId));
+      final stateAfterFail = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.failedLineIndexes.contains(0),
+      );
       expect(stateAfterFail.failedLineIndexes, contains(0));
 
       final callsBefore = fake.calls.length;
       ctrl.requestTranslateLine(0);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await pumpEventQueue();
       expect(fake.calls.length, callsBefore);
     });
   });

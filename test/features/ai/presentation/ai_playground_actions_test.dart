@@ -6,19 +6,9 @@ import 'package:enjoy_player/features/ai/application/ai_byok_error_mapping.dart'
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
 import 'package:enjoy_player/features/ai/domain/byok_not_configured_failure.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/assessment_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/dictionary_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/llm_capability.dart';
-import 'package:enjoy_player/features/ai/domain/capabilities/translation_capability.dart';
-import 'package:enjoy_player/features/ai/domain/chat_message.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_request.dart';
-import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
-import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/domain/models/assessment_result.dart';
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
-import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_actions.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_inputs.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -31,113 +21,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../fakes/fakes.dart';
+
 const _settingsPageMarker = 'AI_PROVIDERS_SETTINGS_PAGE';
 
-class _FakeAsr implements AsrCapability {
-  int calls = 0;
-  Object? throwOn;
-  AsrRequest? lastRequest;
-
-  @override
-  Future<AsrResult> transcribe(AsrRequest request) async {
-    calls++;
-    lastRequest = request;
-    final error = throwOn;
-    if (error != null) throw error;
-    return const AsrResult(text: 'fake asr transcription');
-  }
-}
-
-class _FakeLlm implements LlmCapability {
-  int calls = 0;
-  Object? throwOnComplete;
-
-  @override
-  Future<String> generateChatCompletion({
-    required List<ChatMessage> messages,
-    double? temperature,
-    int? maxTokens,
-    Map<String, dynamic>? responseFormat,
-  }) async {
-    calls++;
-    final error = throwOnComplete;
-    if (error != null) throw error;
-    return 'fake chat reply';
-  }
-
-  @override
-  Future<String> generateText({
-    String? systemPrompt,
-    required String userPrompt,
-    double? temperature,
-    int? maxTokens,
-  }) {
-    throw UnimplementedError();
-  }
-}
-
-class _FakeTranslation implements TranslationCapability {
-  @override
-  Future<TranslationResult> translate({
-    required String text,
-    required String sourceLanguage,
-    required String targetLanguage,
-    bool? forceRefresh,
-  }) {
-    throw UnimplementedError();
-  }
-}
-
-class _FakeDictionary implements DictionaryCapability {
-  int calls = 0;
-  Object? throwOnLookup;
-  String? lastWord;
-  DictionaryResult result = const DictionaryResult(
-    word: 'fake',
-    sourceLanguage: 'en',
-    targetLanguage: 'zh',
-    senses: <DictionarySense>[],
-  );
-
-  @override
-  Future<DictionaryResult> lookupDictionary({
-    required String word,
-    required String sourceLanguage,
-    required String targetLanguage,
-    bool? forceRefresh,
-  }) async {
-    calls++;
-    lastWord = word;
-    final error = throwOnLookup;
-    if (error != null) throw error;
-    return result;
-  }
-}
-
-class _FakeAssessment implements AssessmentCapability {
-  int calls = 0;
-  Object? throwOnAssess;
-  AssessmentRequest? lastRequest;
-  AssessmentResult? result;
-
-  @override
-  Future<AssessmentResult> assess(AssessmentRequest request) async {
-    calls++;
-    lastRequest = request;
-    final error = throwOnAssess;
-    if (error != null) throw error;
-    final r = result;
-    if (r == null) throw UnimplementedError('no result configured');
-    return r;
-  }
-}
-
 class _Harness {
-  final asr = _FakeAsr();
-  final llm = _FakeLlm();
-  final translation = _FakeTranslation();
-  final dictionary = _FakeDictionary();
-  final assessment = _FakeAssessment();
+  final asr = FakeAsrCapability();
+  final llm = FakeLlmCapability(unimplementedText: true);
+  final translation = FakeTranslationCapability(unimplemented: true);
+  final dictionary = FakeDictionaryCapability();
+  final assessment = FakeAssessmentCapability();
 
   late final ProviderContainer container = ProviderContainer(
     overrides: [
@@ -343,9 +236,7 @@ void main() {
       'runChat on a BYOK failure hints the settings route and shows a notice with a settings action',
       (tester) async {
         final (harness, l10n) = await _pumpHarness(tester);
-        harness.llm.throwOnComplete = const ByokNotConfiguredFailure(
-          ModalityKind.llm,
-        );
+        harness.llm.error = const ByokNotConfiguredFailure(ModalityKind.llm);
 
         await harness.actions!.runChat();
         await tester.pump();
@@ -376,7 +267,7 @@ void main() {
       'runChat on an AppFailure surfaces the message without a notice',
       (tester) async {
         final (harness, l10n) = await _pumpHarness(tester);
-        harness.llm.throwOnComplete = const NetworkFailure('offline');
+        harness.llm.error = const NetworkFailure('offline');
 
         await harness.actions!.runChat();
         await tester.pump();
@@ -392,7 +283,7 @@ void main() {
       tester,
     ) async {
       final (harness, _) = await _pumpHarness(tester);
-      harness.llm.throwOnComplete = StateError('chat boom');
+      harness.llm.error = StateError('chat boom');
 
       await harness.actions!.runChat();
 
@@ -403,7 +294,7 @@ void main() {
       'runAsr on a BYOK failure routes through the same notice path',
       (tester) async {
         final (harness, l10n) = await _pumpHarness(tester);
-        harness.asr.throwOn = const ByokNotConfiguredFailure(ModalityKind.asr);
+        harness.asr.error = const ByokNotConfiguredFailure(ModalityKind.asr);
         harness.inputs!.setPicked(Uint8List.fromList(const [1]), 'clip.wav');
 
         await harness.actions!.runAsr();
@@ -425,7 +316,7 @@ void main() {
       'runAssessment on an Azure speech exception formats the SDK error',
       (tester) async {
         final (harness, _) = await _pumpHarness(tester);
-        harness.assessment.throwOnAssess = const AzureSpeechException(
+        harness.assessment.error = const AzureSpeechException(
           code: 'BadRequest',
           message: 'bad audio',
         );

@@ -279,8 +279,7 @@ void main() {
         samples.sort();
         rounds.add(samples[samples.length ~/ 2]);
       }
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'pitch-runs playback-loop (${legacy ? 'legacy' : 'memoized'}): '
         '${rounds.map((m) => m.toStringAsFixed(3)).join(' / ')} ms per '
         '$_kTicksPerPass-tick pass (n=$_kSeriesPoints, sink=$sink)',
@@ -338,8 +337,7 @@ void main() {
         samples.sort();
         rounds.add(samples[samples.length ~/ 2]);
       }
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'pitch-runs sweep (${legacy ? 'legacy' : 'memoized'}): '
         '${rounds.map((m) => m.toStringAsFixed(1)).join(' / ')} ms per '
         '$_kSweepSeries-fresh-series sweep (sink=$sink)',

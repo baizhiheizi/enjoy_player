@@ -62,74 +62,6 @@ class _RecordingHotkeysCtrl extends HotkeysCtrl {
   }
 }
 
-class _FakeWindowFullscreen extends WindowFullscreen {
-  _FakeWindowFullscreen({required bool fullscreen})
-    : _isFullscreen = fullscreen;
-
-  bool _isFullscreen;
-
-  @override
-  bool build() => _isFullscreen;
-
-  var setFullscreenCalls = <bool>[];
-  var toggleCalls = 0;
-
-  @override
-  Future<void> setFullscreen(bool value) async {
-    _isFullscreen = value;
-    state = value;
-    setFullscreenCalls.add(value);
-  }
-
-  @override
-  Future<void> toggle() async {
-    toggleCalls++;
-    await setFullscreen(!state);
-  }
-}
-
-class _FakeEchoPracticeSession extends EchoPracticeSession {
-  _FakeEchoPracticeSession({EchoPracticeSessionState? initial})
-    : _seed = initial ?? const EchoPracticeSessionState();
-
-  final EchoPracticeSessionState _seed;
-
-  @override
-  EchoPracticeSessionState build() => _seed;
-
-  var toggleRecordingCalls = 0;
-  var playOrPauseSelectedCalls = 0;
-  var togglePitchContourCalls = 0;
-  var requestAssessmentCalls = 0;
-  var cancelRecordingCalls = 0;
-
-  @override
-  Future<void> toggleRecording() async {
-    toggleRecordingCalls++;
-  }
-
-  @override
-  Future<void> playOrPauseSelectedTake() async {
-    playOrPauseSelectedCalls++;
-  }
-
-  @override
-  void togglePitchContour() {
-    togglePitchContourCalls++;
-  }
-
-  @override
-  void requestAssessment() {
-    requestAssessmentCalls++;
-  }
-
-  @override
-  Future<void> cancelRecording() async {
-    cancelRecordingCalls++;
-    state = state.copyWith(phase: EchoRecordingPhase.idle);
-  }
-}
-
 class _Harness {
   _Harness({
     required this.tester,
@@ -149,8 +81,8 @@ class _Harness {
   final GoRouter router;
   final ProviderContainer container;
   final _RecordingHotkeysCtrl hotkeysCtrl;
-  final _FakeWindowFullscreen fullscreen;
-  final _FakeEchoPracticeSession echoSession;
+  final FakeWindowFullscreen fullscreen;
+  final FakeEchoPracticeSession echoSession;
   final FakeVocabularyReviewSession vocabSession;
   final FakePlayerController playerCtrl;
   final FakePlayerInteractions playerInteractions;
@@ -175,8 +107,8 @@ Future<_Harness> _mountHarness(
 
   final hotkeys = _RecordingHotkeysCtrl(customBindings);
 
-  final fakeFullscreen = _FakeWindowFullscreen(fullscreen: false);
-  final fakeEchoSession = _FakeEchoPracticeSession();
+  final fakeFullscreen = FakeWindowFullscreen(fullscreen: false);
+  final fakeEchoSession = FakeEchoPracticeSession();
   final fakeVocab = FakeVocabularyReviewSession();
   final fakePlayer = FakePlayerController(sessionOverride: session);
   late FakePlayerInteractions fakeInteractions;

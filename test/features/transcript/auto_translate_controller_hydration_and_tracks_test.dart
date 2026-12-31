@@ -78,12 +78,14 @@ void main() {
 
       container.listen(secondaryTranscriptIdProvider(mediaId), (_, _) {});
       container.listen(activeTranscriptIdProvider(mediaId), (_, _) {});
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       container.read(autoTranslateCtrlProvider(mediaId).notifier);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-
-      final state = container.read(autoTranslateCtrlProvider(mediaId));
+      final state = await waitForAutoTranslateState(
+        container,
+        mediaId,
+        (s) => s.status == AutoTranslateStatus.active,
+      );
       expect(state.status, AutoTranslateStatus.active);
       expect(state.aiTranscriptId, aiId);
       expect(state.primaryTranscriptId, primaryId);
@@ -205,10 +207,10 @@ void main() {
 
       container.listen(secondaryTranscriptIdProvider(mediaId), (_, _) {});
       container.listen(activeTranscriptIdProvider(mediaId), (_, _) {});
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       container.read(autoTranslateCtrlProvider(mediaId).notifier);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await pumpEventQueue();
 
       final state = container.read(autoTranslateCtrlProvider(mediaId));
       expect(state.status, AutoTranslateStatus.idle);
@@ -240,7 +242,7 @@ void main() {
 
       container.listen(secondaryTranscriptIdProvider(mediaId), (_, _) {});
       container.listen(activeTranscriptIdProvider(mediaId), (_, _) {});
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await pumpEventQueue();
 
       final ctrl = container.read(autoTranslateCtrlProvider(mediaId).notifier);
       await ctrl.selectAutoTranslate();
@@ -263,13 +265,17 @@ void main() {
           mediaId,
           'some-other-transcript',
         );
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await waitForAutoTranslateState(
+          container,
+          mediaId,
+          (s) => s.status != AutoTranslateStatus.active,
+        );
 
         final ctrl = container.read(
           autoTranslateCtrlProvider(mediaId).notifier,
         );
         ctrl.requestTranslateLine(0);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
 
         expect(fake.calls, isEmpty);
       },

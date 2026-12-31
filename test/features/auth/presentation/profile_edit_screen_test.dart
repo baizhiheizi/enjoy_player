@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/features/auth/domain/auth_state.dart';
-import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/shell/profile/profile_edit_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+
+import '../../../fakes/fakes.dart';
 
 const _profile = UserProfile(
   id: '24000001',
@@ -18,29 +18,10 @@ const _profile = UserProfile(
   mixinId: null,
 );
 
-class _FakeAuthCtrl extends AuthCtrl {
-  UpdateProfileRequest? lastRequest;
-  Object? updateProfileError;
-
-  @override
-  Future<AuthState> build() async => const AuthSignedIn(profile: _profile);
-
-  @override
-  Future<void> updateProfile(UpdateProfileRequest request) async {
-    lastRequest = request;
-    if (updateProfileError != null) {
-      throw updateProfileError!;
-    }
-    state = AsyncData(
-      AuthSignedIn(profile: _profile.copyWith(name: request.name)),
-    );
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Widget harness(_FakeAuthCtrl auth) {
+  Widget harness(FakeAuthCtrl auth) {
     final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
     return ProviderScope(
       overrides: [authCtrlProvider.overrideWith(() => auth)],
@@ -59,7 +40,7 @@ void main() {
   }
 
   testWidgets('shows read-only identity and editable username', (tester) async {
-    final auth = _FakeAuthCtrl();
+    final auth = FakeAuthCtrl.signedIn(profile: _profile);
     await tester.pumpWidget(harness(auth));
     await tester.pumpAndSettle();
 
@@ -75,7 +56,7 @@ void main() {
   });
 
   testWidgets('saves username via updateProfile', (tester) async {
-    final auth = _FakeAuthCtrl();
+    final auth = FakeAuthCtrl.signedIn(profile: _profile);
     await tester.pumpWidget(harness(auth));
     await tester.pumpAndSettle();
 
@@ -85,13 +66,16 @@ void main() {
     await tester.tap(find.text(l10n.profileSave));
     await tester.pumpAndSettle();
 
-    expect(auth.lastRequest?.name, 'NewName');
+    expect(auth.lastUpdateRequest?.name, 'NewName');
   });
 
   testWidgets('username save failure shows generic error, not avatar error', (
     tester,
   ) async {
-    final auth = _FakeAuthCtrl()..updateProfileError = Exception('network');
+    final auth = FakeAuthCtrl.signedIn(
+      profile: _profile,
+      updateProfileError: Exception('network'),
+    );
     await tester.pumpWidget(harness(auth));
     await tester.pumpAndSettle();
 

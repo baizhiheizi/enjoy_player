@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -346,8 +348,7 @@ void main() {
       await tester.pumpAndSettle();
       sw.stop();
 
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'transcript non-blur 2000-line fling: ${sw.elapsedMilliseconds} ms',
       );
       expect(tester.takeException(), isNull);

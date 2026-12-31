@@ -7,10 +7,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 
 import 'package:enjoy_player/core/webview/webview_environment_gate.dart';
 
-class _FakeWebViewEnvironment implements WebViewEnvironment {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => null;
-}
+import '../../fakes/fakes.dart';
 
 void main() {
   testWidgets('builds nothing until the environment future resolves', (
@@ -74,7 +71,7 @@ void main() {
   );
 
   testWidgets('hands the resolved environment to the builder', (tester) async {
-    final environment = _FakeWebViewEnvironment();
+    final environment = FakeWebViewEnvironment();
     final completer = Completer<WebViewEnvironment?>();
 
     await tester.pumpWidget(

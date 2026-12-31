@@ -604,7 +604,9 @@ void main() {
           loader: () async => {'v': 'from-loader'},
         );
         expect(result['v'], 'from-loader');
-      } on Object {} // ignore: empty_catches
+      } on Object catch (_) {
+        return;
+      }
     });
   });
 }

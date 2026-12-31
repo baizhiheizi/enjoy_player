@@ -23,43 +23,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../fakes/fakes.dart';
 
-class _FakeWindowFullscreen extends WindowFullscreen {
-  _FakeWindowFullscreen({required bool fullscreen})
-    : _isFullscreen = fullscreen;
-
-  bool _isFullscreen;
-  var setFullscreenCalls = <bool>[];
-
-  @override
-  bool build() => _isFullscreen;
-
-  @override
-  Future<void> setFullscreen(bool value) async {
-    _isFullscreen = value;
-    state = value;
-    setFullscreenCalls.add(value);
-  }
-}
-
-class _FakeEchoPracticeSession extends EchoPracticeSession {
-  var cancelRecordingCalls = 0;
-
-  @override
-  EchoPracticeSessionState build() => const EchoPracticeSessionState();
-
-  @override
-  Future<void> cancelRecording() async {
-    cancelRecordingCalls++;
-    state = state.copyWith(phase: EchoRecordingPhase.idle);
-  }
-
-  void setRecordingActive(bool active) {
-    state = state.copyWith(
-      phase: active ? EchoRecordingPhase.recording : EchoRecordingPhase.idle,
-    );
-  }
-}
-
 class _SpyCraftEntriesController extends CraftEntriesController {
   var buildCalls = 0;
   var cancelActiveCaptureCalls = 0;
@@ -112,9 +75,9 @@ class _EscapeHotkeysCtrl extends HotkeysCtrl {
 Future<
   ({
     ProviderContainer container,
-    _FakeEchoPracticeSession echoSession,
+    FakeEchoPracticeSession echoSession,
     FakeVocabularyReviewSession vocabSession,
-    _FakeWindowFullscreen fullscreen,
+    FakeWindowFullscreen fullscreen,
   })
 >
 _mountHarness(
@@ -129,8 +92,8 @@ _mountHarness(
 
   debugDefaultTargetPlatformOverride = TargetPlatform.windows;
 
-  final fakeFullscreen = _FakeWindowFullscreen(fullscreen: fullscreen);
-  final fakeEchoSession = _FakeEchoPracticeSession();
+  final fakeFullscreen = FakeWindowFullscreen(fullscreen: fullscreen);
+  final fakeEchoSession = FakeEchoPracticeSession();
   final fakeVocab = FakeVocabularyReviewSession(initial: vocabState);
 
   final rootKey = GlobalKey<NavigatorState>(debugLabel: 'test-root');

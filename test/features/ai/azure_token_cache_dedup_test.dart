@@ -108,15 +108,8 @@ void main() {
       });
       final cache = AzureTokenCache(api: api);
 
-      try {
-        await cache.getToken(durationSeconds: 30);
-        fail('expected StateError');
-      } on StateError {} // ignore: empty_catches
-
-      try {
-        await cache.getToken(durationSeconds: 30);
-        fail('expected StateError');
-      } on StateError {} // ignore: empty_catches
+      await expectLater(cache.getToken(durationSeconds: 30), throwsStateError);
+      await expectLater(cache.getToken(durationSeconds: 30), throwsStateError);
       expect(n, 2, reason: 'second call should retry after a failure');
     });
 

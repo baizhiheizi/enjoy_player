@@ -5,49 +5,16 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:record/record.dart';
 
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
-import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 
+import '../../../fakes/fakes.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
-
-class _FakeMicRecorder implements MicRecorder {
-  final startedPaths = <String>[];
-  RecordConfig? lastConfig;
-  String? armedPath;
-  int disposeCalls = 0;
-
-  @override
-  Future<bool> hasPermission() async => true;
-
-  @override
-  Future<void> start(RecordConfig config, {required String path}) async {
-    lastConfig = config;
-    startedPaths.add(path);
-  }
-
-  @override
-  Future<String?> stop() async => armedPath;
-
-  @override
-  Future<void> pause() async {}
-
-  @override
-  Future<void> resume() async {}
-
-  @override
-  Stream<Amplitude> onAmplitudeChanged([Duration? interval]) =>
-      const Stream<Amplitude>.empty();
-
-  @override
-  Future<void> dispose() async => disposeCalls++;
-}
 
 /// Minimal RIFF PCM16 mono WAV (44-byte header + samples).
 Uint8List buildPcm16Wav(List<int> samples, {int sampleRate = 16000}) {
@@ -84,14 +51,14 @@ Uint8List buildPcm16Wav(List<int> samples, {int sampleRate = 16000}) {
 void main() {
   late AppDatabase db;
   late Directory tempDir;
-  late _FakeMicRecorder recorder;
+  late FakeMicRecorder recorder;
   late List<(SyncEntityType, String, SyncAction)> syncCalls;
   late ProviderContainer container;
 
   setUp(() async {
     db = AppDatabase(executor: NativeDatabase.memory());
     tempDir = await Directory.systemTemp.createTemp('shadow_take_providers');
-    recorder = _FakeMicRecorder();
+    recorder = FakeMicRecorder();
     syncCalls = [];
     container = ProviderContainer(
       overrides: [
@@ -125,7 +92,7 @@ void main() {
       await store.start(device: null);
       final path = recorder.startedPaths.last;
       await File(path).writeAsBytes(buildPcm16Wav([0, 120, -120, 40]));
-      recorder.armedPath = path;
+      recorder.stopResult = () => path;
 
       final result = await store.stopAndPersist(
         region: EchoRegionKey.fromSeconds(
@@ -246,7 +213,7 @@ void main() {
             .listen(emissions.add);
         addTearDown(sub.cancel);
 
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         final baseline = emissions.length;
         expect(baseline, greaterThanOrEqualTo(1));
 
@@ -255,7 +222,7 @@ void main() {
           referenceStart: 9000,
           referenceDuration: 500,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(emissions.length, baseline);
 
         await insert(
@@ -263,7 +230,7 @@ void main() {
           referenceStart: 1200,
           referenceDuration: 500,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await pumpEventQueue();
         expect(emissions.length, baseline + 1);
         expect(emissions.last.map((r) => r.id), contains('relevant'));
       },

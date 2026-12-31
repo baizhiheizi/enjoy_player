@@ -63,8 +63,8 @@ void main() {
 
     test('not equal to different type', () {
       const a = AutoTranslateUiState();
-      // ignore: unrelated_type_equality_checks
-      expect(a == 'other', isFalse);
+      const Object other = 'other';
+      expect(a == other, isFalse);
     });
 
     test('hashCode is consistent', () {

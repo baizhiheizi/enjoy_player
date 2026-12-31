@@ -126,7 +126,7 @@ void main() {
 
     for (var i = 0; i < 50; i++) {
       if (container.read(takeAssessmentNotesProvider(key)) != null) break;
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
     }
 
     final first = container.read(takeAssessmentNotesProvider(key));
@@ -169,7 +169,7 @@ void main() {
     addTearDown(sub.close);
     for (var i = 0; i < 50; i++) {
       if (container.read(takeAssessmentNotesProvider(key)) != null) break;
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
     }
     final other = jsonEncode({
       'RecognitionStatus': 'Success',
@@ -200,7 +200,7 @@ void main() {
     addTearDown(sub2.close);
     for (var i = 0; i < 50; i++) {
       if (container.read(takeAssessmentNotesProvider(otherKey)) != null) break;
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await pumpEventQueue();
     }
 
     expect(container.read(takeAssessmentNotesProvider(otherKey))?.byLine, {

@@ -330,8 +330,7 @@ void main() {
       }
       sw.stop();
 
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'HOTKEY_DISPATCH_BENCH[$mode]: ${sw.elapsedMicroseconds} us for 10000 events '
         '(hits=$hits)',
       );

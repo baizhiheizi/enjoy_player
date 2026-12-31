@@ -150,8 +150,7 @@ void main() {
         medians.add(samples[samples.length ~/ 2]);
       }
 
-      // ignore: avoid_print
-      print(
+      stdout.writeln(
         'normalizeWord bench ($mode): '
         '${medians.map((m) => m.toStringAsFixed(3)).join("/")} ms/pass '
         'sink=$_benchSink',

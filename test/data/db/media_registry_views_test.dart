@@ -92,7 +92,7 @@ void main() {
         .watchByIds({'wanted-v', 'wanted-a'})
         .listen(emissions.add);
     addTearDown(sub.cancel);
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await pumpEventQueue();
 
     expect(emissions.last.map((m) => m.id).toSet(), {'wanted-v', 'wanted-a'});
   });
@@ -104,7 +104,7 @@ void main() {
     final emissions = <List<Media>>[];
     final sub = registry.watchByIds({'wanted'}).listen(emissions.add);
     addTearDown(sub.cancel);
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await pumpEventQueue();
     final before = emissions.length;
     expect(emissions.last.single.id, 'wanted');
 
@@ -116,7 +116,7 @@ void main() {
         );
       }
     });
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await pumpEventQueue();
 
     expect(emissions, hasLength(before));
     expect(emissions.last.single.id, 'wanted');
@@ -147,7 +147,7 @@ void main() {
     final emissions = <List<Media>>[];
     final sub = registry.watchByProvider('craft').listen(emissions.add);
     addTearDown(sub.cancel);
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await pumpEventQueue();
 
     expect(emissions.last.map((m) => m.id).toList(), [
       'craft-new',
