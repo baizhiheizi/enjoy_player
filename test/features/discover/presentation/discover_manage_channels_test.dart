@@ -1,4 +1,6 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
@@ -175,5 +177,29 @@ void main() {
 
       expect(find.text('Your channels'), findsOneWidget);
     });
+
+    testWidgets(
+      'uses EnjoySegmentedControl language toggle, EnjoyCard list, and no raw buttons',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const DiscoverManageChannelsView(
+              presentation: DiscoverManageChannelsPresentation.dialog,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('discover-language-segmented')),
+          findsOneWidget,
+        );
+        expect(find.byType(EnjoySegmentedControl<bool>), findsOneWidget);
+        expect(find.text('Your language'), findsOneWidget);
+        expect(find.text('All languages'), findsOneWidget);
+        expect(find.byType(EnjoyCard), findsOneWidget);
+        expect(find.byType(OutlinedButton), findsNothing);
+      },
+    );
   });
 }

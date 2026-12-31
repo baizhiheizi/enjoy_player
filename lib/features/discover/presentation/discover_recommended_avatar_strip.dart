@@ -1,4 +1,4 @@
-/// Horizontal avatar-only row of recommended channels (tap to subscribe).
+/// Horizontal strip of recommended channels (tap to subscribe).
 library;
 
 import 'dart:async';
@@ -25,7 +25,8 @@ class DiscoverRecommendedAvatarStrip extends ConsumerWidget {
   });
 
   static const avatarSize = 56.0;
-  static const rowHeight = 72.0;
+  static const rowHeight = 96.0;
+  static const itemWidth = 76.0;
 
   final List<RecommendedChannel> recommended;
   final Set<String> subscribedChannelIds;
@@ -35,7 +36,6 @@ class DiscoverRecommendedAvatarStrip extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
 
     final available = recommended
         .where((c) => !subscribedChannelIds.contains(c.channelId))
@@ -46,13 +46,14 @@ class DiscoverRecommendedAvatarStrip extends ConsumerWidget {
         padding: EdgeInsets.symmetric(vertical: t.space8),
         child: Text(
           l10n.discoverRecommendedAllSubscribed,
-          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+          style: tt.bodySmall?.copyWith(color: t.ink2),
         ),
       );
     }
 
     return DiscoverHorizontalStrip(
       height: rowHeight,
+      padding: const EdgeInsets.only(top: 2),
       itemCount: available.length,
       separatorBuilder: (_, _) => SizedBox(width: t.space12),
       itemBuilder: (itemContext, index) {
@@ -77,6 +78,8 @@ class _RecommendedAvatarTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final avatarAsync = ref.watch(
       recommendedChannelAvatarProvider(channel.channelId),
@@ -85,43 +88,45 @@ class _RecommendedAvatarTile extends ConsumerWidget {
       avatarAsync.value ?? channel.thumbnailUrl,
     );
 
-    return Semantics(
-      button: true,
-      label: channel.name,
-      child: EnjoyPressable(
-        onTap: onTap,
-        shape: const CircleBorder(),
-        excludeSemantics: true,
-        child: ClipOval(
-          child: ColoredBox(
-            color: cs.surfaceContainerHighest.withValues(alpha: 0.4),
-            child: SizedBox(
+    return EnjoyPressable(
+      onTap: onTap,
+      haptic: false,
+      pressedScale: 0.95,
+      borderRadius: BorderRadius.circular(t.radiusControl),
+      semanticsLabel: channel.name,
+      child: SizedBox(
+        width: DiscoverRecommendedAvatarStrip.itemWidth,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
               width: DiscoverRecommendedAvatarStrip.avatarSize,
               height: DiscoverRecommendedAvatarStrip.avatarSize,
               child: Stack(
+                clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
                   DiscoverChannelAvatar(
                     url: avatarUrl,
                     displayName: channel.name,
                     seed: channel.channelId,
-                    size: DiscoverRecommendedAvatarStrip.avatarSize - 4,
+                    size: DiscoverRecommendedAvatarStrip.avatarSize,
                   ),
                   PositionedDirectional(
-                    end: 0,
-                    bottom: 0,
-                    child: DecoratedBox(
+                    end: -1,
+                    bottom: -1,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: cs.primary,
+                        color: t.brandInk,
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: cs.surfaceContainerHigh,
-                          width: 1.5,
-                        ),
+                        border: Border.all(color: t.raised, width: 2),
                       ),
                       child: Icon(
                         EnjoyIcons.add,
-                        size: 14,
+                        size: 12,
                         color: cs.onPrimary,
                       ),
                     ),
@@ -129,7 +134,19 @@ class _RecommendedAvatarTile extends ConsumerWidget {
                 ],
               ),
             ),
-          ),
+            const SizedBox(height: 4),
+            Text(
+              channel.name,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: tt.bodySmall?.copyWith(
+                fontSize: 11.5,
+                height: 1.2,
+                color: t.ink2,
+              ),
+            ),
+          ],
         ),
       ),
     );

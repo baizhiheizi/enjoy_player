@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
@@ -14,6 +15,7 @@ import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
@@ -38,6 +40,7 @@ class DiscoverScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
     final subsStatus = ref.watch(
       discoverSubscriptionsProvider.select(
         (s) => s.when(
@@ -62,111 +65,150 @@ class DiscoverScreen extends ConsumerWidget {
 
     return EnjoyPage(
       kind: EnjoyPageKind.browse,
-      body: (context, metrics) => EnjoyRefreshIndicator(
-        onRefresh: onRefresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: EditorialHeader(
-                metrics: metrics,
-                widthMode: EditorialHeaderWidthMode.browse,
-                overline: l10n.discoverOverline,
-                title: l10n.discoverTitle,
-                trailing: _DiscoverHeaderTrailing(onRefresh: onRefresh),
-              ),
-            ),
-            _DiscoverRefreshProgressSliver(gutter: metrics.gutter),
-            const SliverToBoxAdapter(child: DiscoverChannelFilterStrip()),
-            switch (subsStatus) {
-              _DiscoverSubsStatus.loading => SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: metrics.gutter),
-                  child: const SkeletonMediaList(itemCount: 5),
+      body: (context, metrics) {
+        final inset = metrics.horizontalInset;
+        final skeletonPad = math.max(0.0, inset - t.space16);
+        return EnjoyRefreshIndicator(
+          onRefresh: onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: EditorialHeader(
+                  metrics: metrics,
+                  widthMode: EditorialHeaderWidthMode.browse,
+                  overline: l10n.discoverOverline,
+                  title: l10n.discoverTitle,
+                  trailing: _DiscoverHeaderTrailing(
+                    paneWidth: metrics.paneWidth,
+                    onRefresh: onRefresh,
+                  ),
                 ),
               ),
-              _DiscoverSubsStatus.error => SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.all(metrics.gutter),
-                  child: Text(l10n.discoverSubscriptionsLoadFailed),
+              _DiscoverRefreshProgressSliver(inset: inset),
+              SliverToBoxAdapter(
+                child: DiscoverChannelFilterStrip(inset: inset),
+              ),
+              switch (subsStatus) {
+                _DiscoverSubsStatus.loading => SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: skeletonPad),
+                    child: const SkeletonMediaGrid(),
+                  ),
                 ),
-              ),
-              _DiscoverSubsStatus.empty => SliverFillRemaining(
-                hasScrollBody: false,
-                child: EmptyState(
-                  title: l10n.discoverFeedEmptyTitle,
-                  subtitle: l10n.discoverNoSubscriptionsHint,
-                  action: () =>
-                      unawaited(showDiscoverManageChannels(context, ref)),
-                  actionLabel: l10n.discoverManageChannels,
+                _DiscoverSubsStatus.error => SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: inset),
+                    child: ErrorState(
+                      message: l10n.discoverSubscriptionsLoadFailed,
+                      onRetry: () =>
+                          ref.invalidate(discoverSubscriptionsProvider),
+                    ),
+                  ),
                 ),
-              ),
-              _DiscoverSubsStatus.ready => _DiscoverFeedSliver(
-                onRefresh: onRefresh,
-                inset: metrics.horizontalInset,
-              ),
-            },
-          ],
-        ),
-      ),
+                _DiscoverSubsStatus.empty => SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: inset),
+                    child: EmptyState(
+                      title: l10n.discoverFeedEmptyTitle,
+                      subtitle: l10n.discoverNoSubscriptionsHint,
+                      action: () =>
+                          unawaited(showDiscoverManageChannels(context, ref)),
+                      actionLabel: l10n.discoverManageChannels,
+                    ),
+                  ),
+                ),
+                _DiscoverSubsStatus.ready => _DiscoverFeedSliver(
+                  onRefresh: onRefresh,
+                  inset: inset,
+                ),
+              },
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
 class _DiscoverHeaderTrailing extends ConsumerWidget {
-  const _DiscoverHeaderTrailing({required this.onRefresh});
+  const _DiscoverHeaderTrailing({
+    required this.paneWidth,
+    required this.onRefresh,
+  });
 
+  final double paneWidth;
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     final refreshing = ref.watch(discoverRefreshStateProvider);
+    final compact = paneWidth < t.breakpointCompact;
+    final buttonSize = compact ? t.iconButtonSizePhone : t.iconButtonSize;
+    final showLabeledManage = isDesktop && !compact;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (refreshing)
           SizedBox(
-            width: 36,
-            height: 36,
-            child: Center(child: LoadingIcon(size: 18, color: cs.primary)),
+            key: const ValueKey('discover-refresh-spinner'),
+            width: buttonSize,
+            height: buttonSize,
+            child: Center(child: LoadingIcon(size: 18, color: t.brandInk)),
           )
         else
           EnjoyIconButton(
             icon: EnjoyIcons.refresh,
+            size: buttonSize,
             tooltip: l10n.lookupRefresh,
             onPressed: () => unawaited(onRefresh()),
           ),
-        if (isDesktop) ...[
-          const SizedBox(width: 8),
+        SizedBox(width: t.space8),
+        if (showLabeledManage)
           EnjoyButton.secondary(
             onPressed: () =>
                 unawaited(showDiscoverManageChannels(context, ref)),
             child: Text(l10n.discoverManageChannels),
+          )
+        else
+          EnjoyIconButton(
+            key: const ValueKey('discover-manage-channels-icon'),
+            icon: EnjoyIcons.tune,
+            size: buttonSize,
+            tooltip: l10n.discoverManageChannels,
+            onPressed: () =>
+                unawaited(showDiscoverManageChannels(context, ref)),
           ),
-        ],
       ],
     );
   }
 }
 
 class _DiscoverRefreshProgressSliver extends ConsumerWidget {
-  const _DiscoverRefreshProgressSliver({required this.gutter});
+  const _DiscoverRefreshProgressSliver({required this.inset});
 
-  final double gutter;
+  final double inset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = EnjoyThemeTokens.of(context);
     final refreshing = ref.watch(discoverRefreshStateProvider);
     if (!refreshing) {
       return const SliverToBoxAdapter(child: SizedBox.shrink());
     }
     return SliverToBoxAdapter(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: gutter),
-        child: const LinearProgressIndicator(minHeight: 2),
+        padding: EdgeInsets.symmetric(horizontal: inset),
+        child: LinearProgressIndicator(
+          minHeight: 2,
+          color: t.original,
+          backgroundColor: t.sunk,
+        ),
       ),
     );
   }
@@ -211,30 +253,39 @@ class _DiscoverFeedSliver extends ConsumerWidget {
     final feedAsync = selectedChannelId == null
         ? ref.watch(discoverFeedItemsProvider)
         : ref.watch(discoverChannelFeedItemsProvider(selectedChannelId));
+    final skeletonPad = math.max(0.0, inset - t.space16);
 
     return feedAsync.when(
       loading: () => SliverToBoxAdapter(
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: inset),
-          child: const SkeletonMediaList(itemCount: 5),
+          padding: EdgeInsets.symmetric(horizontal: skeletonPad),
+          child: const SkeletonMediaGrid(),
         ),
       ),
-      error: (_, _) => SliverToBoxAdapter(
-        child: EmptyState(
-          title: l10n.discoverFeedErrorTitle,
-          subtitle: l10n.discoverFeedErrorHint,
-          action: () => unawaited(onRefresh()),
-          actionLabel: l10n.discoverRetry,
+      error: (_, _) => SliverFillRemaining(
+        hasScrollBody: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: inset),
+          child: EmptyState(
+            title: l10n.discoverFeedErrorTitle,
+            subtitle: l10n.discoverFeedErrorHint,
+            action: () => unawaited(onRefresh()),
+            actionLabel: l10n.discoverRetry,
+          ),
         ),
       ),
       data: (entries) {
         if (entries.isEmpty) {
-          return SliverToBoxAdapter(
-            child: EmptyState(
-              title: l10n.discoverFeedEmptyTitle,
-              subtitle: l10n.discoverFeedEmptyHint,
-              action: () => unawaited(onRefresh()),
-              actionLabel: l10n.discoverRetry,
+          return SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: inset),
+              child: EmptyState(
+                title: l10n.discoverFeedEmptyTitle,
+                subtitle: l10n.discoverFeedEmptyHint,
+                action: () => unawaited(onRefresh()),
+                actionLabel: l10n.discoverRetry,
+              ),
             ),
           );
         }
@@ -243,6 +294,7 @@ class _DiscoverFeedSliver extends ConsumerWidget {
           final publishedAt = entries[i].entry.publishedAt;
           if (publishedAt.isAfter(newest)) newest = publishedAt;
         }
+        final textScaler = MediaQuery.textScalerOf(context);
 
         return SliverMainAxisGroup(
           slivers: [
@@ -258,11 +310,12 @@ class _DiscoverFeedSliver extends ConsumerWidget {
                         style: enjoyDisplayStyle(
                           context,
                           size: 24,
-                          color: Theme.of(context).colorScheme.onSurface,
+                          color: t.ink,
                           height: 1.2,
                         ),
                       ),
                     ),
+                    SizedBox(width: t.space12),
                     Text(
                       l10n.discoverUpdatedAgo(
                         discoverAgeLabel(
@@ -310,25 +363,10 @@ class _DiscoverFeedSliver extends ConsumerWidget {
                     );
                   }
 
-                  const crossAxisSpacing = 22.0;
-                  final crossAxisCount =
-                      ((constraints.crossAxisExtent + crossAxisSpacing) /
-                              (250 + crossAxisSpacing))
-                          .floor()
-                          .clamp(1, 6);
-                  final tileWidth =
-                      (constraints.crossAxisExtent -
-                          crossAxisSpacing * (crossAxisCount - 1)) /
-                      crossAxisCount;
                   return SliverGrid(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: 28,
-                      crossAxisSpacing: crossAxisSpacing,
-                      childAspectRatio: mediaCardTileGridAspectRatioForWidth(
-                        tileWidth,
-                        metaHeight: discoverFeedTileMetaHeight,
-                      ),
+                    gridDelegate: discoverFeedGridDelegate(
+                      crossAxisExtent: constraints.crossAxisExtent,
+                      textScaler: textScaler,
                     ),
                     delegate: mediaCardKeyedDelegate(
                       items: entries,
@@ -347,5 +385,3 @@ class _DiscoverFeedSliver extends ConsumerWidget {
     );
   }
 }
-
-/// `3h ago` / `2d ago` compact feed age, for the Updated caption.

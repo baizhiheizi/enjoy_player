@@ -2091,7 +2091,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoverLanguageFilterAll => '全部语言';
 
   @override
-  String get discoverLanguageFilterLabel => '语言';
+  String get discoverLanguageFilterLabel => '你的语言';
+
+  @override
+  String get discoverAddShort => '添加';
+
+  @override
+  String get discoverSubscribeInvalidUrl => '请输入有效的 YouTube 频道链接、播放列表链接或 @用户名。';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return '不再关注「$name」？已添加到媒体库的视频会保留。';
+  }
 
   @override
   String get settingsNativeMustDifferHint => '不能与学习语言相同。';

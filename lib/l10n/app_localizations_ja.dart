@@ -2127,7 +2127,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoverLanguageFilterAll => 'すべての言語';
 
   @override
-  String get discoverLanguageFilterLabel => '言語';
+  String get discoverLanguageFilterLabel => 'あなたの言語';
+
+  @override
+  String get discoverAddShort => '追加';
+
+  @override
+  String get discoverSubscribeInvalidUrl =>
+      '有効な YouTube チャンネルURL、再生リストURL、または @ハンドルを入力してください。';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return '「$name」のフォローを解除しますか？ライブラリに追加済みの動画は残ります。';
+  }
 
   @override
   String get settingsNativeMustDifferHint => '学習言語とは異なる必要があります。';

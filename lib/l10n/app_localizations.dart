@@ -4070,8 +4070,26 @@ abstract class AppLocalizations {
   /// No description provided for @discoverLanguageFilterLabel.
   ///
   /// In en, this message translates to:
-  /// **'Language'**
+  /// **'Your language'**
   String get discoverLanguageFilterLabel;
+
+  /// Compact artwork corner pill label to add a Discover video to the library.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get discoverAddShort;
+
+  /// Inline validation error when a pasted YouTube subscription URL or handle cannot be parsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid YouTube channel URL, playlist URL, or @handle.'**
+  String get discoverSubscribeInvalidUrl;
+
+  /// Confirmation message before unsubscribing from a YouTube channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop following {name}? Videos you already added to your library will stay.'**
+  String discoverUnsubscribeConfirmMessage(String name);
 
   /// No description provided for @settingsNativeMustDifferHint.
   ///

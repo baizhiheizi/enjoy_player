@@ -7,6 +7,8 @@ import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
@@ -37,7 +39,6 @@ class DiscoverSubscriptionRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
     final avatarAsync = ref.watch(
       recommendedChannelAvatarProvider(channel.channelId),
     );
@@ -57,31 +58,20 @@ class DiscoverSubscriptionRow extends ConsumerWidget {
           ),
           SizedBox(width: t.space12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  channel.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
+            child: Text(
+              channel.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tt.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: t.ink,
+              ),
             ),
           ),
           SizedBox(width: t.space8),
-          TextButton(
-            onPressed: () {
-              Haptics.selection(context);
-              onUnsubscribe();
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: cs.onSurfaceVariant,
-              padding: EdgeInsets.symmetric(horizontal: t.space12),
-              minimumSize: const Size(0, 36),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: tt.labelMedium,
-            ),
+          EnjoyButton.ghost(
+            size: EnjoyButtonSize.small,
+            onPressed: onUnsubscribe,
             child: Text(l10n.discoverUnsubscribeAction),
           ),
         ],
@@ -102,9 +92,12 @@ class DiscoverSubscriptionRow extends ConsumerWidget {
               );
             }
           : null,
-      child: ClipRSuperellipse(
-        borderRadius: BorderRadius.circular(t.radiusLg),
-        child: ColoredBox(color: cs.surfaceContainerLow, child: row),
+      child: EnjoyCard(
+        color: t.paper,
+        radius: t.radiusLg,
+        elevated: false,
+        clip: true,
+        child: row,
       ),
     );
   }

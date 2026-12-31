@@ -2185,7 +2185,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discoverLanguageFilterAll => 'كل اللغات';
 
   @override
-  String get discoverLanguageFilterLabel => 'اللغة';
+  String get discoverLanguageFilterLabel => 'لغتك';
+
+  @override
+  String get discoverAddShort => 'إضافة';
+
+  @override
+  String get discoverSubscribeInvalidUrl =>
+      'أدخل رابط قناة YouTube أو قائمة تشغيل أو معرّف @ صالحًا.';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return 'هل تريد إلغاء الاشتراك في $name؟ ستبقى الفيديوهات التي أضفتها إلى مكتبتك.';
+  }
 
   @override
   String get settingsNativeMustDifferHint => 'يجب أن تختلف عن لغة تعلّمك.';

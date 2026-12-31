@@ -2195,7 +2195,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discoverLanguageFilterAll => 'All languages';
 
   @override
-  String get discoverLanguageFilterLabel => 'Language';
+  String get discoverLanguageFilterLabel => 'Your language';
+
+  @override
+  String get discoverAddShort => 'Add';
+
+  @override
+  String get discoverSubscribeInvalidUrl =>
+      'Enter a valid YouTube channel URL, playlist URL, or @handle.';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return 'Stop following $name? Videos you already added to your library will stay.';
+  }
 
   @override
   String get settingsNativeMustDifferHint =>

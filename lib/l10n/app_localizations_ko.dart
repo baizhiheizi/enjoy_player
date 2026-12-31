@@ -2124,7 +2124,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get discoverLanguageFilterAll => '모든 언어';
 
   @override
-  String get discoverLanguageFilterLabel => '언어';
+  String get discoverLanguageFilterLabel => '내 언어';
+
+  @override
+  String get discoverAddShort => '추가';
+
+  @override
+  String get discoverSubscribeInvalidUrl =>
+      '유효한 YouTube 채널 URL, 재생목록 URL 또는 @핸들을 입력해 주세요.';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return '\'$name\' 채널 구독을 취소할까요? 라이브러리에 이미 추가한 동영상은 유지됩니다.';
+  }
 
   @override
   String get settingsNativeMustDifferHint => '학습 언어와 달라야 합니다.';

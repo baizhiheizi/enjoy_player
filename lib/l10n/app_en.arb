@@ -1309,7 +1309,24 @@
   },
   "assessmentUnavailableLanguage": "Pronunciation assessment is not available for this language.",
   "discoverLanguageFilterAll": "All languages",
-  "discoverLanguageFilterLabel": "Language",
+  "discoverLanguageFilterLabel": "Your language",
+  "discoverAddShort": "Add",
+  "@discoverAddShort": {
+    "description": "Compact artwork corner pill label to add a Discover video to the library."
+  },
+  "discoverSubscribeInvalidUrl": "Enter a valid YouTube channel URL, playlist URL, or @handle.",
+  "@discoverSubscribeInvalidUrl": {
+    "description": "Inline validation error when a pasted YouTube subscription URL or handle cannot be parsed."
+  },
+  "discoverUnsubscribeConfirmMessage": "Stop following {name}? Videos you already added to your library will stay.",
+  "@discoverUnsubscribeConfirmMessage": {
+    "description": "Confirmation message before unsubscribing from a YouTube channel.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "settingsNativeMustDifferHint": "Must differ from your learning language.",
   "settingsLanguagePickerTitleDisplay": "Display language",
   "settingsLanguagePickerTitleNative": "Native language",

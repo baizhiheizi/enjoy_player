@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -240,5 +241,44 @@ void main() {
 
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
     });
+
+    testWidgets('uses SkeletonMediaGrid when loading subscriptions', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          subscriptions: const Stream<List<DiscoverChannel>>.empty(),
+          timeline: const Stream<List<FeedEntry>>.empty(),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(SkeletonMediaGrid), findsOneWidget);
+    });
+
+    testWidgets(
+      'mobile header exposes Manage channels tune icon and stable spinner size',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          _wrap(
+            subscriptions: Stream.value(_subscriptions),
+            timeline: Stream.value(_entries),
+            refreshing: true,
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byIcon(EnjoyIcons.tune), findsOneWidget);
+        final spinnerSize = tester.getSize(
+          find.byKey(const ValueKey('discover-refresh-spinner')),
+        );
+        expect(spinnerSize.width, 44);
+        expect(spinnerSize.height, 44);
+      },
+    );
   });
 }
