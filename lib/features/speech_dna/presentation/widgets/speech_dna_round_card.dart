@@ -1,20 +1,21 @@
 /// Active or just-completed pronunciation checkup round card.
 library;
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/presentation/section_label.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_pill_badge.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_text_highlight.dart';
-import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_audio_button.dart';
+import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_retest_section.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_score_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SpeechDnaRoundCard extends StatefulWidget {
@@ -45,12 +46,14 @@ class SpeechDnaRoundCard extends StatefulWidget {
 
 class _SpeechDnaRoundCardState extends State<SpeechDnaRoundCard> {
   final TextEditingController _scoreController = TextEditingController();
+  String? _scoreError;
 
   @override
   void didUpdateWidget(SpeechDnaRoundCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.round.id != widget.round.id) {
       _scoreController.clear();
+      _scoreError = null;
     }
   }
 
@@ -60,9 +63,19 @@ class _SpeechDnaRoundCardState extends State<SpeechDnaRoundCard> {
     super.dispose();
   }
 
-  void _submitRetest() {
+  void _submitRetest(AppLocalizations l10n) {
     final raw = _scoreController.text.trim();
-    final parsed = raw.isEmpty ? null : num.tryParse(raw)?.clamp(0, 100);
+    if (raw.isEmpty) {
+      if (_scoreError != null) setState(() => _scoreError = null);
+      widget.onCompleteRetest(null);
+      return;
+    }
+    final parsed = num.tryParse(raw);
+    if (parsed == null || parsed < 0 || parsed > 100) {
+      setState(() => _scoreError = l10n.speechDnaRetestScoreInvalid);
+      return;
+    }
+    if (_scoreError != null) setState(() => _scoreError = null);
     widget.onCompleteRetest(parsed);
   }
 
@@ -70,12 +83,13 @@ class _SpeechDnaRoundCardState extends State<SpeechDnaRoundCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final round = widget.round;
 
     return EnjoyCard(
       key: const ValueKey<String>('speech-dna-round-card'),
       child: Padding(
-        padding: const EdgeInsets.all(22),
+        padding: EdgeInsets.all(compact ? t.space16 : 22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -88,12 +102,14 @@ class _SpeechDnaRoundCardState extends State<SpeechDnaRoundCard> {
                     text: l10n.speechDnaDrillsHeading,
                   ),
                 ),
-                if (round.isCompleted)
+                if (round.isCompleted) ...[
+                  SizedBox(width: t.space8),
                   EnjoyPillBadge(
                     label: l10n.speechDnaRoundCompletedLabel,
                     emphasized: true,
-                  )
-                else if (round.drills.isNotEmpty)
+                  ),
+                ] else if (round.drills.isNotEmpty) ...[
+                  SizedBox(width: t.space8),
                   Text(
                     l10n.speechDnaDrillProgress(
                       round.completedDrillCount,
@@ -106,6 +122,7 @@ class _SpeechDnaRoundCardState extends State<SpeechDnaRoundCard> {
                       color: t.ink3,
                     ),
                   ),
+                ],
               ],
             ),
             if (round.drills.isNotEmpty) ...[
@@ -125,14 +142,18 @@ class _SpeechDnaRoundCardState extends State<SpeechDnaRoundCard> {
               const SizedBox(height: 22),
               Divider(height: 1, thickness: 1, color: t.line),
               const SizedBox(height: 20),
-              _RetestSection(
+              SpeechDnaRetestSection(
                 round: round,
                 sentence: sentence,
                 scoreController: _scoreController,
+                scoreError: _scoreError,
+                onScoreChanged: () {
+                  if (_scoreError != null) setState(() => _scoreError = null);
+                },
                 submittingRetest: widget.submittingRetest,
                 savingToCraft: widget.savingToCraftSentence == sentence,
                 savedToCraft: widget.savedCraftSentences.contains(sentence),
-                onCompleteRetest: _submitRetest,
+                onCompleteRetest: () => _submitRetest(l10n),
                 onSaveToCraft: () => widget.onSaveToCraft(sentence),
               ),
             ],
@@ -181,16 +202,19 @@ class _DrillTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                l10n.speechDnaDrillNumber(displayNumber),
-                style: enjoyMonoStyle(
-                  context,
-                  size: 11.5,
-                  weight: FontWeight.w600,
-                  color: drill.completed ? t.youInk : t.ink3,
+              Expanded(
+                child: Text(
+                  l10n.speechDnaDrillNumber(displayNumber),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.labelSmall?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: drill.completed ? t.youInk : t.ink3,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
-              const Spacer(),
               if (drill.score != null) ...[
                 Text(
                   formatSpeechDnaScore(drill.score),
@@ -204,24 +228,16 @@ class _DrillTile extends StatelessWidget {
                 const SizedBox(width: 8),
               ],
               if (!readOnly)
-                EnjoyButton.ghost(
+                _DrillCompletionToggle(
                   key: ValueKey<String>(
                     'speech-dna-drill-toggle-${drill.index}',
                   ),
-                  size: EnjoyButtonSize.small,
-                  icon: busy
-                      ? null
-                      : (drill.completed
-                            ? EnjoyIcons.checkCircleFill
-                            : EnjoyIcons.checkCircle),
-                  onPressed: busy ? null : onToggle,
-                  child: busy
-                      ? const LoadingIcon(size: 14, strokeWidth: 2)
-                      : Text(
-                          drill.completed
-                              ? l10n.speechDnaDrillDone
-                              : l10n.speechDnaDrillMarkDone,
-                        ),
+                  completed: drill.completed,
+                  busy: busy,
+                  label: drill.completed
+                      ? l10n.speechDnaDrillDone
+                      : l10n.speechDnaDrillMarkDone,
+                  onToggle: onToggle,
                 ),
             ],
           ),
@@ -236,9 +252,11 @@ class _DrillTile extends StatelessWidget {
                       text: segment.text,
                       style: tt.bodyLarge?.copyWith(
                         height: 1.5,
-                        backgroundColor: t.originalSoft,
-                        color: t.originalInk,
+                        color: t.youInk,
                         fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                        decorationColor: t.youLine,
+                        decorationThickness: 2,
                       ),
                     )
                   else
@@ -256,170 +274,66 @@ class _DrillTile extends StatelessWidget {
   }
 }
 
-class _RetestSection extends StatelessWidget {
-  const _RetestSection({
-    required this.round,
-    required this.sentence,
-    required this.scoreController,
-    required this.submittingRetest,
-    required this.savingToCraft,
-    required this.savedToCraft,
-    required this.onCompleteRetest,
-    required this.onSaveToCraft,
+class _DrillCompletionToggle extends StatelessWidget {
+  const _DrillCompletionToggle({
+    required this.completed,
+    required this.busy,
+    required this.label,
+    required this.onToggle,
+    super.key,
   });
 
-  final SpeechDnaRound round;
-  final String sentence;
-  final TextEditingController scoreController;
-  final bool submittingRetest;
-  final bool savingToCraft;
-  final bool savedToCraft;
-  final VoidCallback onCompleteRetest;
-  final VoidCallback onSaveToCraft;
+  final bool completed;
+  final bool busy;
+  final String label;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final delta = round.effectiveDelta;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SectionLabel(icon: EnjoyIcons.speak, text: l10n.speechDnaRetestHeading),
-        if (!round.isCompleted) ...[
-          const SizedBox(height: 6),
-          Text(
-            l10n.speechDnaRetestHint,
-            style: tt.bodySmall?.copyWith(color: t.ink2),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Text(
-          sentence,
-          style: enjoyDisplayStyle(
-            context,
-            size: 20,
-            color: t.ink,
-            height: 1.35,
-          ),
-        ),
-        if (round.isCompleted) ...[
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                '${l10n.speechDnaBeforeLabel} ${formatSpeechDnaScore(round.baselineScore)}',
-                style: enjoyMonoStyle(context, size: 13, color: t.ink2),
-              ),
-              Text(
-                '${l10n.speechDnaAfterLabel} ${formatSpeechDnaScore(round.retestScore)}',
-                style: enjoyMonoStyle(
-                  context,
-                  size: 13,
-                  weight: FontWeight.w600,
-                  color: t.ink,
-                ),
-              ),
-              if (delta != null)
-                EnjoyPillBadge(
-                  label: formatSpeechDnaDelta(delta),
-                  emphasized: delta > 0,
-                ),
-            ],
-          ),
-          if (round.baselineRecordingUrl != null ||
-              round.retestRecordingUrl != null) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                if (round.baselineRecordingUrl case final baselineUrl?)
-                  SpeechDnaAudioButton(
-                    url: baselineUrl,
-                    label: l10n.speechDnaBeforeLabel,
-                  ),
-                if (round.retestRecordingUrl case final retestUrl?)
-                  SpeechDnaAudioButton(
-                    url: retestUrl,
-                    label: l10n.speechDnaAfterLabel,
-                  ),
-              ],
-            ),
-          ],
-        ] else ...[
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              SizedBox(
-                width: 132,
-                child: TextField(
-                  key: const ValueKey<String>('speech-dna-retest-score'),
-                  controller: scoreController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                  ],
-                  decoration: InputDecoration(
-                    labelText: l10n.speechDnaRetestScoreLabel,
-                    hintText: l10n.speechDnaRetestScoreHint,
-                    isDense: true,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              EnjoyButton.primary(
-                key: const ValueKey<String>('speech-dna-complete-retest'),
-                onPressed: submittingRetest ? null : onCompleteRetest,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (submittingRetest) ...[
-                      const LoadingIcon(size: 16, strokeWidth: 2),
-                      const SizedBox(width: 8),
-                    ],
-                    Text(l10n.speechDnaRetestFinishAction),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 12),
-        EnjoyButton.ghost(
-          key: const ValueKey<String>('speech-dna-save-to-craft'),
-          size: EnjoyButtonSize.small,
-          icon: savingToCraft
-              ? null
-              : (savedToCraft
-                    ? EnjoyIcons.checkCircleFill
-                    : EnjoyIcons.sparkle),
-          onPressed: savingToCraft || savedToCraft ? null : onSaveToCraft,
+    if (busy) {
+      return const SizedBox(
+        height: 44,
+        width: 44,
+        child: Center(child: LoadingIcon(size: 16, strokeWidth: 2)),
+      );
+    }
+    return Semantics(
+      checked: completed,
+      child: EnjoyPressable(
+        onTap: () {
+          Haptics.selection(context);
+          onToggle();
+        },
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        semanticsLabel: label,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (savingToCraft) ...[
-                const LoadingIcon(size: 14, strokeWidth: 2),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                savedToCraft
-                    ? l10n.speechDnaSavedToCraft
-                    : l10n.speechDnaSaveToCraftAction,
+              ExcludeFocus(
+                child: ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: EnjoyCheckbox(value: completed, onChanged: (_) {}),
+                  ),
+                ),
+              ),
+              ExcludeSemantics(
+                child: Text(
+                  label,
+                  style: tt.labelMedium?.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: completed ? t.youInk : t.ink2,
+                  ),
+                ),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

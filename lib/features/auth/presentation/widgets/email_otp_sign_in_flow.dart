@@ -7,15 +7,16 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/otp_resend.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/otp_pin_field.dart';
+import 'package:enjoy_player/features/auth/presentation/widgets/sign_in_flow_scaffold.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -36,7 +37,8 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
   final _emailController = TextEditingController();
   final _otpKey = GlobalKey<OtpPinFieldState>();
   bool _busy = false;
-  bool _otpHasError = false;
+  String? _emailError;
+  String? _otpError;
 
   @override
   void dispose() {
@@ -45,26 +47,32 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
   }
 
   Future<void> _run(Future<void> Function() action) async {
+    final l10n = AppLocalizations.of(context)!;
     setState(() => _busy = true);
     try {
       await action();
     } on AuthFailure catch (e) {
       if (!mounted) return;
-      AppNotice.error(context, e.message);
-    } catch (e) {
+      AppNotice.error(
+        context,
+        e.message.isNotEmpty ? e.message : l10n.errorGenericLoadFailed,
+      );
+    } on Object {
       if (!mounted) return;
-      AppNotice.error(context, '$e');
+      AppNotice.error(context, l10n.errorGenericLoadFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _sendOtp() async {
+    final l10n = AppLocalizations.of(context)!;
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      AppNotice.error(context, AppLocalizations.of(context)!.authEmailInvalid);
+      setState(() => _emailError = l10n.authEmailInvalid);
       return;
     }
+    if (_emailError != null) setState(() => _emailError = null);
     await _run(() async {
       await ref.read(authCtrlProvider.notifier).sendOtp(email: email);
     });
@@ -72,17 +80,24 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
 
   Future<void> _verifyOtp(String code) async {
     if (code.length != 6 || _busy) return;
+    final l10n = AppLocalizations.of(context)!;
     setState(() {
       _busy = true;
-      _otpHasError = false;
+      _otpError = null;
     });
     try {
       await ref.read(authCtrlProvider.notifier).verifyOtp(code: code);
     } on AuthFailure catch (e) {
       if (!mounted) return;
-      setState(() => _otpHasError = true);
+      final message = e.message.isNotEmpty
+          ? e.message
+          : l10n.errorGenericLoadFailed;
       _otpKey.currentState?.clear();
-      AppNotice.error(context, e.message);
+      setState(() => _otpError = message);
+    } on Object {
+      if (!mounted) return;
+      _otpKey.currentState?.clear();
+      setState(() => _otpError = l10n.errorGenericLoadFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -92,11 +107,18 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
     _emailController.text = otp.email;
     ref.read(authCtrlProvider.notifier).cancelSignIn();
     _otpKey.currentState?.clear();
-    if (mounted) setState(() => _otpHasError = false);
+    if (mounted) {
+      setState(() {
+        _otpError = null;
+        _emailError = null;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final auth = ref.watch(authCtrlProvider);
     final otp = auth.value;
     final showOtp = otp is AuthAwaitingOtp;
@@ -104,16 +126,17 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
     return Center(
       child: SingleChildScrollView(
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: EnjoyThemeTokens.of(context).modalMaxWidth,
-          ),
+          constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: EnjoyThemeTokens.of(context).space32,
-              vertical: EnjoyThemeTokens.of(context).space32,
+              horizontal: compact ? t.space16 : t.space32,
+              vertical: compact ? t.space20 : t.space32,
             ),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
+              duration: enjoyMotionDuration(
+                context,
+                const Duration(milliseconds: 180),
+              ),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
               transitionBuilder: (child, animation) => enjoyFadeSlideTransition(
@@ -127,7 +150,10 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
                       otp: otp,
                       otpFieldKey: _otpKey,
                       busy: _busy,
-                      hasError: _otpHasError,
+                      errorMessage: _otpError,
+                      onClearError: () {
+                        if (_otpError != null) setState(() => _otpError = null);
+                      },
                       onVerify: _verifyOtp,
                       onChangeEmail: () => _changeEmail(otp),
                       onResend: () =>
@@ -137,6 +163,12 @@ class _EmailOtpSignInFlowState extends ConsumerState<EmailOtpSignInFlow> {
                       key: const ValueKey<String>('email-step'),
                       controller: _emailController,
                       busy: _busy,
+                      errorText: _emailError,
+                      onChanged: () {
+                        if (_emailError != null) {
+                          setState(() => _emailError = null);
+                        }
+                      },
                       onSubmit: _sendOtp,
                     ),
             ),
@@ -156,17 +188,16 @@ class OtpResumePane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
 
     return Center(
       child: SingleChildScrollView(
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: EnjoyThemeTokens.of(context).modalMaxWidth,
-          ),
+          constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: t.space32,
-              vertical: t.space40,
+              horizontal: compact ? t.space16 : t.space32,
+              vertical: compact ? t.space24 : t.space40,
             ),
             child: _SignInStepCard(
               compactHeader: true,
@@ -174,6 +205,7 @@ class OtpResumePane extends ConsumerWidget {
               prompt: l10n.authOtpResumeSubtitle(otp.email),
               children: [
                 EnjoyButton.brand(
+                  expand: true,
                   onPressed: () {
                     final from = GoRouterState.of(context)
                         .uri
@@ -186,6 +218,7 @@ class OtpResumePane extends ConsumerWidget {
                 ),
                 SizedBox(height: t.space8),
                 EnjoyButton.ghost(
+                  expand: true,
                   onPressed: () =>
                       ref.read(authCtrlProvider.notifier).cancelSignIn(),
                   child: Text(l10n.authCancel),

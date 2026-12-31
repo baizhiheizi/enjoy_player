@@ -25,8 +25,10 @@ enum AuthRequiredSurface {
   sync,
   credits,
   subscription,
+  profile,
   profileEdit,
   profilePreferences,
+  pronunciationCheckup,
 }
 
 extension AuthRequiredSurfaceX on AuthRequiredSurface {
@@ -38,8 +40,10 @@ extension AuthRequiredSurfaceX on AuthRequiredSurface {
     AuthRequiredSurface.sync => 'sync',
     AuthRequiredSurface.credits => 'credits',
     AuthRequiredSurface.subscription => 'subscription',
+    AuthRequiredSurface.profile => 'profile',
     AuthRequiredSurface.profileEdit => 'profile_edit',
     AuthRequiredSurface.profilePreferences => 'profile_preferences',
+    AuthRequiredSurface.pronunciationCheckup => kPronunciationRoutePath,
   };
 
   /// Title + body for the callout (localized).
@@ -60,19 +64,27 @@ extension AuthRequiredSurfaceX on AuthRequiredSurface {
     ),
     AuthRequiredSurface.credits => (
       l10n.creditsUsageTitle,
-      l10n.syncScreenSignedOutBody,
+      l10n.authRequiredCreditsBody,
     ),
     AuthRequiredSurface.subscription => (
       l10n.subscriptionTitle,
-      l10n.syncScreenSignedOutBody,
+      l10n.authRequiredSubscriptionBody,
+    ),
+    AuthRequiredSurface.profile => (
+      l10n.authSignInTitle,
+      l10n.authRequiredProfileBody,
     ),
     AuthRequiredSurface.profileEdit => (
       l10n.profileEditTitle,
-      l10n.syncScreenSignedOutBody,
+      l10n.authRequiredProfileBody,
     ),
     AuthRequiredSurface.profilePreferences => (
       l10n.profileSectionPreferences,
-      l10n.syncScreenSignedOutBody,
+      l10n.authRequiredProfileBody,
+    ),
+    AuthRequiredSurface.pronunciationCheckup => (
+      l10n.speechDnaTitle,
+      l10n.authRequiredPronunciationBody,
     ),
   };
 }
@@ -129,15 +141,17 @@ class AuthRequiredCallout extends ConsumerWidget {
       loading: () => compact
           ? Padding(
               padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Skeleton.line(width: double.infinity),
-                  const SizedBox(height: 8),
-                  Skeleton.line(width: double.infinity, height: 12),
-                  const SizedBox(height: 8),
-                  Skeleton.line(width: 140, height: 12),
-                ],
+              child: SkeletonTickerHost(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Skeleton.line(width: double.infinity),
+                    const SizedBox(height: 8),
+                    Skeleton.line(width: double.infinity, height: 12),
+                    const SizedBox(height: 8),
+                    Skeleton.line(width: 140, height: 12),
+                  ],
+                ),
               ),
             )
           : const SkeletonMediaList(),
@@ -162,14 +176,15 @@ class _CompactCallout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(t.radiusMd),
-        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.35)),
+      decoration: ShapeDecoration(
+        color: t.sunk,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(t.radiusCard),
+          side: BorderSide(color: t.line),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.all(t.space12),
@@ -179,7 +194,7 @@ class _CompactCallout extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(EnjoyIcons.lockPerson, color: cs.primary, size: 22),
+                Icon(EnjoyIcons.lockPerson, color: t.brandInk, size: 22),
                 SizedBox(width: t.space8),
                 Expanded(
                   child: Column(
@@ -189,14 +204,14 @@ class _CompactCallout extends StatelessWidget {
                         title,
                         style: tt.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: cs.onSurface,
+                          color: t.ink,
                         ),
                       ),
                       SizedBox(height: t.space4),
                       Text(
                         body,
                         style: tt.bodySmall?.copyWith(
-                          color: cs.onSurfaceVariant,
+                          color: t.ink2,
                           height: 1.35,
                         ),
                       ),

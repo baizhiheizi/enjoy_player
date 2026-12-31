@@ -1,4 +1,4 @@
-/// Entry cards for Pronunciation Checkup on Profile (static) and Home (conditional).
+/// Entry controls for Pronunciation Checkup on Profile (grouped row) and Home.
 library;
 
 import 'dart:async';
@@ -19,23 +19,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-class SpeechDnaProfileEntryCard extends StatelessWidget {
-  const SpeechDnaProfileEntryCard({super.key});
+const double _kHomeEntryStackBelow = 440;
+
+class SpeechDnaProfileEntryRow extends ConsumerWidget {
+  const SpeechDnaProfileEntryRow({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    return EnjoyCard(
+    final t = EnjoyThemeTokens.of(context);
+    final overview = ref.watch(speechDnaOverviewProvider).asData?.value;
+    final phoneme =
+        overview?.activeRound?.targetPhoneme ?? overview?.focus?.phoneme;
+    final hasPhoneme = phoneme != null && phoneme.trim().isNotEmpty;
+
+    return SettingsRow(
       key: const ValueKey<String>('profile-speech-dna-entry'),
-      padding: EdgeInsets.zero,
-      child: SettingsRow(
-        leadingIcon: EnjoyIcons.waveform,
-        leadingIconTone: EnjoyIconTileTone.original,
-        title: l10n.speechDnaEntryTitle,
-        subtitle: l10n.speechDnaEntrySubtitle,
-        onTap: () => unawaited(context.push(kPronunciationRoutePath)),
-        responsive: false,
-      ),
+      leadingIcon: EnjoyIcons.waveform,
+      leadingIconTone: EnjoyIconTileTone.original,
+      title: l10n.speechDnaEntryTitle,
+      subtitle: l10n.speechDnaEntrySubtitle,
+      valueBadge: hasPhoneme
+          ? Text(
+              formatSpeechDnaPhoneme(phoneme),
+              style: enjoyIpaStyle(
+                context,
+                size: 14,
+                weight: FontWeight.w600,
+                color: t.originalInk,
+              ),
+            )
+          : null,
+      onTap: () => unawaited(context.push(kPronunciationRoutePath)),
+      responsive: false,
     );
   }
 }
@@ -71,55 +87,63 @@ class SpeechDnaHomeEntryCard extends ConsumerWidget {
 
         return Padding(
           padding: EdgeInsets.only(bottom: bottomSpacing),
-          child: EnjoyCard(
-            key: const ValueKey<String>('home-speech-dna-entry'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked = constraints.maxWidth < _kHomeEntryStackBelow;
+              final compact = constraints.maxWidth < t.breakpointCompact;
+              final copy = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        EnjoyOverline(
-                          l10n.speechDnaOverline,
-                          color: t.originalInk,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          title,
-                          style: enjoyDisplayStyle(
-                            context,
-                            size: 20,
-                            color: t.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: tt.bodySmall?.copyWith(
-                            fontSize: 13,
-                            color: t.ink2,
-                          ),
-                        ),
-                      ],
-                    ),
+                  EnjoyOverline(l10n.speechDnaOverline, color: t.originalInk),
+                  const SizedBox(height: 6),
+                  Text(
+                    title,
+                    style: enjoyDisplayStyle(context, size: 20, color: t.ink),
                   ),
-                  const SizedBox(width: 16),
-                  EnjoyButton.secondary(
-                    size: EnjoyButtonSize.small,
-                    icon: EnjoyIcons.waveform,
-                    onPressed: () =>
-                        unawaited(context.push(kPronunciationRoutePath)),
-                    child: Text(l10n.speechDnaHomeOpenAction),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
                   ),
                 ],
-              ),
-            ),
+              );
+              final action = EnjoyButton.secondary(
+                size: stacked ? EnjoyButtonSize.medium : EnjoyButtonSize.small,
+                expand: stacked,
+                icon: EnjoyIcons.waveform,
+                onPressed: () =>
+                    unawaited(context.push(kPronunciationRoutePath)),
+                child: Text(l10n.speechDnaHomeOpenAction),
+              );
+
+              return EnjoyCard(
+                key: const ValueKey<String>('home-speech-dna-entry'),
+                child: Padding(
+                  padding: EdgeInsets.all(compact ? t.space16 : t.space20),
+                  child: stacked
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            copy,
+                            SizedBox(height: t.space12),
+                            action,
+                          ],
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(child: copy),
+                            SizedBox(width: t.space16),
+                            action,
+                          ],
+                        ),
+                ),
+              );
+            },
           ),
         );
       },

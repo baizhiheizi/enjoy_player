@@ -1286,9 +1286,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get profileEditEntry => '프로필 편집';
 
   @override
-  String get profileEditEntryHint => '사용자 이름, 아바타, 계정 ID';
-
-  @override
   String get profileChangeAvatar => '아바타 변경';
 
   @override
@@ -4777,7 +4774,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => '녹음 재생';
 
   @override
-  String get speechDnaPauseAudioTooltip => '녹음 일시 정지';
+  String get speechDnaPauseAudioTooltip => '재생 일시 정지';
 
   @override
   String get speechDnaAudioError => '오디오를 사용할 수 없음';
@@ -5064,4 +5061,67 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => '더 많은 옵션';
+
+  @override
+  String get profileGoalRangeError => '1분에서 480분 사이로 입력해 주세요.';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes분';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately => '언어 설정은 즉시 적용됩니다.';
+
+  @override
+  String get profileSectionGoal => '연습 목표';
+
+  @override
+  String get profileSectionLanguages => '언어';
+
+  @override
+  String get profileCopyId => 'Enjoy ID 복사';
+
+  @override
+  String profileCopyField(String field) {
+    return '$field 복사';
+  }
+
+  @override
+  String get profileHoursUnit => '시간';
+
+  @override
+  String get profileShortMinutesUnit => '분';
+
+  @override
+  String get profileAvatarFormatHint => 'JPEG, PNG 또는 WebP · 2 MB 이하';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return '오늘 크레딧이 거의 소진되었습니다 · 영구 크레딧 $count';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => '0에서 100 사이의 점수를 입력해 주세요.';
+
+  @override
+  String get speechDnaPlayBeforeAction => '이전 듣기';
+
+  @override
+  String get speechDnaPlayAfterAction => '이후 듣기';
+
+  @override
+  String get authRequiredCreditsBody =>
+      'Enjoy 계정으로 로그인하여 AI 크레딧과 사용 내역을 확인하세요.';
+
+  @override
+  String get authRequiredSubscriptionBody =>
+      'Enjoy 계정으로 로그인하여 요금제를 확인하고 구독을 관리하세요.';
+
+  @override
+  String get authRequiredProfileBody => 'Enjoy 계정으로 로그인하여 프로필과 학습 환경설정을 관리하세요.';
+
+  @override
+  String get authRequiredPronunciationBody =>
+      'Enjoy 계정으로 로그인하여 발음 체크업과 향상 기록을 확인하세요.';
 }

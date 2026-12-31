@@ -54,6 +54,13 @@ class ProfileHeroCard extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
     final p = profile;
 
+    Future<void> copyEnjoyId() async {
+      await Clipboard.setData(ClipboardData(text: p.id));
+      if (context.mounted) {
+        AppNotice.success(context, l10n.profileCopied);
+      }
+    }
+
     Widget avatar(double size) {
       final ring = size >= _kAvatarSize ? 3.0 : 2.0;
       return Container(
@@ -114,37 +121,43 @@ class ProfileHeroCard extends ConsumerWidget {
             ),
           ],
         ),
-        SizedBox(height: compact ? 6 : 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              l10n.profileFieldEnjoyId,
-              style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink3),
-            ),
-            Text(
-              formatEnjoyId(p.id),
-              style: enjoyMonoStyle(context, size: 13, color: t.ink2),
-            ),
-            Tooltip(
-              message: l10n.profileCopied,
-              child: EnjoyPressable(
-                onTap: () async {
-                  await Clipboard.setData(ClipboardData(text: p.id));
-                  if (context.mounted) {
-                    AppNotice.success(context, l10n.profileCopied);
-                  }
-                },
-                borderRadius: BorderRadius.circular(7),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(EnjoyIcons.copy, size: 14, color: t.ink3),
+        SizedBox(height: compact ? 2 : 6),
+        Tooltip(
+          message: l10n.profileCopyId,
+          child: EnjoyPressable(
+            key: const ValueKey<String>('profile-copy-enjoy-id'),
+            onTap: copyEnjoyId,
+            semanticsLabel: l10n.profileCopyId,
+            borderRadius: BorderRadius.circular(8),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: compact ? t.iconButtonSizePhone : 32,
+                minWidth: compact ? t.iconButtonSizePhone : 32,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      l10n.profileFieldEnjoyId,
+                      style: tt.bodySmall?.copyWith(
+                        fontSize: 13,
+                        color: t.ink3,
+                      ),
+                    ),
+                    Text(
+                      formatEnjoyId(p.id),
+                      style: enjoyMonoStyle(context, size: 13, color: t.ink2),
+                    ),
+                    Icon(EnjoyIcons.copy, size: 14, color: t.ink3),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ],
     );
@@ -168,7 +181,7 @@ class ProfileHeroCard extends ConsumerWidget {
         if (constraints.maxWidth < _kHeroCompactBelow) {
           return EnjoyCard(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -180,7 +193,7 @@ class ProfileHeroCard extends ConsumerWidget {
                       Expanded(child: identity(compact: true)),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       for (final (i, button) in buttons(

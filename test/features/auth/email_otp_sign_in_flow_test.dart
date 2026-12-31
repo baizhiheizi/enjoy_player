@@ -1,8 +1,11 @@
+import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/email_otp_sign_in_flow.dart';
+import 'package:enjoy_player/features/auth/presentation/widgets/otp_pin_field.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,9 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _EmailOtpAuthCtrl extends AuthCtrl {
-  _EmailOtpAuthCtrl(this._state);
+  _EmailOtpAuthCtrl(this._state, {this.verifyError});
 
   AuthState _state;
+  final Object? verifyError;
   int _cancelCount = 0;
 
   int cancelCount() => _cancelCount;
@@ -37,6 +41,11 @@ class _EmailOtpAuthCtrl extends AuthCtrl {
         startedAt: DateTime.now(),
       ),
     );
+  }
+
+  @override
+  Future<void> verifyOtp({required String code}) async {
+    if (verifyError != null) throw verifyError!;
   }
 
   @override
@@ -155,8 +164,8 @@ void main() {
 
     final resendFinder = find.textContaining('Resend in');
     expect(resendFinder, findsOneWidget);
-    final resendButton = tester.widget<TextButton>(
-      find.ancestor(of: resendFinder, matching: find.byType(TextButton)),
+    final resendButton = tester.widget<EnjoyButton>(
+      find.ancestor(of: resendFinder, matching: find.byType(EnjoyButton)),
     );
     expect(resendButton.onPressed, isNull);
   });
@@ -177,8 +186,11 @@ void main() {
     expect(enabledResend, findsOneWidget);
     expect(
       tester
-          .widget<TextButton>(
-            find.ancestor(of: enabledResend, matching: find.byType(TextButton)),
+          .widget<EnjoyButton>(
+            find.ancestor(
+              of: enabledResend,
+              matching: find.byType(EnjoyButton),
+            ),
           )
           .onPressed,
       isNotNull,
@@ -254,7 +266,7 @@ void main() {
         email.titleStyle?.fontSize,
         Theme.of(context).textTheme.titleLarge?.fontSize,
       );
-      expect(email.titleStyle?.fontWeight, FontWeight.w700);
+      expect(email.titleStyle?.fontWeight, FontWeight.w600);
       expect(email.titleAlign, TextAlign.center);
 
       expect(otp.cardPadding, email.cardPadding);
@@ -299,5 +311,49 @@ void main() {
       expect(resume.titleAlign, otp.titleAlign);
       expect(resume.logoHeight, otp.logoHeight);
     });
+
+    testWidgets(
+      'OTP displays real error message, clears on first keystroke, and drops EnjoyCard on 360px phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 740);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final auth = _EmailOtpAuthCtrl(
+          AuthAwaitingOtp(
+            requestId: 'req-1',
+            email: 'alex.chen.long.address@example.com',
+            resendAfterSeconds: 30,
+            startedAt: DateTime.now(),
+          ),
+          verifyError: const AuthFailure('Invalid verification code'),
+        );
+        await tester.pumpWidget(_flowHarness(auth: auth));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EnjoyCard), findsNothing);
+        expect(
+          find.byKey(const ValueKey<String>('otp-target-email')),
+          findsOneWidget,
+        );
+        final firstCell = tester.getSize(
+          find
+              .descendant(
+                of: find.byType(OtpPinField),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        expect(firstCell.width, greaterThanOrEqualTo(44));
+
+        await tester.enterText(find.byType(TextField), '123456');
+        await tester.pumpAndSettle();
+        expect(find.text('Invalid verification code'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), '9');
+        await tester.pump();
+        expect(find.text('Invalid verification code'), findsNothing);
+      },
+    );
   });
 }

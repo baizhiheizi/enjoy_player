@@ -1,15 +1,22 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/api/services/speech_dna_api.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
+import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/speech_dna/application/speech_dna_providers.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/pronunciation_checkup_screen.dart';
+import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_audio_button.dart';
+import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_entry_cards.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +26,11 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _SignedOutAuthCtrl extends AuthCtrl {
+  @override
+  Future<AuthState> build() async => const AuthSignedOut();
+}
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
@@ -79,7 +91,11 @@ class _StubSpeechDnaApi extends SpeechDnaApi {
   }
 }
 
-Widget _harness(Widget child, {List<Override> overrides = const []}) {
+Widget _harness(
+  Widget child, {
+  List<Override> overrides = const [],
+  AuthCtrl Function() authCtrlFactory = _SignedInAuthCtrl.new,
+}) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
   final router = GoRouter(
     initialLocation: kPronunciationRoutePath,
@@ -93,7 +109,7 @@ Widget _harness(Widget child, {List<Override> overrides = const []}) {
   );
   return ProviderScope(
     overrides: [
-      authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+      authCtrlProvider.overrideWith(authCtrlFactory),
       appPreferencesCtrlProvider.overrideWith(_PrefsCtrl.new),
       ...overrides,
     ],
@@ -135,8 +151,134 @@ void main() {
       find.byKey(const ValueKey<String>('speech-dna-insufficient-view')),
       findsOneWidget,
     );
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('speech-dna-progress-fill')),
+      findsOneWidget,
+    );
     expect(find.text('4 of 10 samples'), findsOneWidget);
   });
+
+  testWidgets('signed-out state shows AuthRequiredCallout instead of 0 of 0', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _harness(
+        const PronunciationCheckupScreen(),
+        authCtrlFactory: _SignedOutAuthCtrl.new,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.byType(AuthRequiredCallout), findsOneWidget);
+    expect(find.text(l10n.authRequiredPronunciationBody), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('speech-dna-insufficient-view')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('loading state renders scrollable shimmer skeleton', (
+    tester,
+  ) async {
+    final completer = Completer<SpeechDnaOverview?>();
+    await tester.pumpWidget(
+      _harness(
+        const PronunciationCheckupScreen(),
+        overrides: [
+          speechDnaOverviewProvider.overrideWith((ref) => completer.future),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(
+      find.byKey(const ValueKey<String>('speech-dna-loading-skeleton')),
+      findsOneWidget,
+    );
+    expect(find.byType(SkeletonTickerHost), findsOneWidget);
+  });
+
+  testWidgets(
+    '360px phone layout renders IPA via NotoSans, 44px audio button without double tooltip, and stacks Home entry CTA',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final overview = SpeechDnaOverview(
+        status: SpeechDnaStatus.ready,
+        language: 'en-US',
+        currentSamples: 12,
+        requiredSamples: 10,
+        focus: const SpeechDnaFocus(
+          phoneme: 'θ',
+          ewmaScore: 63,
+          sampleCount: 8,
+          weakWords: [
+            SpeechDnaWeakWord(
+              word: 'think',
+              ipa: '/θɪŋk/',
+              score: 58,
+              recordingUrl: 'https://example.com/think.wav',
+            ),
+          ],
+        ),
+        history: [
+          SpeechDnaRound(
+            id: 'h1',
+            targetPhoneme: 'θ',
+            status: SpeechDnaRoundStatus.completed,
+            baselineScore: 55,
+            retestScore: 72,
+            delta: 17,
+            completedAt: DateTime.utc(2026, 12, 20),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        _harness(
+          const PronunciationCheckupScreen(),
+          overrides: [
+            speechDnaOverviewProvider.overrideWith((ref) async => overview),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final phonemeText = tester.widget<Text>(find.text('/θ/').first);
+      expect(phonemeText.style?.fontFamily, kNotoSansFamily);
+
+      final audioBtn = find.byType(SpeechDnaAudioButton).first;
+      expect(tester.getSize(audioBtn).height, greaterThanOrEqualTo(44));
+      expect(
+        find.descendant(of: audioBtn, matching: find.byType(Tooltip)),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        _harness(
+          const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(16),
+              child: SpeechDnaHomeEntryCard(),
+            ),
+          ),
+          overrides: [
+            speechDnaOverviewProvider.overrideWith((ref) async => overview),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final zhL10n = lookupAppLocalizations(const Locale('zh'));
+      expect(zhL10n.speechDnaPauseAudioTooltip, '暂停播放');
+    },
+  );
 
   testWidgets(
     'renders drills, patches preserving index, and saves to Craft only on tap',

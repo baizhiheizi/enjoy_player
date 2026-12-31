@@ -1336,9 +1336,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEditEntry => 'Edit profile';
 
   @override
-  String get profileEditEntryHint => 'Username, avatar, and account IDs';
-
-  @override
   String get profileChangeAvatar => 'Change avatar';
 
   @override
@@ -4930,7 +4927,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => 'Play recording';
 
   @override
-  String get speechDnaPauseAudioTooltip => 'Pause recording';
+  String get speechDnaPauseAudioTooltip => 'Pause playback';
 
   @override
   String get speechDnaAudioError => 'Audio unavailable';
@@ -5242,4 +5239,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => 'More options';
+
+  @override
+  String get profileGoalRangeError => 'Enter a goal between 1 and 480 minutes.';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately =>
+      'Language changes take effect right away.';
+
+  @override
+  String get profileSectionGoal => 'Practice goal';
+
+  @override
+  String get profileSectionLanguages => 'Languages';
+
+  @override
+  String get profileCopyId => 'Copy Enjoy ID';
+
+  @override
+  String profileCopyField(String field) {
+    return 'Copy $field';
+  }
+
+  @override
+  String get profileHoursUnit => 'h';
+
+  @override
+  String get profileShortMinutesUnit => 'm';
+
+  @override
+  String get profileAvatarFormatHint => 'JPEG, PNG, or WebP · 2 MB or smaller';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return 'Today\'s credits are almost used up · $count permanent credits left';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => 'Enter a score between 0 and 100.';
+
+  @override
+  String get speechDnaPlayBeforeAction => 'Play before';
+
+  @override
+  String get speechDnaPlayAfterAction => 'Play after';
+
+  @override
+  String get authRequiredCreditsBody =>
+      'Sign in with your Enjoy account to view your AI credits and usage history.';
+
+  @override
+  String get authRequiredSubscriptionBody =>
+      'Sign in with your Enjoy account to view plans and manage your subscription.';
+
+  @override
+  String get authRequiredProfileBody =>
+      'Sign in with your Enjoy account to view and manage your profile and learning preferences.';
+
+  @override
+  String get authRequiredPronunciationBody =>
+      'Sign in with your Enjoy account to view your pronunciation checkups and progress.';
 }

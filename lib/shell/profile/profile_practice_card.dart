@@ -11,13 +11,26 @@ import 'package:material_ui/material_ui.dart';
 
 const double _kFigureSize = 32;
 
-/// `12 min`, `1h 48m`, `6h 02m` — the figure and its unit separately.
-(String, String?) profileDurationParts(AppLocalizations l10n, int ms) {
+/// Structured duration segments separating numbers from localized units.
+List<({String text, bool isUnit})> profileDurationSegments(
+  AppLocalizations l10n,
+  int ms,
+) {
   final minutes = ms ~/ 60000;
-  if (minutes < 60) return ('$minutes', l10n.profileMinutesUnit);
+  if (minutes < 60) {
+    return [
+      (text: '$minutes', isUnit: false),
+      (text: ' ${l10n.profileMinutesUnit}', isUnit: true),
+    ];
+  }
   final h = minutes ~/ 60;
   final m = (minutes % 60).toString().padLeft(2, '0');
-  return ('${h}h ${m}m', null);
+  return [
+    (text: '$h', isUnit: false),
+    (text: l10n.profileHoursUnit, isUnit: true),
+    (text: ' $m', isUnit: false),
+    (text: l10n.profileShortMinutesUnit, isUnit: true),
+  ];
 }
 
 class ProfilePracticeCard extends StatelessWidget {
@@ -30,6 +43,7 @@ class ProfilePracticeCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final s = stats;
     final totalMs =
         (s?.today.recordingDurationMs ?? 0) +
@@ -42,7 +56,10 @@ class ProfilePracticeCard extends StatelessWidget {
     ];
     return EnjoyCard(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 18 : 24,
+          vertical: compact ? 18 : 22,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -75,9 +92,9 @@ class ProfilePracticeCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _ProfileFigure(
-                          parts: ms == null
-                              ? ('—', null)
-                              : profileDurationParts(l10n, ms),
+                          segments: ms == null
+                              ? const [(text: '—', isUnit: false)]
+                              : profileDurationSegments(l10n, ms),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -108,23 +125,25 @@ class ProfilePracticeCard extends StatelessWidget {
 }
 
 class _ProfileFigure extends StatelessWidget {
-  const _ProfileFigure({required this.parts});
+  const _ProfileFigure({required this.segments});
 
-  final (String, String?) parts;
+  final List<({String text, bool isUnit})> segments;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final (value, unit) = parts;
+    final tt = Theme.of(context).textTheme;
+    final unitStyle = tt.bodyMedium?.copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w400,
+      color: t.ink3,
+      height: 1,
+    );
     final figure = Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: value),
-          if (unit != null)
-            TextSpan(
-              text: ' $unit',
-              style: TextStyle(fontSize: 16, color: t.ink3),
-            ),
+          for (final seg in segments)
+            TextSpan(text: seg.text, style: seg.isUnit ? unitStyle : null),
         ],
       ),
       maxLines: 1,

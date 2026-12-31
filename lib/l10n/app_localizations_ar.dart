@@ -1325,10 +1325,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileEditEntry => 'تحرير الملف الشخصي';
 
   @override
-  String get profileEditEntryHint =>
-      'اسم المستخدم والصورة الرمزية ومعرّفات الحساب';
-
-  @override
   String get profileChangeAvatar => 'تغيير الصورة الرمزية';
 
   @override
@@ -4919,7 +4915,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => 'تشغيل التسجيل';
 
   @override
-  String get speechDnaPauseAudioTooltip => 'إيقاف التسجيل مؤقتًا';
+  String get speechDnaPauseAudioTooltip => 'إيقاف التشغيل مؤقتًا';
 
   @override
   String get speechDnaAudioError => 'الصوت غير متاح';
@@ -5227,4 +5223,69 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => 'مزيد من الخيارات';
+
+  @override
+  String get profileGoalRangeError => 'أدخل هدفًا بين 1 و480 دقيقة.';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately => 'تُطبَّق تغييرات اللغة فورًا.';
+
+  @override
+  String get profileSectionGoal => 'هدف التدريب';
+
+  @override
+  String get profileSectionLanguages => 'اللغات';
+
+  @override
+  String get profileCopyId => 'نسخ معرّف Enjoy';
+
+  @override
+  String profileCopyField(String field) {
+    return 'نسخ $field';
+  }
+
+  @override
+  String get profileHoursUnit => 'س';
+
+  @override
+  String get profileShortMinutesUnit => 'د';
+
+  @override
+  String get profileAvatarFormatHint =>
+      'JPEG أو PNG أو WebP · بحجم 2 ميجابايت أو أقل';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return 'أوشك رصيد اليوم على النفاد · يتبقى $count رصيد دائم';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => 'أدخل درجة بين 0 و100.';
+
+  @override
+  String get speechDnaPlayBeforeAction => 'تشغيل قبل';
+
+  @override
+  String get speechDnaPlayAfterAction => 'تشغيل بعد';
+
+  @override
+  String get authRequiredCreditsBody =>
+      'سجّل الدخول بحساب Enjoy لعرض رصيد الذكاء الاصطناعي وسجل الاستخدام.';
+
+  @override
+  String get authRequiredSubscriptionBody =>
+      'سجّل الدخول بحساب Enjoy لعرض الخطط وإدارة اشتراكك.';
+
+  @override
+  String get authRequiredProfileBody =>
+      'سجّل الدخول بحساب Enjoy لعرض ملفك الشخصي وتفضيلات التعلم وإدارتها.';
+
+  @override
+  String get authRequiredPronunciationBody =>
+      'سجّل الدخول بحساب Enjoy لعرض فحوصات النطق وتقدّمك.';
 }

@@ -893,7 +893,6 @@
   "profileMixinNotLinked": "Not linked",
   "profileEditTitle": "Edit profile",
   "profileEditEntry": "Edit profile",
-  "profileEditEntryHint": "Username, avatar, and account IDs",
   "profileChangeAvatar": "Change avatar",
   "profileAvatarTooLarge": "Avatar must be 2 MB or smaller",
   "profileAvatarUnsupportedType": "Avatar must be JPEG, PNG, or WebP",
@@ -3344,7 +3343,7 @@
   "speechDnaBeforeLabel": "Before",
   "speechDnaAfterLabel": "After",
   "speechDnaPlayAudioTooltip": "Play recording",
-  "speechDnaPauseAudioTooltip": "Pause recording",
+  "speechDnaPauseAudioTooltip": "Pause playback",
   "speechDnaAudioError": "Audio unavailable",
   "speechDnaActionFailed": "Couldn't update checkup. Try again.",
   "speechDnaLoadFailed": "Couldn't load pronunciation checkup.",
@@ -3578,5 +3577,44 @@
     }
   },
   "importBatchCancelling": "Cancelling after current file…",
-  "mediaMoreActionsTooltip": "More options"
+  "mediaMoreActionsTooltip": "More options",
+  "profileGoalRangeError": "Enter a goal between 1 and 480 minutes.",
+  "profileGoalPresetMinutes": "{minutes} min",
+  "@profileGoalPresetMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "profileLanguagesApplyImmediately": "Language changes take effect right away.",
+  "profileSectionGoal": "Practice goal",
+  "profileSectionLanguages": "Languages",
+  "profileCopyId": "Copy Enjoy ID",
+  "profileCopyField": "Copy {field}",
+  "@profileCopyField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "profileHoursUnit": "h",
+  "profileShortMinutesUnit": "m",
+  "profileAvatarFormatHint": "JPEG, PNG, or WebP · 2 MB or smaller",
+  "profileCreditsLowWithPermanent": "Today's credits are almost used up · {count} permanent credits left",
+  "@profileCreditsLowWithPermanent": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "speechDnaRetestScoreInvalid": "Enter a score between 0 and 100.",
+  "speechDnaPlayBeforeAction": "Play before",
+  "speechDnaPlayAfterAction": "Play after",
+  "authRequiredCreditsBody": "Sign in with your Enjoy account to view your AI credits and usage history.",
+  "authRequiredSubscriptionBody": "Sign in with your Enjoy account to view plans and manage your subscription.",
+  "authRequiredProfileBody": "Sign in with your Enjoy account to view and manage your profile and learning preferences.",
+  "authRequiredPronunciationBody": "Sign in with your Enjoy account to view your pronunciation checkups and progress."
 }

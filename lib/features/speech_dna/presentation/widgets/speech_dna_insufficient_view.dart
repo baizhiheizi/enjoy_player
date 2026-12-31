@@ -57,11 +57,26 @@ class SpeechDnaInsufficientView extends StatelessWidget {
               const SizedBox(height: 20),
               ClipRRect(
                 borderRadius: BorderRadius.circular(t.radiusFull),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 8,
-                  backgroundColor: t.sunk,
-                  valueColor: AlwaysStoppedAnimation<Color>(t.original),
+                child: SizedBox(
+                  height: 8,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: ColoredBox(color: t.sunk)),
+                      FractionallySizedBox(
+                        widthFactor: progress,
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          key: const ValueKey<String>(
+                            'speech-dna-progress-fill',
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: t.logo,
+                            borderRadius: BorderRadius.circular(t.radiusFull),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -70,11 +85,11 @@ class SpeechDnaInsufficientView extends StatelessWidget {
                   currentSamples,
                   requiredSamples,
                 ),
-                style: enjoyMonoStyle(
-                  context,
-                  size: 12.5,
-                  weight: FontWeight.w600,
+                style: tt.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
                   color: t.ink2,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],

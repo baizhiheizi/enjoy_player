@@ -5,6 +5,7 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ class ProfileIdentityRow extends StatelessWidget {
     this.copyable = false,
     this.displayValue,
     this.mono = false,
+    this.muted = false,
     super.key,
   });
 
@@ -31,28 +33,27 @@ class ProfileIdentityRow extends StatelessWidget {
   /// Geist Mono, for IDs.
   final bool mono;
 
+  /// Secondary muted ink for unlinked / empty values.
+  final bool muted;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final valueColor = muted ? t.ink3 : t.ink;
 
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: t.space8),
+      padding: EdgeInsets.symmetric(horizontal: t.space16, vertical: t.space12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  style: tt.labelMedium?.copyWith(
-                    color: cs.onSurface.withValues(alpha: 0.64),
-                  ),
-                ),
+                Text(label, style: tt.labelMedium?.copyWith(color: t.ink3)),
                 SizedBox(height: t.space4),
                 SelectableText(
                   displayValue ?? value,
@@ -61,10 +62,11 @@ class ProfileIdentityRow extends StatelessWidget {
                           context,
                           size: 15,
                           weight: FontWeight.w600,
-                          color: cs.onSurface,
+                          color: valueColor,
                         )
                       : tt.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
+                          color: valueColor,
+                          fontWeight: muted ? FontWeight.w400 : FontWeight.w500,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                 ),
@@ -72,15 +74,16 @@ class ProfileIdentityRow extends StatelessWidget {
             ),
           ),
           if (copyable && value.isNotEmpty)
-            IconButton(
-              tooltip: l10n.profileCopied,
+            EnjoyIconButton(
+              icon: EnjoyIcons.copy,
+              variant: EnjoyButtonVariant.ghost,
+              tooltip: l10n.profileCopyField(label),
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: value));
                 if (context.mounted) {
                   AppNotice.success(context, l10n.profileCopied);
                 }
               },
-              icon: const Icon(EnjoyIcons.copy, size: 20),
             ),
         ],
       ),

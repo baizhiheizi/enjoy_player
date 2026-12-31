@@ -105,27 +105,45 @@ void main() {
     expect(find.text('Upgrade to Pro'), findsNothing);
   });
 
-  testWidgets('credits card shows upgrade CTA and low caption at 90%', (
-    tester,
-  ) async {
-    final l10n = lookupAppLocalizations(const Locale('en'));
-    await tester.pumpWidget(
-      _themed(
-        overrides: const [],
-        child: const ProfileCreditsCard(
-          used: 950,
-          limit: 1000,
-          permanent: null,
-          tier: SubscriptionTier.free,
+  testWidgets(
+    'credits card tints used count danger at 90% without duplicate upgrade CTA and keeps permanent credits visible',
+    (tester) async {
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.pumpWidget(
+        _themed(
+          overrides: const [],
+          child: const ProfileCreditsCard(
+            used: 950,
+            limit: 1000,
+            permanent: 2400,
+            tier: SubscriptionTier.free,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text(l10n.profileCreditsRunningLow), findsOneWidget);
-    expect(find.text(l10n.subscriptionUpgradeShort), findsOneWidget);
-    expect(find.text(l10n.profileCreditsUsageLink), findsOneWidget);
-  });
+      final ctx = tester.element(find.byType(ProfileCreditsCard));
+      final tokens = EnjoyThemeTokens.of(ctx);
+      expect(
+        find.text(l10n.profileCreditsLowWithPermanent('2,400')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.subscriptionUpgradeShort), findsNothing);
+      expect(find.text(l10n.profileCreditsUsageLink), findsOneWidget);
+
+      final figure = tester.widget<Text>(
+        find.byKey(const ValueKey<String>('profile-credits-figure')),
+      );
+      final usedSpan =
+          (figure.textSpan! as TextSpan).children!.first as TextSpan;
+      expect(usedSpan.style?.color, tokens.danger);
+
+      final bar = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey<String>('profile-credits-bar-fill')),
+      );
+      expect((bar.decoration as BoxDecoration).gradient, isNotNull);
+    },
+  );
 
   testWidgets('credits card stays neutral below the low threshold', (
     tester,
@@ -233,6 +251,14 @@ void main() {
     );
     expect(edit.width, moreOrLessEquals(upgrade.width, epsilon: 0.5));
     expect(tester.getSize(find.byType(ProfileHeroCard)).height, lessThan(200));
+
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(find.byTooltip(l10n.profileCopyId), findsOneWidget);
+    expect(find.byTooltip(l10n.profileCopied), findsNothing);
+    final copyTarget = tester.getSize(
+      find.byKey(const ValueKey<String>('profile-copy-enjoy-id')),
+    );
+    expect(copyTarget.height, greaterThanOrEqualTo(44));
   });
 
   testWidgets('practice figures scale to fit instead of truncating', (
@@ -281,5 +307,46 @@ void main() {
       'This month',
     ].map((label) => tester.getTopLeft(find.text(label)).dy).toSet();
     expect(labels, hasLength(1));
+  });
+
+  testWidgets('practice card localizes hour and minute units in zh', (
+    tester,
+  ) async {
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          theme: ThemeData(
+            colorScheme: scheme,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: ProfilePracticeCard(
+              stats: LearningStatistics(
+                today: PeriodStats(
+                  recordingDurationMs: 720000,
+                  recordingCount: 1,
+                ),
+                week: PeriodStats(
+                  recordingDurationMs: 6480000,
+                  recordingCount: 1,
+                ),
+                month: PeriodStats(
+                  recordingDurationMs: 21720000,
+                  recordingCount: 1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1小时 48分'), findsOneWidget);
+    expect(find.text('6小时 02分'), findsOneWidget);
   });
 }

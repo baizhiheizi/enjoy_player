@@ -2471,12 +2471,6 @@ abstract class AppLocalizations {
   /// **'Edit profile'**
   String get profileEditEntry;
 
-  /// No description provided for @profileEditEntryHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Username, avatar, and account IDs'**
-  String get profileEditEntryHint;
-
   /// No description provided for @profileChangeAvatar.
   ///
   /// In en, this message translates to:
@@ -8720,7 +8714,7 @@ abstract class AppLocalizations {
   /// No description provided for @speechDnaPauseAudioTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Pause recording'**
+  /// **'Pause playback'**
   String get speechDnaPauseAudioTooltip;
 
   /// No description provided for @speechDnaAudioError.
@@ -9220,6 +9214,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More options'**
   String get mediaMoreActionsTooltip;
+
+  /// No description provided for @profileGoalRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a goal between 1 and 480 minutes.'**
+  String get profileGoalRangeError;
+
+  /// No description provided for @profileGoalPresetMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String profileGoalPresetMinutes(int minutes);
+
+  /// No description provided for @profileLanguagesApplyImmediately.
+  ///
+  /// In en, this message translates to:
+  /// **'Language changes take effect right away.'**
+  String get profileLanguagesApplyImmediately;
+
+  /// No description provided for @profileSectionGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice goal'**
+  String get profileSectionGoal;
+
+  /// No description provided for @profileSectionLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get profileSectionLanguages;
+
+  /// No description provided for @profileCopyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Enjoy ID'**
+  String get profileCopyId;
+
+  /// No description provided for @profileCopyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {field}'**
+  String profileCopyField(String field);
+
+  /// No description provided for @profileHoursUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get profileHoursUnit;
+
+  /// No description provided for @profileShortMinutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get profileShortMinutesUnit;
+
+  /// No description provided for @profileAvatarFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'JPEG, PNG, or WebP · 2 MB or smaller'**
+  String get profileAvatarFormatHint;
+
+  /// No description provided for @profileCreditsLowWithPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s credits are almost used up · {count} permanent credits left'**
+  String profileCreditsLowWithPermanent(String count);
+
+  /// No description provided for @speechDnaRetestScoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a score between 0 and 100.'**
+  String get speechDnaRetestScoreInvalid;
+
+  /// No description provided for @speechDnaPlayBeforeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play before'**
+  String get speechDnaPlayBeforeAction;
+
+  /// No description provided for @speechDnaPlayAfterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play after'**
+  String get speechDnaPlayAfterAction;
+
+  /// No description provided for @authRequiredCreditsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view your AI credits and usage history.'**
+  String get authRequiredCreditsBody;
+
+  /// No description provided for @authRequiredSubscriptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view plans and manage your subscription.'**
+  String get authRequiredSubscriptionBody;
+
+  /// No description provided for @authRequiredProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view and manage your profile and learning preferences.'**
+  String get authRequiredProfileBody;
+
+  /// No description provided for @authRequiredPronunciationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view your pronunciation checkups and progress.'**
+  String get authRequiredPronunciationBody;
 }
 
 class _AppLocalizationsDelegate

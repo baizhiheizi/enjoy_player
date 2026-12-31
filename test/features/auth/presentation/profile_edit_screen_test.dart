@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -50,6 +51,16 @@ void main() {
     expect(find.text('reader@example.com'), findsOneWidget);
     expect(find.text(l10n.profileMixinNotLinked), findsOneWidget);
     expect(find.text(l10n.profileFieldName), findsOneWidget);
+    expect(find.text(l10n.profileAvatarFormatHint), findsOneWidget);
+    expect(find.byType(EnjoyIconButton), findsNWidgets(2));
+    expect(
+      find.byTooltip(l10n.profileCopyField(l10n.profileFieldEnjoyId)),
+      findsOneWidget,
+    );
+    final saveButton = tester.widget<EnjoyButton>(
+      find.widgetWithText(EnjoyButton, l10n.profileSave),
+    );
+    expect(saveButton.onPressed, isNull);
 
     expect(find.byType(TextFormField), findsOneWidget);
   });
@@ -62,6 +73,7 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en', 'US'));
 
     await tester.enterText(find.byType(TextFormField), 'NewName');
+    await tester.pump();
     await tester.tap(find.text(l10n.profileSave));
     await tester.pumpAndSettle();
 
@@ -81,6 +93,7 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en', 'US'));
 
     await tester.enterText(find.byType(TextFormField), 'NewName');
+    await tester.pump();
     await tester.tap(find.text(l10n.profileSave));
     await tester.pumpAndSettle();
 

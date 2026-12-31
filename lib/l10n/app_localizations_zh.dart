@@ -1260,9 +1260,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileEditEntry => '编辑资料';
 
   @override
-  String get profileEditEntryHint => '用户名、头像与账号标识';
-
-  @override
   String get profileChangeAvatar => '更换头像';
 
   @override
@@ -4697,7 +4694,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => '播放录音';
 
   @override
-  String get speechDnaPauseAudioTooltip => '暂停录音';
+  String get speechDnaPauseAudioTooltip => '暂停播放';
 
   @override
   String get speechDnaAudioError => '音频不可用';
@@ -4980,4 +4977,64 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => '更多选项';
+
+  @override
+  String get profileGoalRangeError => '请输入 1 到 480 分钟之间的目标。';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately => '语言设置会立即生效。';
+
+  @override
+  String get profileSectionGoal => '练习目标';
+
+  @override
+  String get profileSectionLanguages => '语言';
+
+  @override
+  String get profileCopyId => '复制 Enjoy ID';
+
+  @override
+  String profileCopyField(String field) {
+    return '复制$field';
+  }
+
+  @override
+  String get profileHoursUnit => '小时';
+
+  @override
+  String get profileShortMinutesUnit => '分';
+
+  @override
+  String get profileAvatarFormatHint => '支持 JPEG、PNG 或 WebP · 不超过 2 MB';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return '今日积分即将用完 · 另有 $count 永久积分';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => '请输入 0 到 100 之间的分数。';
+
+  @override
+  String get speechDnaPlayBeforeAction => '听练习前';
+
+  @override
+  String get speechDnaPlayAfterAction => '听练习后';
+
+  @override
+  String get authRequiredCreditsBody => '登录 Enjoy 账号即可查看 AI 积分余额与使用记录。';
+
+  @override
+  String get authRequiredSubscriptionBody => '登录 Enjoy 账号即可查看方案并管理订阅。';
+
+  @override
+  String get authRequiredProfileBody => '登录 Enjoy 账号即可查看并管理你的资料与学习偏好。';
+
+  @override
+  String get authRequiredPronunciationBody => '登录 Enjoy 账号即可查看你的发音体检与进步记录。';
 }
