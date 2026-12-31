@@ -426,12 +426,14 @@ void main() {
         maxBytes: 10,
         accountScope: 'u1',
       );
+      final speechSecondDone = Completer<void>();
       final speechCache = SpeechDnaAudioCache(
         httpClient: MockClient((req) async {
           if (req.url.path.endsWith('1.wav')) {
-            await pumpEventQueue();
+            await speechSecondDone.future;
             return http.Response.bytes(List<int>.filled(32, 3), 200);
           }
+          if (!speechSecondDone.isCompleted) speechSecondDone.complete();
           return http.Response.bytes(List<int>.filled(32, 4), 200);
         }),
         resolveCacheDir: () async => speechDir,

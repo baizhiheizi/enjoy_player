@@ -54,6 +54,8 @@ import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
 import '../helpers/fake_craft_card_audio_engine.dart';
 
+export '../../../fakes/fake_timer.dart';
+
 const kCraftDefaultAppPrefs = AppPreferencesState(
   locale: Locale('en'),
   learningLanguage: 'en-US',
@@ -651,29 +653,4 @@ final class GatedStopFakeMicRecorder extends FakeMicRecorder {
     await stopGate.future;
     return super.stop();
   }
-}
-
-final class FakeTimer implements Timer {
-  FakeTimer(this.duration, this.callback);
-
-  final Duration duration;
-  final void Function() callback;
-  bool _active = true;
-
-  void fire() {
-    if (!_active) return;
-    _active = false;
-    callback();
-  }
-
-  @override
-  int get tick => 0;
-
-  @override
-  void cancel() {
-    _active = false;
-  }
-
-  @override
-  bool get isActive => _active;
 }
