@@ -578,7 +578,7 @@ void main() {
     },
   );
 
-  test('pausePlayback keeps in-flight background alignment valid', () async {
+  test('pause and resume keep in-flight background alignment valid', () async {
     final db = AppDatabase(executor: NativeDatabase.memory());
     addTearDown(db.close);
     final root = await Directory.systemTemp.createTemp('craft_pb_pause_aln_');
@@ -616,6 +616,11 @@ void main() {
     await coordinator.pausePlayback();
     expect(coordinator.pausedEntryId, entry.id);
 
+    await coordinator.togglePlay(entry);
+    expect(coordinator.pausedEntryId, isNull);
+    expect(env.state.playingEntryId, entry.id);
+    expect(engine.resumeCount, 1);
+
     alignGate.complete([
       {'word': 'The', 'startMs': 0, 'endMs': 200},
     ]);
@@ -623,6 +628,73 @@ void main() {
 
     final row = await db.craftEntryDao.getById(entry.id);
     expect(row!.alignmentJson, contains('"word":"The"'));
+  });
+
+  test('playing Formal first does not backfill Natural alignmentJson, while subsequent Natural play does', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_formal_');
+    addTearDown(() => deleteTempDir(root));
+
+    final entry = _entryWithAudio('entry-formal-first').copyWith(
+      activeVariant: CraftVariant.formal,
+      audioVariants: const {
+        'formal:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+          audioUrl: 'https://enjoy.test/audio/formal.mp3',
+          durationMs: 1100,
+        ),
+        'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+          audioUrl: 'https://enjoy.test/audio/natural.mp3',
+          durationMs: 1000,
+        ),
+      },
+    );
+    await db.craftEntryDao.insertRow(entry.toRow());
+    final env = FakeCraftSessionEnv(db);
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
+    var alignCalls = 0;
+
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+        ),
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async {
+            alignCalls++;
+            return const [
+              {'word': 'The', 'startMs': 0, 'endMs': 200},
+            ];
+          },
+    );
+    addTearDown(coordinator.dispose);
+
+    await coordinator.playEntryAudioAndAlign(
+      entry,
+      variant: CraftVariant.formal,
+    );
+    await pumpEventQueue();
+
+    expect(alignCalls, 0);
+    final afterFormal = await db.craftEntryDao.getById(entry.id);
+    expect(afterFormal!.alignmentJson, isNull);
+
+    await coordinator.playEntryAudioAndAlign(
+      entry,
+      variant: CraftVariant.natural,
+    );
+    await pumpEventQueue();
+
+    expect(alignCalls, 1);
+    final afterNatural = await db.craftEntryDao.getById(entry.id);
+    expect(afterNatural!.alignmentJson, contains('"word":"The"'));
   });
 
   test('pause and resume failures clear paused state cleanly', () async {
