@@ -1,6 +1,5 @@
 /// The transcript actions (import, embedded subtitles, AI transcript, word
-/// timings, cloud refresh, download) shared by the player's ⋯ More menu on
-/// desktop and the phone Subtitles & display sheet.
+/// timings, cloud refresh, download) owned by the player's ⋯ More menu.
 library;
 
 import 'package:enjoy_player/core/routing/route_paths.dart';
@@ -43,9 +42,9 @@ class TranscriptAction {
   final IconData icon;
   final String label;
 
-  /// Runs the action against a mounted [BuildContext] (dialogs and notices
-  /// open from it).
-  final Future<void> Function(BuildContext context) run;
+  /// Runs the action against a mounted caller [BuildContext] and [WidgetRef]
+  /// (so popup menus never hand a disposed menu ref to async flows).
+  final Future<void> Function(BuildContext context, WidgetRef ref) run;
 
   Key get key => ValueKey('transcript-action-${kind.name}');
 }
@@ -81,23 +80,25 @@ List<TranscriptAction> watchTranscriptActions(
         kind: TranscriptActionKind.edit,
         icon: EnjoyIcons.edit,
         label: l10n.playerMoreEditTranscript,
-        run: (context) => context.push(playerEditTranscriptRoutePath(mediaId)),
+        run: (context, _) =>
+            context.push(playerEditTranscriptRoutePath(mediaId)),
       ),
     if (!isYoutube)
       TranscriptAction(
         kind: TranscriptActionKind.importFile,
         icon: EnjoyIcons.fileUpload,
         label: l10n.playerMoreAddSubtitleFile,
-        run: (context) => pickAndImportSubtitleFile(context, ref, mediaId),
+        run: (context, callerRef) =>
+            pickAndImportSubtitleFile(context, callerRef, mediaId),
       ),
     if (isVideo && !isYoutube)
       TranscriptAction(
         kind: TranscriptActionKind.embeddedSubtitles,
         icon: EnjoyIcons.subtitles,
         label: l10n.playerMoreUseEmbeddedSubtitles,
-        run: (context) => runEmbeddedSubtitleExtract(
+        run: (context, callerRef) => runEmbeddedSubtitleExtract(
           context: context,
-          ref: ref,
+          ref: callerRef,
           mediaId: mediaId,
         ),
       ),
@@ -108,7 +109,8 @@ List<TranscriptAction> watchTranscriptActions(
         label: hasAiTrack
             ? l10n.playerMoreTranscribeAgain
             : l10n.playerMoreCreateAiTranscript,
-        run: (context) => launchAsrGeneration(context, ref, mediaId: mediaId),
+        run: (context, callerRef) =>
+            launchAsrGeneration(context, callerRef, mediaId: mediaId),
       ),
     if (readiness.showEnrich && !enrich.isRunning)
       TranscriptAction(
@@ -117,7 +119,7 @@ List<TranscriptAction> watchTranscriptActions(
         label: readiness.canTrustWordTimes
             ? l10n.playerMoreAddWordTimings
             : l10n.playerMoreAddIpa,
-        run: (_) => ref
+        run: (_, callerRef) => callerRef
             .read(transcriptEnrichmentControllerProvider(mediaId).notifier)
             .run(),
       ),
@@ -125,14 +127,16 @@ List<TranscriptAction> watchTranscriptActions(
       kind: TranscriptActionKind.refreshCloud,
       icon: EnjoyIcons.cloudDownload,
       label: l10n.playerMoreRefreshFromCloud,
-      run: (context) => refreshCloudTranscripts(context, ref, mediaId),
+      run: (context, callerRef) =>
+          refreshCloudTranscripts(context, callerRef, mediaId),
     ),
     if (hasTranscript)
       TranscriptAction(
         kind: TranscriptActionKind.downloadTranscript,
         icon: EnjoyIcons.download,
         label: l10n.playerMoreDownloadTranscript,
-        run: (context) => downloadActiveTranscript(context, ref, mediaId),
+        run: (context, callerRef) =>
+            downloadActiveTranscript(context, callerRef, mediaId),
       ),
   ];
 }

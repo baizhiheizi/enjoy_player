@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
@@ -180,4 +182,85 @@ void main() {
     await tester.pump();
     expect(choices, hasLength(1));
   });
+
+  testWidgets(
+    'showPlayerMoreMenu runs delayed Share poster with caller ref after menu unmounts',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final gate = Completer<void>();
+      WidgetRef? callerRef;
+      WidgetRef? menuActionRef;
+      final providerRead = <String>[];
+      final testTagProvider = Provider<String>((_) => 'live-player-ref');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            playerControllerProvider.overrideWith(_Session.new),
+            videoRowForMediaProvider(_mediaId)
+                .overrideWith((ref) async => null),
+            allTranscriptsForMediaProvider(_mediaId)
+                .overrideWith((ref) => Stream.value(const [])),
+            transcriptDisplayReadinessForMediaProvider(_mediaId)
+                .overrideWithValue(TranscriptDisplayReadiness.empty),
+            transcriptEnrichmentControllerProvider(_mediaId)
+                .overrideWithValue(const TranscriptEnrichmentState.idle()),
+            loopClipExportAvailableProvider(_mediaId)
+                .overrideWith((ref) async => false),
+            sharePracticePosterOpenerProvider.overrideWithValue((
+              _,
+              ref, {
+              required mediaId,
+            }) async {
+              menuActionRef = ref;
+              await gate.future;
+              providerRead.add(ref.read(testTagProvider));
+            }),
+            recordingTimingsForTargetProvider((
+              targetType: 'Audio',
+              targetId: _mediaId,
+            )).overrideWith(
+              (ref) => Stream.value(<RecordingTiming>[
+                (referenceStart: 0, referenceDuration: 1000, createdAt: _epoch),
+              ]),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) => TextButton(
+                  onPressed: () {
+                    callerRef = ref;
+                    unawaited(showPlayerMoreMenu(context, ref, _mediaId));
+                  },
+                  child: const Text('Open More'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('player-more-share-poster')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PlayerMoreMenuPanel), findsNothing);
+      expect(menuActionRef, isNotNull);
+      expect(identical(menuActionRef, callerRef), isTrue);
+      expect(menuActionRef!.context.mounted, isTrue);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(providerRead, ['live-player-ref']);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

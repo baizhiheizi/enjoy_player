@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async' show unawaited;
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
@@ -47,113 +48,122 @@ class PlayerTopBar extends ConsumerWidget {
       l10n.hotkeysDescToggleExpand,
     );
 
-    final phone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
-    return Container(
-      height: phone ? null : t.playerTopBarHeight,
-      decoration: BoxDecoration(
-        color: t.paper,
-        border: phone ? null : Border(bottom: BorderSide(color: t.line)),
-      ),
-      padding: EdgeInsets.fromLTRB(phone ? 4 : 10, 0, phone ? 4 : 14, 0),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < t.breakpointCompact) {
-            return PlayerTopBarPhone(
-              mediaId: mediaId,
-              chrome: chrome,
-              echoEnabled: hasLines,
-            );
-          }
-          final showShare = constraints.maxWidth >= 1100;
-          final showSubtitleLabel = constraints.maxWidth >= 980;
-          final showModeKeycaps = constraints.maxWidth >= 900;
-          final showModeIcons = constraints.maxWidth >= 760;
-          return Row(
-            children: [
-              Expanded(
-                child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final phone = constraints.maxWidth < t.breakpointCompact;
+        return Container(
+          height: phone ? null : t.playerTopBarHeight,
+          decoration: BoxDecoration(
+            color: t.paper,
+            border: phone ? null : Border(bottom: BorderSide(color: t.line)),
+          ),
+          padding: EdgeInsets.fromLTRB(phone ? 4 : 10, 0, phone ? 4 : 14, 0),
+          child: phone
+              ? PlayerTopBarPhone(
+                  mediaId: mediaId,
+                  chrome: chrome,
+                  echoEnabled: hasLines,
+                )
+              : Row(
                   children: [
-                    EnjoyIconButton(
-                      icon: EnjoyIcons.chevronDown,
-                      tooltip: collapseTooltip,
-                      variant: EnjoyButtonVariant.ghost,
-                      size: t.iconButtonSize,
-                      onPressed: () =>
-                          unawaited(collapseExpandedPlayer(ref, context)),
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            chrome?.mediaTitle ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.labelLarge?.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: t.ink,
+                          EnjoyIconButton(
+                            icon: EnjoyIcons.chevronDown,
+                            tooltip: collapseTooltip,
+                            variant: EnjoyButtonVariant.ghost,
+                            size: t.iconButtonSize,
+                            onPressed: () =>
+                                unawaited(collapseExpandedPlayer(ref, context)),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  chrome?.mediaTitle ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: tt.labelLarge?.copyWith(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _metaLine(context, ref, chrome),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: tt.labelSmall?.copyWith(
+                                    fontSize: 12.5,
+                                    color: t.ink3,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _metaLine(context, ref, chrome),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: tt.labelSmall?.copyWith(
-                              fontSize: 12.5,
-                              color: t.ink3,
+                        ],
+                      ),
+                    ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          120,
+                          constraints.maxWidth -
+                              24 -
+                              2 * (3 * t.iconButtonSize + 8),
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: PlayerTopBarModeSegmented(
+                          lens: lens,
+                          lensesEnabled: hasLines,
+                          showIcons: constraints.maxWidth >= 760,
+                          showKeycaps: constraints.maxWidth >= 900,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (constraints.maxWidth >= 1100) ...[
+                            PlayerTopBarShareAction(
+                              mediaId: mediaId,
+                              echoActive: echoActive,
+                              labeled: true,
                             ),
+                            const SizedBox(width: 4),
+                          ],
+                          PlayerTopBarHighlightsAction(
+                            mediaId: mediaId,
+                            enabled: hasLines,
+                            width: t.iconButtonSize,
+                            height: t.iconButtonSize,
+                          ),
+                          const SizedBox(width: 4),
+                          PlayerTopBarSubtitlesAction(
+                            mediaId: mediaId,
+                            showLabel: constraints.maxWidth >= 980,
+                            iconSize: t.iconButtonSize,
+                          ),
+                          const SizedBox(width: 4),
+                          PlayerTopBarMoreAction(
+                            mediaId: mediaId,
+                            size: t.iconButtonSize,
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              PlayerTopBarModeSegmented(
-                lens: lens,
-                lensesEnabled: hasLines,
-                showIcons: showModeIcons,
-                showKeycaps: showModeKeycaps,
-              ),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    if (showShare)
-                      PlayerTopBarShareAction(
-                        mediaId: mediaId,
-                        echoActive: echoActive,
-                        labeled: true,
-                      ),
-                    if (showShare) const SizedBox(width: 4),
-                    PlayerTopBarHighlightsAction(
-                      mediaId: mediaId,
-                      enabled: hasLines,
-                      width: t.iconButtonSize,
-                      height: t.iconButtonSize,
-                    ),
-                    const SizedBox(width: 4),
-                    PlayerTopBarSubtitlesAction(
-                      mediaId: mediaId,
-                      showLabel: showSubtitleLabel,
-                      iconSize: t.iconButtonSize,
-                    ),
-                    const SizedBox(width: 4),
-                    PlayerTopBarMoreAction(
-                      mediaId: mediaId,
-                      size: t.iconButtonSize,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+        );
+      },
     );
   }
 

@@ -417,4 +417,16 @@ void main() {
       }
     }
   }
+
+  for (final width in const [599.0, 600.0, 610.0, 623.0]) {
+    testWidgets(
+      'titled audio top bar has zero overflow at ${width.toInt()}px',
+      (tester) async {
+        await _pumpBar(tester, width: width, mediaType: 'audio');
+
+        expect(find.text('Bar media'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

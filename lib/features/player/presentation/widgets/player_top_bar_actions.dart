@@ -180,7 +180,7 @@ class _PlayerTopBarSubtitlesActionState
   }
 }
 
-class PlayerTopBarMoreAction extends StatelessWidget {
+class PlayerTopBarMoreAction extends ConsumerWidget {
   const PlayerTopBarMoreAction({
     required this.mediaId,
     this.size,
@@ -193,7 +193,7 @@ class PlayerTopBarMoreAction extends StatelessWidget {
   final double? height;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final w = size ?? 40;
@@ -203,7 +203,7 @@ class PlayerTopBarMoreAction extends StatelessWidget {
         message: l10n.playerMore,
         child: EnjoyPressable(
           key: const ValueKey('player-top-bar-more'),
-          onTap: () => openPlayerMoreMenu(context, mediaId),
+          onTap: () => openPlayerMoreMenu(context, ref, mediaId),
           shape: const CircleBorder(),
           pressedScale: 0.94,
           washColor: t.sunk,
@@ -224,7 +224,7 @@ class PlayerTopBarMoreAction extends StatelessWidget {
       tooltip: l10n.playerMore,
       variant: EnjoyButtonVariant.ghost,
       size: size,
-      onPressed: () => openPlayerMoreMenu(context, mediaId),
+      onPressed: () => openPlayerMoreMenu(context, ref, mediaId),
     );
   }
 }

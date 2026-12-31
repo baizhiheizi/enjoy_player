@@ -42,14 +42,19 @@ const double _menuMinHeight = 180;
 const double _phoneTopBarHeight = 44;
 
 /// Opens the More menu as a [PopupRoute] so a video surface parks under it.
-/// The chosen action runs against [context] once the menu has closed.
-Future<void> showPlayerMoreMenu(BuildContext context, String mediaId) async {
+/// The chosen action runs against the caller's [context] and [ref] once the
+/// menu has closed.
+Future<void> showPlayerMoreMenu(
+  BuildContext context,
+  WidgetRef ref,
+  String mediaId,
+) async {
   final choice = await Navigator.of(
     context,
     rootNavigator: true,
   ).push<PlayerMenuChoice>(playerMoreMenuRoute(mediaId));
   if (choice == null || !context.mounted) return;
-  await choice(context);
+  await choice(context, ref);
 }
 
 /// Route for [PlayerMoreMenuPanel], anchored to the trailing edge under the
@@ -76,7 +81,10 @@ AnchoredPopoverRoute<PlayerMenuChoice> playerMoreMenuRoute(String mediaId) {
 }
 
 /// What a More-menu row does once the menu has closed.
-typedef PlayerMenuChoice = Future<void> Function(BuildContext context);
+typedef PlayerMenuChoice = Future<void> Function(
+  BuildContext context,
+  WidgetRef ref,
+);
 
 class PlayerMoreMenuPanel extends ConsumerWidget {
   const PlayerMoreMenuPanel({
@@ -163,20 +171,22 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                       key: const ValueKey('player-more-edit-details'),
                       label: l10n.playerMoreEditDetails,
                       onTap: () => onChoose(
-                        (context) =>
-                            editMediaDetailsForId(context, ref, mediaId),
+                        (context, callerRef) =>
+                            editMediaDetailsForId(context, callerRef, mediaId),
                       ),
                     ),
                     PlayerMenuRow(
                       key: const ValueKey('player-more-craft-line'),
                       label: l10n.playerMoreCraftCurrentLine,
-                      onTap: () => onChoose((context) async {
-                        final session = ref.read(playerControllerProvider);
+                      onTap: () => onChoose((context, callerRef) async {
+                        final session = callerRef.read(
+                          playerControllerProvider,
+                        );
                         final positionSec = session?.mediaId == mediaId
                             ? session?.currentTimeSeconds
                             : null;
                         final lines =
-                            ref
+                            callerRef
                                 .read(transcriptLinesForMediaProvider(mediaId))
                                 .value ??
                             const [];
@@ -213,7 +223,8 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                       label: l10n.playerMoreExportLoopClip,
                       enabled: exportAvailable,
                       onTap: () => onChoose(
-                        (context) => exportLoopAsClip(context, ref, mediaId),
+                        (context, callerRef) =>
+                            exportLoopAsClip(context, callerRef, mediaId),
                       ),
                     ),
                     if (hasRecordings)
@@ -221,15 +232,18 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                         key: const ValueKey('player-more-share-poster'),
                         label: l10n.practicePosterShareAction,
                         onTap: () => onChoose(
-                          (context) =>
-                              posterOpener(context, ref, mediaId: mediaId),
+                          (context, callerRef) => posterOpener(
+                            context,
+                            callerRef,
+                            mediaId: mediaId,
+                          ),
                         ),
                       ),
                     if (phone && isYoutube && youtubeVideoId.isNotEmpty)
                       PlayerMenuRow(
                         key: const ValueKey('player-more-youtube-browser'),
                         label: l10n.youtubeOpenInBrowser,
-                        onTap: () => onChoose((_) async {
+                        onTap: () => onChoose((_, _) async {
                           final uri = Uri.parse(
                             'https://www.youtube.com/watch?v=$youtubeVideoId',
                           );
@@ -247,7 +261,7 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                       PlayerMenuRow(
                         key: const ValueKey('player-more-youtube-login'),
                         label: l10n.youtubeLoginTooltip,
-                        onTap: () => onChoose((context) async {
+                        onTap: () => onChoose((context, _) async {
                           await context.push(AppRoutes.youtubeLogin);
                         }),
                       ),
@@ -257,7 +271,9 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                         key: const ValueKey('player-more-shortcuts'),
                         label: l10n.playerMoreKeyboardShortcuts,
                         trailing: const EnjoyKeycap(label: '?'),
-                        onTap: () => onChoose(showHotkeysHelpDialog),
+                        onTap: () => onChoose(
+                          (context, _) => showHotkeysHelpDialog(context),
+                        ),
                       ),
                     ],
                   ],
@@ -366,5 +382,5 @@ class _MenuDivider extends StatelessWidget {
 }
 
 /// Fire-and-forget [showPlayerMoreMenu] for tap handlers.
-void openPlayerMoreMenu(BuildContext context, String mediaId) =>
-    unawaited(showPlayerMoreMenu(context, mediaId));
+void openPlayerMoreMenu(BuildContext context, WidgetRef ref, String mediaId) =>
+    unawaited(showPlayerMoreMenu(context, ref, mediaId));
