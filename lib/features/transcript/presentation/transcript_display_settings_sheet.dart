@@ -272,9 +272,10 @@ class TranscriptEnrichmentCard extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Text(
                   l10n.transcriptEnrichProgress(enrich.completed, enrich.total),
-                  style: enjoyMonoStyle(
-                    context,
-                    size: 12.5,
+                  style: tt.labelSmall?.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     color: t.originalInk,
                   ),
                 ),

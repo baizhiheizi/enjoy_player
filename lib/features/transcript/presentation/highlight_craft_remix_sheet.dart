@@ -404,7 +404,7 @@ class _HighlightCraftRemixSheetState
                         ? EnjoyIconButton(
                             icon: EnjoyIcons.close,
                             variant: EnjoyButtonVariant.ghost,
-                            size: 36,
+                            size: compact ? 44 : 36,
                             tooltip: l10n.clipClearSelection,
                             onPressed: _controller.clear,
                           )
@@ -424,10 +424,13 @@ class _HighlightCraftRemixSheetState
                           ? Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const LoadingIcon(
-                                  size: 14,
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                                Builder(
+                                  builder: (ctx) => LoadingIcon(
+                                    size: 14,
+                                    strokeWidth: 2,
+                                    color:
+                                        IconTheme.of(ctx).color ?? Colors.white,
+                                  ),
                                 ),
                                 SizedBox(width: t.space8),
                                 Text(l10n.remixStreaming),

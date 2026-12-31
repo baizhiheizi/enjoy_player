@@ -63,21 +63,18 @@ class DockRecordingControls extends StatelessWidget {
             ),
             Tooltip(
               message: l10n.shadowRecordingStop,
-              child: Semantics(
-                label: l10n.shadowRecordingStop,
-                button: true,
-                child: EnjoyPressable(
-                  onTap: onStop,
-                  borderRadius: BorderRadius.circular(stopSize / 2),
-                  pressedScale: 0.94,
-                  child: SizedBox(
-                    width: stopSize,
-                    height: stopSize,
-                    child: Center(
-                      child: DockRecordRing(
-                        diskSize: stopSize - (phone ? 4 : 12),
-                        dotShape: DockRecordDotShape.stopSquare,
-                      ),
+              child: EnjoyPressable(
+                onTap: onStop,
+                shape: const CircleBorder(),
+                pressedScale: 0.94,
+                semanticsLabel: l10n.shadowRecordingStop,
+                child: SizedBox(
+                  width: stopSize,
+                  height: stopSize,
+                  child: Center(
+                    child: DockRecordRing(
+                      diskSize: stopSize - (phone ? 4 : 12),
+                      dotShape: DockRecordDotShape.stopSquare,
                     ),
                   ),
                 ),

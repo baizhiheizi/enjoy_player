@@ -445,10 +445,12 @@ class _ClipSelectionBar extends StatelessWidget {
                   ? Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const LoadingIcon(
-                          size: 14,
-                          strokeWidth: 2,
-                          color: Colors.white,
+                        Builder(
+                          builder: (ctx) => LoadingIcon(
+                            size: 14,
+                            strokeWidth: 2,
+                            color: IconTheme.of(ctx).color ?? Colors.white,
+                          ),
                         ),
                         SizedBox(width: t.space8),
                         Text(l10n.clipSaving),

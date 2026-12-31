@@ -177,7 +177,7 @@ class _TimestampPill extends StatelessWidget {
     final fg = isActive ? t.originalInk : t.ink2;
     return EnjoyPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(t.radiusFull),
+      shape: const StadiumBorder(),
       pressedScale: 0.96,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -221,7 +221,7 @@ class _RemixPill extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     return EnjoyPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(t.radiusFull),
+      shape: const StadiumBorder(),
       pressedScale: 0.96,
       washColor: t.youSoft,
       child: Container(

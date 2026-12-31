@@ -10,7 +10,6 @@ import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
@@ -154,9 +153,11 @@ class _LocateMediaScreenState extends ConsumerState<LocateMediaScreen> {
                             SizedBox(height: t.space4),
                             Text(
                               sizeLine,
-                              style: enjoyMonoStyle(
-                                context,
-                                size: 12.5,
+                              style: tt.labelSmall?.copyWith(
+                                fontSize: 12.5,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                                 color: t.ink3,
                               ),
                             ),
@@ -180,10 +181,12 @@ class _LocateMediaScreenState extends ConsumerState<LocateMediaScreen> {
                           ? Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                LoadingIcon(
-                                  size: 16,
-                                  strokeWidth: 2,
-                                  color: t.onPrimary,
+                                Builder(
+                                  builder: (ctx) => LoadingIcon(
+                                    size: 16,
+                                    strokeWidth: 2,
+                                    color: IconTheme.of(ctx).color ?? t.ink2,
+                                  ),
                                 ),
                                 SizedBox(width: t.space8),
                                 Text(l10n.importingMedia),

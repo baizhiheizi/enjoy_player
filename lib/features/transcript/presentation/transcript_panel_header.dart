@@ -58,16 +58,27 @@ class TranscriptListenHeaderBar extends StatelessWidget {
               ],
               onChanged: onHighlightsOpenChanged,
             ),
-            const Spacer(),
-            if (!highlightsOpen)
-              _TranscriptCueCounter(mediaId: mediaId, totalLines: totalLines)
-            else
-              _HighlightsBarActions(
-                mediaId: mediaId,
-                canSaveClip: canSaveClip,
-                clipSelectMode: clipSelectMode,
-                onToggleClipSelectMode: onToggleClipSelectMode,
+            SizedBox(width: t.space8),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: !highlightsOpen
+                      ? _TranscriptCueCounter(
+                          mediaId: mediaId,
+                          totalLines: totalLines,
+                        )
+                      : _HighlightsBarActions(
+                          mediaId: mediaId,
+                          canSaveClip: canSaveClip,
+                          clipSelectMode: clipSelectMode,
+                          onToggleClipSelectMode: onToggleClipSelectMode,
+                        ),
+                ),
               ),
+            ),
           ],
         ),
       ),
@@ -170,7 +181,7 @@ class _HighlightsBarActions extends ConsumerWidget {
         borderRadius: BorderRadius.circular(t.radiusSm),
         pressedScale: 0.96,
         child: Container(
-          height: 30,
+          height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           alignment: Alignment.center,
           decoration: ShapeDecoration(

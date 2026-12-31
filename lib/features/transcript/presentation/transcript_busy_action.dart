@@ -46,10 +46,12 @@ class _TranscriptBusyButtonState extends State<TranscriptBusyButton> {
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              LoadingIcon(
-                size: 16,
-                strokeWidth: 2,
-                color: widget.filled ? t.onPrimary : t.ink,
+              Builder(
+                builder: (ctx) => LoadingIcon(
+                  size: 16,
+                  strokeWidth: 2,
+                  color: IconTheme.of(ctx).color ?? t.ink2,
+                ),
               ),
               const SizedBox(width: 8),
               Flexible(child: Text(widget.label)),
