@@ -24,7 +24,9 @@ import 'daos/youtube_channel_subscription_dao.dart';
 import 'daos/youtube_feed_entry_dao.dart';
 import 'drift_isolate_setup.dart';
 import 'migration_backup.dart';
-import 'youtube_subscription_source.dart';
+
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
+
 import 'tables/ai_cache.dart';
 import 'tables/audios.dart';
 import 'tables/craft_entries.dart';

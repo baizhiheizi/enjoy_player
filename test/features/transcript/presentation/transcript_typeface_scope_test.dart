@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:enjoy_player/features/settings/application/transcript_typeface_settings.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_typeface_settings.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_typeface_scope.dart';
 
 import '../../../helpers/transcript_settings_overrides.dart';

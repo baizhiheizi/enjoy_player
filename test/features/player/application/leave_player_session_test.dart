@@ -1,7 +1,6 @@
 import 'package:enjoy_player/features/player/application/leave_player_session.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,11 +37,6 @@ class _RecordingPlayerController extends PlayerController {
   }
 }
 
-class _EmptyVocabSession extends VocabularyReviewSession {
-  @override
-  ReviewSessionState build() => const ReviewSessionState(queue: []);
-}
-
 final _clearLiveSessionProbe = Provider<Future<void> Function()>(
   (ref) =>
       () => clearLivePlaybackSession(ref),
@@ -57,7 +51,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           playerControllerProvider.overrideWith(() => controller),
-          vocabularyReviewSessionProvider.overrideWith(_EmptyVocabSession.new),
+          practiceOwnsVideoStageProvider.overrideWithValue(false),
         ],
       );
       addTearDown(container.dispose);
@@ -71,7 +65,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           playerControllerProvider.overrideWith(() => controller),
-          vocabularyReviewSessionProvider.overrideWith(_EmptyVocabSession.new),
+          practiceOwnsVideoStageProvider.overrideWithValue(false),
         ],
       );
       addTearDown(container.dispose);

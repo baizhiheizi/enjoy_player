@@ -12,7 +12,7 @@
 /// is later tightened.
 library;
 
-import 'package:enjoy_player/data/subtitle/subtitle_filename.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_filename.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -212,7 +212,7 @@ If clicking “Open Enjoy Player” on the sign-in completion page opens a **new
 
 The app must be running when you finish sign-in in the browser — the running instance receives the callback (a fresh launch forwards to it over D-Bus and exits). If the app was closed mid-sign-in, the flow cannot resume (the one-time code verifier lived in memory); start sign-in again from the app.
 
-The scheme literal has one home: `kEnjoyPlayerUrlScheme` in [`app_links.dart`](../../lib/core/application/app_links.dart), shared by the desktop-entry writer, the deep-link matcher, the PKCE callback parser and the PKCE redirect URI.
+The scheme literal has one home: `kEnjoyPlayerUrlScheme` in [`app_links.dart`](../../lib/domain/app_links.dart), shared by the desktop-entry writer, the deep-link matcher, the PKCE callback parser and the PKCE redirect URI.
 
 ### Signed out after every restart / `libsecret_error: … empty secret`
 

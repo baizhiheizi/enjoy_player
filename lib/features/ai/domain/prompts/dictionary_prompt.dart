@@ -1,7 +1,7 @@
 /// Prompts for BYOK dictionary lookup (JSON response).
 library;
 
-import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/domain/app_language_catalog.dart';
 
 String buildDictionarySystemPrompt({
   required String sourceLanguage,

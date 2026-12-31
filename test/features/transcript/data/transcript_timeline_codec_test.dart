@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:enjoy_player/data/subtitle/transcript_cue_lookup.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
 import 'package:flutter_test/flutter_test.dart';

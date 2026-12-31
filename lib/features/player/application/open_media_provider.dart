@@ -9,7 +9,7 @@ import 'package:enjoy_player/features/library/application/library_repository_pro
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
-import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 
 /// Default open (restore last position / echo) for simple `/player/:id` routes.
 final openMediaActionProvider = FutureProvider.autoDispose.family<void, String>(

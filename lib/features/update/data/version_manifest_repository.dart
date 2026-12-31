@@ -6,7 +6,7 @@ import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
-import 'package:enjoy_player/core/application/app_links.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/http_resilience.dart';
 import 'package:enjoy_player/features/update/data/checksum_verifier.dart';

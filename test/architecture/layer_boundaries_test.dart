@@ -13,27 +13,28 @@ const List<String> _bannedDomainPackagePrefixes = [
 ];
 
 const Set<String> _domainLegacyEdges = {
-  'lib/features/ai/domain/prompts/dictionary_prompt.dart -> lib/core/application/app_language_catalog.dart',
-  'lib/features/ai/domain/prompts/translation_prompt.dart -> lib/core/application/app_language_catalog.dart',
-  'lib/features/auth/domain/auth_callback.dart -> lib/core/application/app_links.dart',
-  'lib/features/auth/domain/auth_platform_support.dart -> lib/core/application/app_links.dart',
+  'lib/domain/craft/craft_entry.dart -> lib/data/db/app_database.dart',
   'lib/features/cloud/domain/remote_library_item.dart -> lib/data/db/app_database.dart',
-  'lib/features/craft/domain/craft_entry.dart -> lib/data/db/app_database.dart',
-  'lib/features/craft/domain/word_boundary_segmenter.dart -> lib/core/application/cjk_language.dart',
   'lib/features/dictation/domain/dictation_models.dart -> lib/data/db/app_database.dart',
-  'lib/features/discover/domain/discover_channel.dart -> lib/core/application/app_language_catalog.dart',
-  'lib/features/discover/domain/discover_channel.dart -> lib/data/db/youtube_subscription_source.dart',
-  'lib/features/discover/domain/youtube_source.dart -> lib/data/db/youtube_subscription_source.dart',
-  'lib/features/pronounce/domain/pronounce_locale.dart -> lib/core/application/app_language_catalog.dart',
-  'lib/features/pronounce/domain/pronounce_locale.dart -> lib/core/application/language_descriptor.dart',
   'lib/features/share_poster/domain/practice_poster_data.dart -> lib/data/db/app_database.dart',
-  'lib/features/share_poster/domain/practice_poster_data.dart -> lib/data/subtitle/subtitle_markup_parser.dart',
   'lib/features/today_five/domain/today_five_plan.dart -> lib/data/db/app_database.dart',
-  'lib/features/transcript/domain/auto_translate.dart -> lib/core/application/app_language_catalog.dart',
-  'lib/features/transcript/domain/auto_translate.dart -> lib/data/subtitle/subtitle_markup_parser.dart',
-  'lib/features/transcript/domain/transcript_blur.dart -> lib/data/subtitle/subtitle_markup_parser.dart',
   'lib/features/transcript/domain/transcript_recording_counts.dart -> lib/data/db/app_database.dart',
 };
+
+const Set<String> _ratchetedFeatureSccMembers = {
+  'asr',
+  'craft',
+  'hotkeys',
+  'library',
+  'lookup',
+  'player',
+  'shadow_reading',
+  'speech_dna',
+  'transcript',
+  'vocabulary',
+};
+const int _maxFeatureSccCount = 1;
+const int _maxFeatureSccSize = 10;
 
 const Set<String> _dataToFeatureAllowlist = {
   'lib/data/db/app_database_provider.dart -> lib/features/auth/application/auth_controller.dart',
@@ -88,25 +89,25 @@ void main() {
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 
-  test(
-    'presentation/ does not import features/*/data/ or lib/data/db/daos/',
-    () {
-      final offenders = <String>[];
-      for (final file in libFiles) {
-        if (!file.contains('/presentation/')) continue;
-        for (final d in scanner.directivesOf(file)) {
-          if (d.kind == 'part of') continue;
-          final target = scanner.resolveDirectivePath(file, d.uri);
-          if (target == null) continue;
-          if (_featureDataPattern.hasMatch(target) ||
-              target.startsWith('lib/data/db/daos/')) {
-            offenders.add('$file:${d.line} -> $target');
-          }
+  test('presentation/ does not import features/*/data/, lib/data/api/, '
+      'lib/data/db/daos/, or lib/data/db/app_database_provider.dart', () {
+    final offenders = <String>[];
+    for (final file in libFiles) {
+      if (!file.contains('/presentation/')) continue;
+      for (final d in scanner.directivesOf(file)) {
+        if (d.kind == 'part of') continue;
+        final target = scanner.resolveDirectivePath(file, d.uri);
+        if (target == null) continue;
+        if (_featureDataPattern.hasMatch(target) ||
+            target.startsWith('lib/data/api/') ||
+            target.startsWith('lib/data/db/daos/') ||
+            target == 'lib/data/db/app_database_provider.dart') {
+          offenders.add('$file:${d.line} -> $target');
         }
       }
-      expect(offenders, isEmpty, reason: offenders.join('\n'));
-    },
-  );
+    }
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
 
   test('application/ does not import */presentation/', () {
     final offenders = <String>[];
@@ -188,6 +189,59 @@ void main() {
       );
     },
   );
+
+  test('feature-level SCC count, max size, and membership do not grow', () {
+    final featureGraph = <String, Set<String>>{};
+    final featurePattern = RegExp(r'^lib/features/([^/]+)/');
+    String? featureOf(String path) => featurePattern.firstMatch(path)?.group(1);
+
+    for (final file in libFiles) {
+      final from = featureOf(file);
+      if (from == null) continue;
+      featureGraph.putIfAbsent(from, () => <String>{});
+      for (final d in scanner.directivesOf(file)) {
+        if (d.kind == 'part of') continue;
+        final target = scanner.resolveDirectivePath(file, d.uri);
+        if (target == null) continue;
+        final to = featureOf(target);
+        if (to == null || to == from) continue;
+        featureGraph[from]!.add(to);
+        featureGraph.putIfAbsent(to, () => <String>{});
+      }
+    }
+
+    final features = featureGraph.keys.toList()..sort();
+    final sccs = _findSccs(features, featureGraph);
+    final maxSize = sccs.fold<int>(
+      0,
+      (prev, scc) => math.max(prev, scc.length),
+    );
+    final unexpectedMembers = <String>[
+      for (final scc in sccs)
+        for (final feature in scc)
+          if (!_ratchetedFeatureSccMembers.contains(feature)) feature,
+    ]..sort();
+
+    expect(
+      sccs.length,
+      lessThanOrEqualTo(_maxFeatureSccCount),
+      reason: 'Feature SCCs grew:\n${sccs.map((c) => c.join(', ')).join('\n')}',
+    );
+    expect(
+      maxSize,
+      lessThanOrEqualTo(_maxFeatureSccSize),
+      reason:
+          'Largest feature SCC grew:\n'
+          '${sccs.map((c) => c.join(', ')).join('\n')}',
+    );
+    expect(
+      unexpectedMembers,
+      isEmpty,
+      reason:
+          'New features entered an SCC: ${unexpectedMembers.join(', ')}\n'
+          'Current SCCs:\n${sccs.map((c) => c.join(', ')).join('\n')}',
+    );
+  });
 }
 
 bool _isDriftDaoEdge(String from, String to) =>

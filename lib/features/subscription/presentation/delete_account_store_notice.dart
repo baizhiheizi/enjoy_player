@@ -4,7 +4,7 @@ library;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 
-import 'package:enjoy_player/core/application/app_links.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';

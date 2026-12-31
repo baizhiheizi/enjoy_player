@@ -138,11 +138,11 @@ final craftAudioCloudUploaderProvider = CraftAudioCloudUploaderProvider._();
 final class CraftAudioCloudUploaderProvider
     extends
         $FunctionalProvider<
-          CraftAudioCloudUploader,
-          CraftAudioCloudUploader,
-          CraftAudioCloudUploader
+          CraftAudioBlobUploader?,
+          CraftAudioBlobUploader?,
+          CraftAudioBlobUploader?
         >
-    with $Provider<CraftAudioCloudUploader> {
+    with $Provider<CraftAudioBlobUploader?> {
   CraftAudioCloudUploaderProvider._()
     : super(
         from: null,
@@ -159,26 +159,26 @@ final class CraftAudioCloudUploaderProvider
 
   @$internal
   @override
-  $ProviderElement<CraftAudioCloudUploader> $createElement(
+  $ProviderElement<CraftAudioBlobUploader?> $createElement(
     $ProviderPointer pointer,
   ) => $ProviderElement(pointer);
 
   @override
-  CraftAudioCloudUploader create(Ref ref) {
+  CraftAudioBlobUploader? create(Ref ref) {
     return craftAudioCloudUploader(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(CraftAudioCloudUploader value) {
+  Override overrideWithValue(CraftAudioBlobUploader? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<CraftAudioCloudUploader>(value),
+      providerOverride: $SyncValueProvider<CraftAudioBlobUploader?>(value),
     );
   }
 }
 
 String _$craftAudioCloudUploaderHash() =>
-    r'00be36558f241dd2a5ac89d0216247f82ab510f0';
+    r'ba71a6ea168d0c80fcd9ea9138d3d35c2bdeee77';
 
 @ProviderFor(syncUploadService)
 final syncUploadServiceProvider = SyncUploadServiceProvider._();

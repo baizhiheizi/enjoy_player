@@ -3,13 +3,13 @@ library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
-import 'package:enjoy_player/data/subtitle/transcript_cue_lookup.dart';
+import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/karaoke_position_provider.dart';
-import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 
 import 'transcript_cue_selection.dart';

@@ -1,7 +1,7 @@
 /// Typed route paths and builders shared across router and UI call sites.
 library;
 
-import 'package:enjoy_player/features/craft/domain/craft_route.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
 
 const kCreditsRoutePath = '/credits';
 const kSubscriptionRoutePath = '/subscription';

@@ -18,7 +18,7 @@ import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/transcript_row.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
-import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/sample/data/starter_sample_loader.dart';
 import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
 

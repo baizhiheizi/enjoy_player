@@ -98,7 +98,7 @@ Confirmation dialog explains cloud-side consequences (per-target recordings will
 | Drill-in section page | [`lib/features/settings/presentation/settings_section_page.dart`](../../lib/features/settings/presentation/settings_section_page.dart) |
 | Two-pane layout | [`lib/features/settings/presentation/widgets/settings_layout_two_pane.dart`](../../lib/features/settings/presentation/widgets/settings_layout_two_pane.dart) |
 | Rail item | [`lib/features/settings/presentation/widgets/settings_section_rail_item.dart`](../../lib/features/settings/presentation/widgets/settings_section_rail_item.dart) |
-| Row primitive | [`lib/features/settings/presentation/widgets/settings_row.dart`](../../lib/features/settings/presentation/widgets/settings_row.dart) |
+| Row primitive | [`lib/core/theme/widgets/settings_row.dart`](../../lib/core/theme/widgets/settings_row.dart) |
 | Collapsible section | [`lib/features/settings/presentation/widgets/settings_collapsible_section.dart`](../../lib/features/settings/presentation/widgets/settings_collapsible_section.dart) |
 | Section card | [`lib/features/settings/presentation/widgets/settings_section_card.dart`](../../lib/features/settings/presentation/widgets/settings_section_card.dart) |
 | Section content | [`lib/features/settings/presentation/widgets/sections/`](../../lib/features/settings/presentation/widgets/sections/) |
@@ -108,7 +108,7 @@ Confirmation dialog explains cloud-side consequences (per-target recordings will
 | Search registry + filter | [`lib/features/settings/domain/settings_search_entry.dart`](../../lib/features/settings/domain/settings_search_entry.dart) |
 | Section specs (icon/l10n/visibility/body per section) + shared visible-section helper | [`lib/features/settings/presentation/settings_section_spec.dart`](../../lib/features/settings/presentation/settings_section_spec.dart) |
 | Search/selection/collapse providers | [`lib/features/settings/application/`](../../lib/features/settings/application/) |
-| Language picker sheet | [`lib/features/settings/presentation/widgets/language_choice_sheet.dart`](../../lib/features/settings/presentation/widgets/language_choice_sheet.dart) |
+| Language picker sheet | [`lib/core/theme/widgets/language_choice_sheet.dart`](../../lib/core/theme/widgets/language_choice_sheet.dart) |
 | About card | [`lib/features/settings/presentation/widgets/about_section_card.dart`](../../lib/features/settings/presentation/widgets/about_section_card.dart) |
 | Developer contact sheet | [`lib/features/settings/presentation/widgets/developer_contact_sheet.dart`](../../lib/features/settings/presentation/widgets/developer_contact_sheet.dart) |
 | Hotkeys sub-screen | [`lib/features/settings/presentation/hotkeys_settings_screen.dart`](../../lib/features/settings/presentation/hotkeys_settings_screen.dart) |

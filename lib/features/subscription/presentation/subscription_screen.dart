@@ -28,8 +28,7 @@ import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
-import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
-import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/auto_renew_plan_sheet.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/balance_to_credits.dart';
@@ -47,9 +46,10 @@ class SubscriptionScreen extends ConsumerStatefulWidget {
 
 class _SubscriptionScreenState extends ConsumerState<SubscriptionScreen> {
   Future<void> _refresh() async {
+    final creditsHook = ref.read(creditsWalletHookProvider);
     ref.invalidate(subscriptionStatusProvider);
-    ref.invalidate(creditsPackagesProvider);
-    ref.invalidate(creditsSummaryProvider);
+    creditsHook?.invalidatePackages();
+    creditsHook?.invalidateSummary();
     await ref.read(subscriptionStatusProvider.future);
   }
 

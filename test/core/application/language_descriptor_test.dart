@@ -1,4 +1,4 @@
-import 'package:enjoy_player/core/application/language_descriptor.dart';
+import 'package:enjoy_player/domain/language_descriptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

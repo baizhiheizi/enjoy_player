@@ -4,7 +4,7 @@ library;
 import 'package:drift/drift.dart';
 
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/domain/craft/craft_entry.dart';
 import 'package:enjoy_player/features/sync/data/sync_wire_helpers.dart';
 
 Map<String, dynamic> prepareForSyncCraftEntryMap(CraftEntryRow row) {

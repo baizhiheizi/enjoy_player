@@ -10,7 +10,7 @@ import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
-import 'package:enjoy_player/features/craft/domain/craft_route.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_day_grouped_feed.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';

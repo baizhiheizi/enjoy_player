@@ -1,4 +1,4 @@
-import 'package:enjoy_player/features/craft/domain/craft_route.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

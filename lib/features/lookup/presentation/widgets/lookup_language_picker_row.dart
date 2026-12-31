@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/language_choice_sheet.dart';
+import 'package:enjoy_player/core/theme/widgets/language_choice_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class LookupLanguagePickerRow extends StatelessWidget {

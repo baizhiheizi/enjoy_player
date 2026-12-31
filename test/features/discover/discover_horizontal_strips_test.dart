@@ -1,7 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:enjoy_player/core/interaction/horizontal_drag_scroll_behavior.dart';
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/domain/recommended_channel.dart';

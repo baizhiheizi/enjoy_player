@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
 
 import 'package:enjoy_player/data/subtitle/attach_phonemes_to_lines.dart';
-import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
+import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 
 void main() {

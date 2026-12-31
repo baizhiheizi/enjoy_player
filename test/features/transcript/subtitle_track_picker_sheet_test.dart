@@ -30,7 +30,7 @@ import 'package:enjoy_player/features/transcript/presentation/subtitle_track_pic
 import 'package:enjoy_player/features/transcript/presentation/transcript_display_settings_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 
 import '../../helpers/transcript_settings_overrides.dart';
 

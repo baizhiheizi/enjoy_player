@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:enjoy_player/core/application/app_links.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/diagnostics/diagnostic_export_flow.dart';
 import 'package:enjoy_player/core/diagnostics/diagnostics_verbose_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
@@ -24,7 +24,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_progress_provider.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/developer_contact_sheet.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/analytics_capture_toggle_row.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/features/update/presentation/update_notification_dot.dart';
 import 'package:enjoy_player/features/update/presentation/update_prompt_host.dart';

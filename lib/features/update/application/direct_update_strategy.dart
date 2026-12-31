@@ -8,7 +8,7 @@ import 'package:auto_updater/auto_updater.dart';
 import 'package:flutter/foundation.dart';
 import 'package:ota_update/ota_update.dart';
 
-import 'package:enjoy_player/core/application/app_links.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/update/application/update_evaluator.dart';
 import 'package:enjoy_player/features/update/application/update_strategy.dart';

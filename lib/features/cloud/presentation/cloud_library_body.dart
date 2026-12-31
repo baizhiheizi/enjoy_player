@@ -31,7 +31,6 @@ import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
 import 'package:enjoy_player/features/cloud/domain/cloud_pagination.dart';
 import 'package:enjoy_player/features/cloud/domain/cloud_sort_order.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
-import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 part 'cloud_library_body_paged_list.dart';
@@ -39,6 +38,11 @@ part 'cloud_library_body_paged_media.dart';
 part 'cloud_library_body_tiles.dart';
 
 final _log = logNamed('CloudLibraryBody');
+
+/// Current active playback media ID used to avoid duplicate hero artwork tags.
+///
+/// Wired in `app_composition_overrides.dart` so `cloud` does not import `player`.
+final activePlaybackMediaIdProvider = Provider<String?>((ref) => null);
 
 /// Paginated cloud catalog mounted inside the unified Library shell.
 class CloudLibraryBody extends ConsumerStatefulWidget {

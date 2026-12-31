@@ -18,6 +18,9 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
+export 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart'
+    show MediaHighlightItem;
+
 final _log = logNamed('transcript.highlights');
 
 @immutable

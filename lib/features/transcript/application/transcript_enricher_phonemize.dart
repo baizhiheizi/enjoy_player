@@ -8,7 +8,7 @@ import 'package:forced_alignment/forced_alignment.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/subtitle/attach_phonemes_to_lines.dart';
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_state.dart';
 import 'package:enjoy_player/features/transcript/domain/enrichment_backend.dart';

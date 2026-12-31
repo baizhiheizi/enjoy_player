@@ -1,4 +1,4 @@
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

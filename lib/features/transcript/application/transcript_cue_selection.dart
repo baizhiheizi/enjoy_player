@@ -1,6 +1,6 @@
 /// Echo-window gating for the highlighted transcript cue index.
 ///
-/// The cue lookup itself lives in `lib/data/subtitle/transcript_cue_lookup.dart`
+/// The cue lookup itself lives in `lib/domain/subtitle/transcript_cue_lookup.dart`
 /// (split from the timeline codec, issue #766); this file owns only the
 /// UI policy that decides whether the global active index may show
 /// the highlight while echo mode restricts the visible region.

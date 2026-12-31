@@ -1,8 +1,8 @@
 /// Map app language tags → API `/pronounce` locales.
 library;
 
-import 'package:enjoy_player/core/application/app_language_catalog.dart';
-import 'package:enjoy_player/core/application/language_descriptor.dart';
+import 'package:enjoy_player/domain/app_language_catalog.dart';
+import 'package:enjoy_player/domain/language_descriptor.dart';
 
 /// Allowlist — descriptor rows with `pronounce: true`.
 ///

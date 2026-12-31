@@ -11,13 +11,10 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
-import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
 import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
-import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
-import 'package:enjoy_player/features/craft/data/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/application/queue_for_sync.dart';
 import 'package:enjoy_player/features/sync/application/sync_engine.dart';
 import 'package:enjoy_player/features/sync/data/recording_target_sync_service.dart';
@@ -44,12 +41,18 @@ Future<String?> syncLastFullSyncAt(Ref ref) => ref
 Stream<SyncQueueSnapshot> syncQueueSnapshot(Ref ref) =>
     ref.watch(syncQueueRepositoryProvider).watchDomainSnapshot(detailLimit: 50);
 
+/// Factory creating a [CraftAudioBlobUploader] bound to sync's scoped client.
+///
+/// Wired in `app_composition_overrides.dart` so `sync` does not import `craft`.
+final craftAudioBlobUploaderFactoryProvider =
+    Provider<CraftAudioBlobUploader Function(ApiClient client)?>((ref) => null);
+
 @Riverpod(keepAlive: true)
-CraftAudioCloudUploader craftAudioCloudUploader(Ref ref) =>
-    CraftAudioCloudUploader(
-      fileStorage: FileStorage(),
-      directUploadsApi: DirectUploadsApi(ref.watch(_syncApiClientProvider)),
-    );
+CraftAudioBlobUploader? craftAudioCloudUploader(Ref ref) {
+  final factory = ref.watch(craftAudioBlobUploaderFactoryProvider);
+  if (factory == null) return null;
+  return factory(ref.watch(_syncApiClientProvider));
+}
 
 /// Session-scoped cancel token aborted when the account changes or sync disposes.
 final _syncCancelTokenProvider = Provider<HttpCancelToken>((ref) {

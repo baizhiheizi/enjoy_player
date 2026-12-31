@@ -9,7 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/domain/transcript_line.dart';
-import 'package:enjoy_player/data/subtitle/transcript_word_ipa.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_word_ipa.dart';
 
 part 'transcript_word_ipa_selectable_render.dart';
 

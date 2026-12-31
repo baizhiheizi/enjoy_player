@@ -1,4 +1,4 @@
-import 'package:enjoy_player/data/subtitle/bilingual_script_heuristics.dart';
+import 'package:enjoy_player/domain/subtitle/bilingual_script_heuristics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

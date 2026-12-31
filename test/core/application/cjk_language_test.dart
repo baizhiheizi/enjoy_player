@@ -1,4 +1,4 @@
-import 'package:enjoy_player/core/application/cjk_language.dart';
+import 'package:enjoy_player/domain/cjk_language.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

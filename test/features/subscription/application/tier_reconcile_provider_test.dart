@@ -8,6 +8,7 @@ import 'package:enjoy_player/features/auth/application/account_session_provider.
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
@@ -137,12 +138,24 @@ class _SwitchableAuthCtrl extends AuthCtrl {
   }
 }
 
+final _creditsWalletHookOverride = creditsWalletHookProvider.overrideWith(
+  (ref) => (
+    invalidateSummary: () => ref.invalidate(creditsSummaryProvider),
+    fetchPermanentAvailable: () async =>
+        (await ref.read(creditsSummaryProvider.future)).permanentAvailable,
+    invalidatePackages: () {},
+  ),
+);
+
 void main() {
   test('account listeners ignore profile refresh and reject stale work after A-B-A', () async {
     const initial = AuthSignedIn(profile: _freeProfile);
     final auth = _SwitchableAuthCtrl(initial);
     final container = ProviderContainer(
-      overrides: [authCtrlProvider.overrideWith(() => auth)],
+      overrides: [
+        _creditsWalletHookOverride,
+        authCtrlProvider.overrideWith(() => auth),
+      ],
     );
     addTearDown(container.dispose);
     await container.read(authCtrlProvider.future);
@@ -177,6 +190,7 @@ void main() {
     var statusCalls = 0;
     final container = ProviderContainer(
       overrides: [
+        _creditsWalletHookOverride,
         authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
         subscriptionStatusProvider.overrideWith((ref) async {
           statusCalls++;
@@ -199,6 +213,7 @@ void main() {
       var summaryCalls = 0;
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
           subscriptionStatusProvider.overrideWith((ref) async {
             statusCalls++;
@@ -229,6 +244,7 @@ void main() {
   test('non-eager reconcile debounces rapid re-runs', () async {
     final container = ProviderContainer(
       overrides: [
+        _creditsWalletHookOverride,
         authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
         subscriptionStatusProvider.overrideWith((ref) async => _proStatus),
         creditsSummaryProvider.overrideWith(
@@ -251,6 +267,7 @@ void main() {
   test('markPurchasePending toggles hasPendingPurchase', () {
     final container = ProviderContainer(
       overrides: [
+        _creditsWalletHookOverride,
         authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
         subscriptionStatusProvider.overrideWith((ref) async => _proStatus),
       ],
@@ -269,6 +286,7 @@ void main() {
       var statusCalls = 0;
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
           subscriptionStatusProvider.overrideWith((ref) async {
             statusCalls++;
@@ -298,6 +316,7 @@ void main() {
     var statusCalls = 0;
     final container = ProviderContainer(
       overrides: [
+        _creditsWalletHookOverride,
         authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
         subscriptionStatusProvider.overrideWith((ref) async {
           statusCalls++;
@@ -323,6 +342,7 @@ void main() {
     var summaryCalls = 0;
     final container = ProviderContainer(
       overrides: [
+        _creditsWalletHookOverride,
         authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
         subscriptionStatusProvider.overrideWith((ref) async => _freeStatus),
         creditsSummaryProvider.overrideWith((ref) async {
@@ -350,6 +370,7 @@ void main() {
       var summaryCalls = 0;
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
           subscriptionStatusProvider.overrideWith((ref) async => _freeStatus),
           creditsSummaryProvider.overrideWith((ref) async {
@@ -377,6 +398,7 @@ void main() {
       final started = <Completer<CreditsSummary>>[];
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
           subscriptionStatusProvider.overrideWith((ref) async => _proStatus),
           creditsSummaryProvider.overrideWith((ref) {
@@ -416,6 +438,7 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(() => authCtrl),
           subscriptionStatusProvider.overrideWith((ref) async => _freeStatus),
           creditsSummaryProvider.overrideWith(
@@ -460,6 +483,7 @@ void main() {
     var summaryCalls = 0;
     final container = ProviderContainer(
       overrides: [
+        _creditsWalletHookOverride,
         authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
         subscriptionStatusProvider.overrideWith((ref) async {
           statusCalls++;
@@ -496,6 +520,7 @@ void main() {
       var summaryPermanent = 100;
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
           subscriptionStatusProvider.overrideWith((ref) async => _freeStatus),
           creditsSummaryProvider.overrideWith(
@@ -577,6 +602,7 @@ void main() {
         final analytics = _RecordingAnalytics();
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(() => _ProfileAuthCtrl(_liteProfile)),
             subscriptionStatusProvider.overrideWith((ref) async {
               statusCalls++;
@@ -637,6 +663,7 @@ void main() {
           final analytics = _RecordingAnalytics();
           final container = ProviderContainer(
             overrides: [
+              _creditsWalletHookOverride,
               authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
               subscriptionStatusProvider.overrideWith((ref) async {
                 statusCalls++;
@@ -680,6 +707,7 @@ void main() {
         final analytics = _RecordingAnalytics();
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(_RecordingAuthCtrl.new),
             subscriptionStatusProvider.overrideWith((ref) async => _freeStatus),
             creditsSummaryProvider.overrideWith(
@@ -721,6 +749,7 @@ void main() {
           final analytics = _RecordingAnalytics();
           final container = ProviderContainer(
             overrides: [
+              _creditsWalletHookOverride,
               authCtrlProvider.overrideWith(
                 () => _ProfileAuthCtrl(_liteProfile),
               ),
@@ -776,6 +805,7 @@ void main() {
         final analytics = _RecordingAnalytics();
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(() => _ProfileAuthCtrl(_liteProfile)),
             subscriptionStatusProvider.overrideWith((ref) async {
               statusCalls++;
@@ -847,6 +877,7 @@ void main() {
         final analytics = _RecordingAnalytics();
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(
               () => _ProfileAuthCtrl(
                 const UserProfile(
@@ -924,6 +955,7 @@ void main() {
         final analytics = _RecordingAnalytics();
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(() => _ProfileAuthCtrl(profile)),
             subscriptionStatusProvider.overrideWith((ref) async => status),
             creditsSummaryProvider.overrideWith(
@@ -990,6 +1022,7 @@ void main() {
         final analytics = _RecordingAnalytics();
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(
               () => _ProfileAuthCtrl(
                 const UserProfile(
@@ -1078,6 +1111,7 @@ void main() {
           final analytics = _RecordingAnalytics();
           final container = ProviderContainer(
             overrides: [
+              _creditsWalletHookOverride,
               authCtrlProvider.overrideWith(
                 () => _ProfileAuthCtrl(
                   const UserProfile(
@@ -1145,6 +1179,7 @@ void main() {
           final analytics = _RecordingAnalytics();
           final container = ProviderContainer(
             overrides: [
+              _creditsWalletHookOverride,
               authCtrlProvider.overrideWith(() => authCtrl),
               subscriptionStatusProvider.overrideWith(
                 (ref) async => liteBaseline,

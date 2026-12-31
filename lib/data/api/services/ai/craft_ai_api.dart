@@ -8,7 +8,7 @@ import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/api/rest_api.dart';
 import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
-import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/domain/craft/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 
 sealed class CraftStreamEvent {

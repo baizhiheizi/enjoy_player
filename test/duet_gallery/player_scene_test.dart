@@ -20,7 +20,7 @@ import 'package:enjoy_player/features/player/presentation/expanded_player_widget
 import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:enjoy_player/features/lookup/presentation/lookup_coordinator.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
-import 'package:enjoy_player/features/settings/application/ipa_overlay_settings.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:azure_speech/azure_speech.dart';
 import 'package:enjoy_player/features/share_poster/presentation/practice_poster_preview_sheet.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';

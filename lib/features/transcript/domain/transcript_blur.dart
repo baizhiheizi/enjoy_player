@@ -9,11 +9,11 @@ library;
 
 import 'package:meta/meta.dart';
 
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 
-/// Fixed tap-reveal hold duration (seconds). Not user-configurable.
-const int kTapRevealHoldSeconds = 3;
+export 'package:enjoy_player/domain/transcript_constants.dart'
+    show kTapRevealHoldSeconds;
 
 /// Ephemeral record describing the currently-tap-revealed cue.
 ///

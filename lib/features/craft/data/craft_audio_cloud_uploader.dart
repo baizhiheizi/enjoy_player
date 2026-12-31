@@ -13,6 +13,7 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/services/direct_uploads_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
+import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 
 final _log = logNamed('craft.cloud_upload');
 
@@ -45,7 +46,7 @@ String _extensionFor(String fileUri) {
 /// Caller (typically [SyncUploadService]) sends the returned `signedId`
 /// in the JSON payload of `POST /api/v1/mine/audios` so the server can
 /// attach the blob to the audio model and persist a `mediaUrl`.
-class CraftAudioCloudUploader {
+class CraftAudioCloudUploader implements CraftAudioBlobUploader {
   CraftAudioCloudUploader({
     required this._fileStorage,
     required this._directUploadsApi,
@@ -67,6 +68,7 @@ class CraftAudioCloudUploader {
   /// the row stamped `syncStatus: 'synced'` by the subsequent metadata
   /// upload, never retrying the binary upload — and other devices would
   /// never receive the crafted audio (see ADR-0081 §Consequences).
+  @override
   Future<String?> uploadIfNeeded(AudioRow row) async {
     if (row.provider != 'craft') return null;
     if (row.localUri == null || row.localUri!.isEmpty) return null;

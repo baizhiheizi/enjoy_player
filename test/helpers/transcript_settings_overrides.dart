@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/settings/application/ipa_overlay_settings.dart';
-import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
-import 'package:enjoy_player/features/settings/application/transcript_typeface_settings.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
+import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_typeface_settings.dart';
 
 class IpaOverlaySettingsOverride extends IpaOverlaySettings {
   IpaOverlaySettingsOverride(this.enabled);

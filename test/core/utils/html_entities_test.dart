@@ -1,6 +1,6 @@
 import 'package:enjoy_player/core/utils/html_clean.dart';
 import 'package:enjoy_player/core/utils/html_entities.dart';
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String _markupText(String input) =>

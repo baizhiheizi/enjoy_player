@@ -6,7 +6,12 @@ import 'package:riverpod_annotation/riverpod_annotation.dart'
     show ProviderListenable;
 
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
+
+/// Whether vocabulary practice currently owns the shared video stage.
+///
+/// Wired in `app_composition_overrides.dart` so `player` does not import
+/// `vocabulary`.
+final practiceOwnsVideoStageProvider = Provider<bool>((ref) => false);
 
 /// Whether a live [PlayerController] session should be cleared for [path].
 bool shouldClearLiveSessionOnRouteChange({
@@ -29,9 +34,7 @@ Future<void> clearLivePlaybackSessionIfNeeded(
   return _clearLiveSession(
     onPlayerRoute: onPlayerRoute,
     hasLiveSession: ref.read(playerControllerProvider) != null,
-    practiceOwnsVideoStage: ref
-        .read(vocabularyReviewSessionProvider)
-        .practiceOwnsVideoStage,
+    practiceOwnsVideoStage: ref.read(practiceOwnsVideoStageProvider),
     clear: () => ref.read(playerControllerProvider.notifier).clear(),
   );
 }
@@ -42,9 +45,7 @@ Future<void> clearLivePlaybackSession(Ref ref) {
   return _clearLiveSession(
     onPlayerRoute: false,
     hasLiveSession: ref.read(playerControllerProvider) != null,
-    practiceOwnsVideoStage: ref
-        .read(vocabularyReviewSessionProvider)
-        .practiceOwnsVideoStage,
+    practiceOwnsVideoStage: ref.read(practiceOwnsVideoStageProvider),
     clear: () => ref.read(playerControllerProvider.notifier).clear(),
   );
 }
@@ -58,8 +59,7 @@ Future<void> clearLivePlaybackSessionWith(
   return _clearLiveSession(
     onPlayerRoute: false,
     hasLiveSession: read(playerControllerProvider) != null,
-    practiceOwnsVideoStage: read(vocabularyReviewSessionProvider)
-        .practiceOwnsVideoStage,
+    practiceOwnsVideoStage: read(practiceOwnsVideoStageProvider),
     clear: () => read(playerControllerProvider.notifier).clear(),
   );
 }

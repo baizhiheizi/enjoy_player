@@ -5,6 +5,7 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
@@ -56,6 +57,15 @@ void main() {
                 dailyRemaining: 1000,
                 permanentAvailable: 0,
                 resetAt: 0,
+              ),
+            ),
+            creditsWalletHookProvider.overrideWith(
+              (ref) => (
+                invalidateSummary: () => ref.invalidate(creditsSummaryProvider),
+                fetchPermanentAvailable: () async =>
+                    (await ref.read(creditsSummaryProvider.future))
+                        .permanentAvailable,
+                invalidatePackages: () {},
               ),
             ),
           ],

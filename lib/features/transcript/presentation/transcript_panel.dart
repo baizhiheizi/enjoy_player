@@ -20,8 +20,8 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/features/settings/application/ipa_overlay_settings.dart';
-import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
+import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
@@ -61,11 +61,21 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
   /// and the practice context live in [PracticeTipTrigger].
   void _startTipsIfSettled() {
     if (!mounted) return;
+    final lines = ref
+        .read(transcriptLinesForMediaProvider(mediaId))
+        .asData
+        ?.value;
+    final fetchState = ref.read(transcriptFetchStatusProvider(mediaId));
+    final fetchBlocked =
+        fetchState.status == TranscriptFetchStatus.loading ||
+        fetchState.status == TranscriptFetchStatus.error;
     ref
         .read(practiceTipTriggerProvider)
         .startEmptyTranscriptIfSettled(
           mediaId: mediaId,
           routePath: GoRouterState.of(context).uri.path,
+          hasTranscript: lines?.isNotEmpty,
+          fetchBlocked: fetchBlocked,
         );
   }
 

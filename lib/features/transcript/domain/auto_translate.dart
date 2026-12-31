@@ -6,12 +6,12 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:meta/meta.dart';
 
-import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/domain/app_language_catalog.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 
 /// Setup / eligibility state for Auto translate (not a media-wide job).

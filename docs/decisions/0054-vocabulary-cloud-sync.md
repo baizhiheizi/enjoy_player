@@ -14,7 +14,7 @@ Separately, ADR-0013 stopped Enjoy Player from auto-mirroring the remote audio/v
 
 1. **Extend ADR-0010** to admit two more metadata-only synced entities: `vocabulary_item` and `vocabulary_context` (`SyncEntityType.vocabularyItem` / `.vocabularyContext`). Endpoints mirror the existing `AudioApi` / `VideoApi` shape: `GET/POST/DELETE /api/v1/mine/vocabulary_items(/:id)` and `.../vocabulary_contexts(/:id)`, implemented in `VocabularyApi` (`lib/data/api/services/vocabulary_api.dart`).
 2. **`vocabulary_reviews` audits never sync** — never uploaded, never downloaded, never enter `sync_queue`. They are a device-local undo history (ADR-0052 already established this; this ADR reaffirms it as a hard invariant for the sync engine and repository).
-3. **Item conflict is SRS-preserving, not plain LWW.** `resolveVocabularyItemConflict` (`lib/features/vocabulary/domain/vocabulary_item_conflict.dart`, ported from Enjoy web `apps/web/src/db/services/sync-utils.ts`) compares spaced-repetition freshness first:
+3. **Item conflict is SRS-preserving, not plain LWW.** `resolveVocabularyItemConflict` (`lib/domain/vocabulary_item_conflict.dart`, ported from Enjoy web `apps/web/src/db/services/sync-utils.ts`) compares spaced-repetition freshness first:
    - If both sides have a `lastReviewedAt`, the later one wins.
    - If only one side has ever been reviewed, that side wins.
    - If neither side has been reviewed, the higher `reviewsCount` wins.

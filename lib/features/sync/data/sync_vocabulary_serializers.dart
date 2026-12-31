@@ -6,7 +6,7 @@ import 'package:drift/drift.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/data/sync_wire_helpers.dart';
-import 'package:enjoy_player/features/vocabulary/domain/vocabulary_item_conflict.dart';
+import 'package:enjoy_player/domain/vocabulary_item_conflict.dart';
 
 final _log = logNamed('sync.serializers');
 

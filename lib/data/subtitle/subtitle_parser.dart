@@ -3,13 +3,13 @@ library;
 
 import 'dart:isolate';
 
-import 'ass_parser.dart';
+import 'package:enjoy_player/domain/subtitle/ass_parser.dart';
 
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart'
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart'
     show tagStripRegExp;
 import 'package:enjoy_player/domain/transcript_line.dart';
 
-export 'ass_parser.dart';
+export 'package:enjoy_player/domain/subtitle/ass_parser.dart';
 
 const int kParseSubtitleComputeBytes = 16 * 1024;
 
