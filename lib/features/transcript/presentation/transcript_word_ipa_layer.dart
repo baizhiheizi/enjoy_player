@@ -49,11 +49,12 @@ TextStyle transcriptIpaTextStyle(
   Color color, {
   double? fontSize,
 }) {
-  return TextStyle(
+  return bodyStyle.copyWith(
     fontFamily: kNotoSansFamily,
     fontSize: fontSize ?? (bodyStyle.fontSize ?? 16) * 0.75,
     height: 1.15,
     fontWeight: FontWeight.w400,
+    letterSpacing: 0,
     color: color,
   );
 }

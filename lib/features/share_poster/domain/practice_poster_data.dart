@@ -36,6 +36,8 @@ class PracticePosterQuote {
   bool get isEmpty => line.text.trim().isEmpty;
 }
 
+const Object _unset = Object();
+
 /// Aggregated inputs for rendering a practice poster.
 class PracticePosterData {
   const PracticePosterData({
@@ -66,12 +68,14 @@ class PracticePosterData {
 
   bool get hasPractice => takes > 0;
 
-  PracticePosterData copyWith({Uint8List? echoCoverBytes}) {
+  PracticePosterData copyWith({Object? echoCoverBytes = _unset}) {
     return PracticePosterData(
       title: title,
       coverSeed: coverSeed,
       isVideo: isVideo,
-      echoCoverBytes: echoCoverBytes ?? this.echoCoverBytes,
+      echoCoverBytes: identical(echoCoverBytes, _unset)
+          ? this.echoCoverBytes
+          : echoCoverBytes as Uint8List?,
       localThumbnailPath: localThumbnailPath,
       networkThumbnailUrl: networkThumbnailUrl,
       quote: quote,

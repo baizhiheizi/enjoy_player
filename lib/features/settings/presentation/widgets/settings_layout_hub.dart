@@ -7,10 +7,10 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -35,10 +35,6 @@ import 'package:enjoy_player/features/shadow_reading/application/recording_input
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-final _packageInfoProvider = FutureProvider<PackageInfo>(
-  (ref) => PackageInfo.fromPlatform(),
-);
 
 class SettingsLayoutHub extends ConsumerWidget {
   const SettingsLayoutHub({super.key});
@@ -224,7 +220,7 @@ class _HubSectionRow extends ConsumerWidget {
         if (deviceState.autoPicked) return l10n.settingsRecordingMicAutoShort;
         return deviceState.label;
       case SettingsSectionIds.about:
-        return ref.watch(_packageInfoProvider.select((p) => p.value?.version));
+        return ref.watch(packageInfoProvider.select((p) => p.value?.version));
       case _:
         return null;
     }
@@ -252,7 +248,7 @@ class _VersionFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final info = ref.watch(_packageInfoProvider).value;
+    final info = ref.watch(packageInfoProvider).value;
 
     return Text.rich(
       TextSpan(
@@ -266,7 +262,8 @@ class _VersionFooter extends ConsumerWidget {
         ],
       ),
       textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 12.5, color: t.ink3),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(fontSize: 12.5, color: t.ink3),
     );
   }
 }

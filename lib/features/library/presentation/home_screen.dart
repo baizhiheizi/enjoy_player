@@ -103,7 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           data: (recent) {
             return CustomScrollView(
               slivers: [
-                const SliverToBoxAdapter(child: _HomeHeader()),
+                SliverToBoxAdapter(child: _HomeHeader(metrics: metrics)),
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(inset, t.space12, inset, 0),
                   sliver: SliverToBoxAdapter(

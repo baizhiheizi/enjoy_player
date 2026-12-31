@@ -412,7 +412,12 @@ class LookupSourceContextBlock extends StatelessWidget {
                           matchIndex,
                           matchIndex + word.length,
                         ),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: tt.bodyMedium?.copyWith(
+                          fontSize: 14.5,
+                          height: 1.45,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink2,
+                        ),
                       ),
                       TextSpan(text: line.substring(matchIndex + word.length)),
                     ],

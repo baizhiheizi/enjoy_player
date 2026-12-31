@@ -107,6 +107,7 @@ class EnjoyThemeTokens extends ThemeExtension<EnjoyThemeTokens> {
     double? radiusXl,
     double? radiusFull,
     double? breakpointCompact,
+    double? breakpointMedium,
     double? breakpointRail,
     double? breakpointMarginDrawer,
     Duration? motionFast,
@@ -255,6 +256,7 @@ class EnjoyThemeTokens extends ThemeExtension<EnjoyThemeTokens> {
       ),
       _layout.copyWith(
         breakpointCompact: breakpointCompact,
+        breakpointMedium: breakpointMedium,
         breakpointRail: breakpointRail,
         breakpointMarginDrawer: breakpointMarginDrawer,
         hubMaxWidth: hubMaxWidth,

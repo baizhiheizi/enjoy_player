@@ -330,9 +330,7 @@ class _EnjoyAppState extends ConsumerState<EnjoyApp>
 
     return AuthDeepLinkListener(
       key: const ValueKey<String>('auth-deep-link-listener'),
-      // ignore: invalid_use_of_visible_for_testing_member
       initialLinkLoader: widget.initialLinkLoader,
-      // ignore: invalid_use_of_visible_for_testing_member
       linkStream: widget.linkStream,
       child: body,
     );

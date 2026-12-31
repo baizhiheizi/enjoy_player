@@ -175,6 +175,8 @@ final class AsrLongFormJob {
   }
 }
 
+const Object _unset = Object();
+
 /// Local in-flight long-form attempt metadata (JSON-serializable).
 final class AsrLongFormAttempt {
   const AsrLongFormAttempt({
@@ -220,14 +222,19 @@ final class AsrLongFormAttempt {
     'startedAt': startedAt.toIso8601String(),
   };
 
-  AsrLongFormAttempt copyWith({String? jobId, String? mediaReference}) {
+  AsrLongFormAttempt copyWith({
+    Object? jobId = _unset,
+    Object? mediaReference = _unset,
+  }) {
     return AsrLongFormAttempt(
       mediaId: mediaId,
       idempotencyKey: idempotencyKey,
-      jobId: jobId ?? this.jobId,
+      jobId: identical(jobId, _unset) ? this.jobId : jobId as String?,
       language: language,
       declaredDurationSeconds: declaredDurationSeconds,
-      mediaReference: mediaReference ?? this.mediaReference,
+      mediaReference: identical(mediaReference, _unset)
+          ? this.mediaReference
+          : mediaReference as String?,
       startedAt: startedAt,
     );
   }

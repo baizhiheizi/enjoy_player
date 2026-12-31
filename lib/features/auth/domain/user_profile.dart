@@ -8,6 +8,8 @@ import 'package:enjoy_player/domain/subscription_tier.dart';
 export 'package:enjoy_player/domain/subscription_tier.dart'
     show SubscriptionTier, subscriptionTierFromJson;
 
+const Object _unset = Object();
+
 class UserProfile {
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
@@ -85,34 +87,47 @@ class UserProfile {
     String? id,
     String? email,
     String? name,
-    String? avatarUrl,
-    double? balance,
-    bool? hasMixin,
-    String? mixinId,
-    SubscriptionTier? subscriptionTier,
-    String? subscriptionExpireDate,
-    String? locale,
-    String? learningLanguage,
-    String? nativeLanguage,
-    int? goal,
-    String? createdAt,
+    Object? avatarUrl = _unset,
+    Object? balance = _unset,
+    Object? hasMixin = _unset,
+    Object? mixinId = _unset,
+    Object? subscriptionTier = _unset,
+    Object? subscriptionExpireDate = _unset,
+    Object? locale = _unset,
+    Object? learningLanguage = _unset,
+    Object? nativeLanguage = _unset,
+    Object? goal = _unset,
+    Object? createdAt = _unset,
   }) {
     return UserProfile(
       id: id ?? this.id,
       email: email ?? this.email,
       name: name ?? this.name,
-      avatarUrl: avatarUrl ?? this.avatarUrl,
-      balance: balance ?? this.balance,
-      hasMixin: hasMixin ?? this.hasMixin,
-      mixinId: mixinId ?? this.mixinId,
-      subscriptionTier: subscriptionTier ?? this.subscriptionTier,
-      subscriptionExpireDate:
-          subscriptionExpireDate ?? this.subscriptionExpireDate,
-      locale: locale ?? this.locale,
-      learningLanguage: learningLanguage ?? this.learningLanguage,
-      nativeLanguage: nativeLanguage ?? this.nativeLanguage,
-      goal: goal ?? this.goal,
-      createdAt: createdAt ?? this.createdAt,
+      avatarUrl: identical(avatarUrl, _unset)
+          ? this.avatarUrl
+          : avatarUrl as String?,
+      balance: identical(balance, _unset)
+          ? this.balance
+          : (balance as num?)?.toDouble(),
+      hasMixin: identical(hasMixin, _unset) ? this.hasMixin : hasMixin as bool?,
+      mixinId: identical(mixinId, _unset) ? this.mixinId : mixinId as String?,
+      subscriptionTier: identical(subscriptionTier, _unset)
+          ? this.subscriptionTier
+          : subscriptionTier as SubscriptionTier?,
+      subscriptionExpireDate: identical(subscriptionExpireDate, _unset)
+          ? this.subscriptionExpireDate
+          : subscriptionExpireDate as String?,
+      locale: identical(locale, _unset) ? this.locale : locale as String?,
+      learningLanguage: identical(learningLanguage, _unset)
+          ? this.learningLanguage
+          : learningLanguage as String?,
+      nativeLanguage: identical(nativeLanguage, _unset)
+          ? this.nativeLanguage
+          : nativeLanguage as String?,
+      goal: identical(goal, _unset) ? this.goal : goal as int?,
+      createdAt: identical(createdAt, _unset)
+          ? this.createdAt
+          : createdAt as String?,
     );
   }
 }

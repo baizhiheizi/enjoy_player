@@ -82,6 +82,8 @@ final class SpeechDnaFocus {
   final List<SpeechDnaWeakWord> weakWords;
 }
 
+const Object _unset = Object();
+
 final class SpeechDnaDrill {
   const SpeechDnaDrill({
     required this.index,
@@ -109,14 +111,17 @@ final class SpeechDnaDrill {
   final bool completed;
   final double? score;
 
-  SpeechDnaDrill copyWith({bool? completed, double? score}) => SpeechDnaDrill(
-    index: index,
-    sentence: sentence,
-    targetWords: targetWords,
-    tip: tip,
-    completed: completed ?? this.completed,
-    score: score ?? this.score,
-  );
+  SpeechDnaDrill copyWith({bool? completed, Object? score = _unset}) =>
+      SpeechDnaDrill(
+        index: index,
+        sentence: sentence,
+        targetWords: targetWords,
+        tip: tip,
+        completed: completed ?? this.completed,
+        score: identical(score, _unset)
+            ? this.score
+            : (score as num?)?.toDouble(),
+      );
 
   /// Serializes the drill update payload while preserving [index].
   JsonMap toPatchJson() => <String, dynamic>{
@@ -188,25 +193,31 @@ final class SpeechDnaRound {
 
   SpeechDnaRound copyWith({
     SpeechDnaRoundStatus? status,
-    double? retestScore,
-    double? delta,
-    String? retestRecordingUrl,
+    Object? retestScore = _unset,
+    Object? delta = _unset,
+    Object? retestRecordingUrl = _unset,
     List<SpeechDnaDrill>? drills,
-    DateTime? completedAt,
+    Object? completedAt = _unset,
   }) => SpeechDnaRound(
     id: id,
     language: language,
     targetPhoneme: targetPhoneme,
     status: status ?? this.status,
     baselineScore: baselineScore,
-    retestScore: retestScore ?? this.retestScore,
-    delta: delta ?? this.delta,
+    retestScore: identical(retestScore, _unset)
+        ? this.retestScore
+        : (retestScore as num?)?.toDouble(),
+    delta: identical(delta, _unset) ? this.delta : (delta as num?)?.toDouble(),
     baselineRecordingUrl: baselineRecordingUrl,
-    retestRecordingUrl: retestRecordingUrl ?? this.retestRecordingUrl,
+    retestRecordingUrl: identical(retestRecordingUrl, _unset)
+        ? this.retestRecordingUrl
+        : retestRecordingUrl as String?,
     drills: drills ?? this.drills,
     retestSentence: retestSentence,
     weakWords: weakWords,
-    completedAt: completedAt ?? this.completedAt,
+    completedAt: identical(completedAt, _unset)
+        ? this.completedAt
+        : completedAt as DateTime?,
   );
 }
 

@@ -8,13 +8,17 @@ import 'package:enjoy_player/core/diagnostics/diagnostic_export.dart';
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
+import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-Future<void> exportDiagnosticReport(BuildContext context) async {
+Future<void> exportDiagnosticReport(
+  BuildContext context, {
+  Future<PackageInfo> Function()? packageInfoLoader,
+}) async {
   final l10n = AppLocalizations.of(context)!;
   final locale = Localizations.localeOf(context).toLanguageTag();
   try {
-    final info = await PackageInfo.fromPlatform();
+    final info = await (packageInfoLoader ?? loadPackageInfo)();
     final manifest = defaultExportManifest(
       appVersion: info.version,
       buildNumber: info.buildNumber,

@@ -113,7 +113,7 @@ class _EchoRegionDictationBandState
       prebuiltWords: _bandWords,
       activeIndexOverride: activeIndex,
       hasActiveIndexOverride: diffResult == null,
-      textStyle: TextStyle(
+      textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
         fontSize: widget.loopFontSize,
         fontWeight: FontWeight.w500,
         color: tok.ink,

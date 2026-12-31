@@ -19,12 +19,22 @@ import 'package:enjoy_player/features/settings/presentation/widgets/settings_lay
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_search_field.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final GlobalKey _searchFieldKey = GlobalKey(
+    debugLabel: 'settings-search-field',
+  );
+
+  @override
+  Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final searchField = SettingsSearchField(key: _searchFieldKey);
 
     return Scaffold(
       body: LayoutBuilder(
@@ -42,11 +52,13 @@ class SettingsScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                     horizontal: metrics.horizontalInset,
                   ),
-                  sliver: const SliverMainAxisGroup(
+                  sliver: SliverMainAxisGroup(
                     slivers: [
-                      SliverToBoxAdapter(child: _EditorialHeaderSlot()),
-                      SliverToBoxAdapter(child: SettingsSearchField()),
-                      SliverToBoxAdapter(child: SettingsLayoutHub()),
+                      SliverToBoxAdapter(
+                        child: _EditorialHeaderSlot(metrics: metrics),
+                      ),
+                      SliverToBoxAdapter(child: searchField),
+                      const SliverToBoxAdapter(child: SettingsLayoutHub()),
                     ],
                   ),
                 ),
@@ -65,7 +77,10 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               Padding(
                 padding: EdgeInsets.fromLTRB(hPad, 0, hPad, t.space20),
-                child: const _EditorialHeaderSlot(withSearch: true),
+                child: _EditorialHeaderSlot(
+                  metrics: metrics,
+                  searchField: searchField,
+                ),
               ),
               Expanded(
                 child: Padding(
@@ -81,29 +96,28 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Thin slot so [EditorialHeader] can resolve [AppLocalizations] via
-/// [ConsumerWidget] and its own [LayoutBuilder] for centering. With
-/// [withSearch] (desktop two-pane) the search field rides the header row.
+/// Thin slot so [EditorialHeader] resolves [AppLocalizations] without adding
+/// a nested [LayoutBuilder]. On desktop two-pane layouts [searchField] rides
+/// the header row so the same keyed field survives breakpoint resizes.
 class _EditorialHeaderSlot extends ConsumerWidget {
-  const _EditorialHeaderSlot({this.withSearch = false});
+  const _EditorialHeaderSlot({required this.metrics, this.searchField});
 
-  final bool withSearch;
+  final EnjoyPageMetrics metrics;
+  final Widget? searchField;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     return EditorialHeader(
+      metrics: metrics,
       title: l10n.settingsTitle,
       widthMode: EditorialHeaderWidthMode.column,
       columnMaxWidth: t.hubMaxWidth,
       padding: EdgeInsets.fromLTRB(0, t.space24, 0, t.space16),
-      trailing: withSearch
-          ? const SizedBox(
-              width: _kHeaderSearchWidth,
-              child: SettingsSearchField(),
-            )
-          : null,
+      trailing: searchField == null
+          ? null
+          : SizedBox(width: _kHeaderSearchWidth, child: searchField),
     );
   }
 }

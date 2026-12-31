@@ -99,7 +99,7 @@ class SelectedWordPanel extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '/${phonemes.map((p) => p.phoneme).join()}/',
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontFamily: kNotoSansFamily,
                           fontSize: 14,
                           color: t.ink3,
@@ -273,7 +273,7 @@ class _PhonemeTile extends StatelessWidget {
         children: [
           Text(
             phoneme.phoneme,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               fontFamily: kNotoSansFamily,
               fontSize: 16,
               height: 1.2,

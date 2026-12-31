@@ -20,14 +20,18 @@ final Logger _log = logNamed('auth.deeplink');
 class AuthDeepLinkListener extends ConsumerStatefulWidget {
   const AuthDeepLinkListener({
     required this.child,
-    @visibleForTesting this.initialLinkLoader,
-    @visibleForTesting this.linkStream,
+    this.initialLinkLoader,
+    this.linkStream,
     @visibleForTesting this.now,
     super.key,
   });
 
   final Widget child;
+
+  /// Optional initial deep-link loader; defaults to [AppLinks.getInitialLink].
   final Future<Uri?> Function()? initialLinkLoader;
+
+  /// Optional deep-link stream; defaults to [AppLinks.uriLinkStream].
   final Stream<Uri>? linkStream;
   final DateTime Function()? now;
 

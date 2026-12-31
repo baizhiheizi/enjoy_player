@@ -9,10 +9,13 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
   static final _anyWhitespaceRegExp = RegExp(r'\s');
   static final _nonWhitespaceRegExp = RegExp(r'\S+');
 
-  static TextStyle _quoteMarkStyle(Color accent, {required double fontSize}) {
-    return TextStyle(
+  static TextStyle? _quoteMarkStyle(
+    BuildContext context,
+    Color accent, {
+    required double fontSize,
+  }) {
+    return Theme.of(context).textTheme.displaySmall?.copyWith(
       fontFamily: kLiterataFamily,
-      fontFamilyFallback: kCjkSerifFallbacks,
       fontSize: fontSize,
       height: 1.0,
       fontWeight: FontWeight.w600,
@@ -20,14 +23,14 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
     );
   }
 
-  static TextStyle _quoteTextStyle({
+  static TextStyle? _quoteTextStyle(
+    BuildContext context, {
     required double opacity,
     required double fontSize,
     FontWeight fontWeight = FontWeight.w600,
   }) {
-    return TextStyle(
+    return Theme.of(context).textTheme.displaySmall?.copyWith(
       fontFamily: kLiterataFamily,
-      fontFamilyFallback: kCjkSerifFallbacks,
       fontSize: fontSize,
       height: 1.35,
       fontWeight: fontWeight,
@@ -39,7 +42,7 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
 
   static TextSpan _shadowingQuoteSpan({
     required String text,
-    required TextStyle baseStyle,
+    required TextStyle? baseStyle,
     required int highlightWords,
   }) {
     final (lead, tail) = _splitShadowingHighlight(
@@ -53,7 +56,7 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
       children: [
         TextSpan(
           text: lead,
-          style: baseStyle.copyWith(
+          style: baseStyle?.copyWith(
             color: AppColors.echoActive,
             fontWeight: FontWeight.w700,
           ),
@@ -94,8 +97,12 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
     const fontSize = 18.0;
     const markSize = 32.0;
     final quoteText = quote.line.displayText;
-    final primaryStyle = _quoteTextStyle(opacity: 0.97, fontSize: fontSize);
-    final markStyle = _quoteMarkStyle(accent, fontSize: markSize);
+    final primaryStyle = _quoteTextStyle(
+      context,
+      opacity: 0.97,
+      fontSize: fontSize,
+    );
+    final markStyle = _quoteMarkStyle(context, accent, fontSize: markSize);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,7 +164,7 @@ class _PracticePosterFooter extends StatelessWidget {
         Expanded(
           child: Text(
             labels.qrHint,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
               fontSize: 11.5,
               height: 1.35,
               fontWeight: FontWeight.w500,
@@ -198,9 +205,8 @@ class _StatTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
                 fontFamily: kLiterataFamily,
-                fontFamilyFallback: kCjkSerifFallbacks,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 height: 1.1,
@@ -214,7 +220,7 @@ class _StatTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: 10,
                 height: 1.2,
                 fontWeight: FontWeight.w500,

@@ -324,7 +324,8 @@ class _PitchContourSectionState extends ConsumerState<PitchContourSection> {
             ] else if (_error != null)
               Text(
                 l10n.pitchContourError,
-                style: TextStyle(color: scheme.error),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: scheme.error),
               )
             else ...[
               PitchContourChart(

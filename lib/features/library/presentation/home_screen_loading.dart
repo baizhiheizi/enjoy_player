@@ -20,7 +20,7 @@ class _HomeLoadingScrollView extends ConsumerWidget {
     return SkeletonTickerHost(
       child: CustomScrollView(
         slivers: [
-          const SliverToBoxAdapter(child: _HomeHeader()),
+          SliverToBoxAdapter(child: _HomeHeader(metrics: metrics)),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(gutter, t.space12, gutter, t.space12),
             sliver: SliverToBoxAdapter(

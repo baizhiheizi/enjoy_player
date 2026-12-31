@@ -4,10 +4,10 @@ library;
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
@@ -108,7 +108,7 @@ class UpdateCtrl extends _$UpdateCtrl {
   }) async {
     try {
       final (info, snooze) = await (
-        PackageInfo.fromPlatform(),
+        ref.read(packageInfoProvider.future),
         _readSnooze(),
       ).wait;
       if (!ref.mounted) return const UpdateCheckResult.upToDate();

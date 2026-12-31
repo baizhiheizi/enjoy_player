@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
@@ -367,6 +368,8 @@ void main() {
       tester.getTopLeft(addWordButtons).dx,
       greaterThan(tester.getTopRight(find.text('Vocabulary')).dx),
     );
+    expect(find.text('Export to Anki'), findsOneWidget);
+    expect(find.byType(EnjoyTierBadge), findsOneWidget);
     expect(
       tester.getTopLeft(addWordButtons).dx,
       lessThan(tester.getTopLeft(find.text('Export to Anki')).dx),

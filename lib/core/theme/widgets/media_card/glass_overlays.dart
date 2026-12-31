@@ -6,12 +6,16 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'overlay_colors.dart';
+
 /// Dark-glass fill + white hairline border shared by artwork pills.
 ShapeDecoration mediaCardGlassPillDecoration({Color? fill}) {
   return ShapeDecoration(
-    color: fill ?? const Color(0x99000000),
+    color: fill ?? MediaCardOverlayColors.glassPillFill,
     shape: StadiumBorder(
-      side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+      side: BorderSide(
+        color: MediaCardOverlayColors.foreground.withValues(alpha: 0.12),
+      ),
     ),
   );
 }
@@ -22,7 +26,7 @@ TextStyle? mediaCardGlassPillTextStyle(
   double fontSize = 10.5,
 }) {
   return Theme.of(context).textTheme.labelSmall?.copyWith(
-    color: Colors.white,
+    color: MediaCardOverlayColors.foreground,
     fontWeight: FontWeight.w600,
     fontSize: fontSize,
     letterSpacing: 0.1,
@@ -73,10 +77,10 @@ class MediaCardPlayGlyph extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: 0.92),
+        color: MediaCardOverlayColors.foreground.withValues(alpha: 0.92),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x40000000),
+            color: MediaCardOverlayColors.playGlyphShadow,
             blurRadius: 18,
             offset: Offset(0, 6),
           ),
@@ -87,7 +91,7 @@ class MediaCardPlayGlyph extends StatelessWidget {
         child: Icon(
           EnjoyIcons.play,
           size: size * 0.42,
-          color: const Color(0xFF16161D),
+          color: MediaCardOverlayColors.playGlyphIcon,
         ),
       ),
     );
@@ -102,9 +106,13 @@ class MediaCardAddingScrim extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: Color(0x73000000),
+      color: MediaCardOverlayColors.addingScrim,
       child: Center(
-        child: LoadingIcon(size: 26, strokeWidth: 2.5, color: Colors.white),
+        child: LoadingIcon(
+          size: 26,
+          strokeWidth: 2.5,
+          color: MediaCardOverlayColors.foreground,
+        ),
       ),
     );
   }
@@ -129,7 +137,11 @@ class MediaCardInLibraryChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(EnjoyIcons.check, size: 12, color: Colors.white),
+            const Icon(
+              EnjoyIcons.check,
+              size: 12,
+              color: MediaCardOverlayColors.foreground,
+            ),
             const SizedBox(width: 4),
             Text(label, style: mediaCardGlassPillTextStyle(context)),
           ],
@@ -159,9 +171,9 @@ class MediaCardGlassIconButton extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(icon, size: 16),
       style: IconButton.styleFrom(
-        backgroundColor: const Color(0x8C000000),
-        foregroundColor: Colors.white,
-        hoverColor: const Color(0x33FFFFFF),
+        backgroundColor: MediaCardOverlayColors.glassIconButtonFill,
+        foregroundColor: MediaCardOverlayColors.foreground,
+        hoverColor: MediaCardOverlayColors.glassIconButtonHover,
         fixedSize: const Size(30, 30),
         minimumSize: const Size(30, 30),
         padding: EdgeInsets.zero,

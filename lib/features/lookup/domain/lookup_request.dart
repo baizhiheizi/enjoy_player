@@ -3,6 +3,8 @@ library;
 
 import 'package:enjoy_player/features/vocabulary/domain/media_vocabulary_context.dart';
 
+const Object _unset = Object();
+
 final class LookupRequest {
   const LookupRequest({
     required this.selectedText,
@@ -31,18 +33,23 @@ final class LookupRequest {
     String? selectedText,
     String? sourceLanguage,
     String? targetLanguage,
-    String? contextualContext,
-    MediaVocabularyContext? mediaVocabularyContext,
-    LookupSourceContext? sourceContext,
+    Object? contextualContext = _unset,
+    Object? mediaVocabularyContext = _unset,
+    Object? sourceContext = _unset,
   }) {
     return LookupRequest(
       selectedText: selectedText ?? this.selectedText,
       sourceLanguage: sourceLanguage ?? this.sourceLanguage,
       targetLanguage: targetLanguage ?? this.targetLanguage,
-      contextualContext: contextualContext ?? this.contextualContext,
-      mediaVocabularyContext:
-          mediaVocabularyContext ?? this.mediaVocabularyContext,
-      sourceContext: sourceContext ?? this.sourceContext,
+      contextualContext: identical(contextualContext, _unset)
+          ? this.contextualContext
+          : contextualContext as String?,
+      mediaVocabularyContext: identical(mediaVocabularyContext, _unset)
+          ? this.mediaVocabularyContext
+          : mediaVocabularyContext as MediaVocabularyContext?,
+      sourceContext: identical(sourceContext, _unset)
+          ? this.sourceContext
+          : sourceContext as LookupSourceContext?,
     );
   }
 

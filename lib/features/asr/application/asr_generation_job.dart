@@ -36,6 +36,8 @@ enum AsrGenerationPhase {
   cancelled,
 }
 
+const Object _unset = Object();
+
 class AsrGenerationJob {
   const AsrGenerationJob({
     required this.mediaId,
@@ -88,27 +90,41 @@ class AsrGenerationJob {
 
   AsrGenerationJob copyWith({
     AsrGenerationPhase? phase,
-    String? detectedLanguage,
-    double? progress,
-    String? errorMessage,
-    CreditsFailure? creditsFailure,
-    DateTime? startedAt,
-    DateTime? completedAt,
-    String? trackId,
-    int? creditsCharged,
+    Object? detectedLanguage = _unset,
+    Object? progress = _unset,
+    Object? errorMessage = _unset,
+    Object? creditsFailure = _unset,
+    Object? startedAt = _unset,
+    Object? completedAt = _unset,
+    Object? trackId = _unset,
+    Object? creditsCharged = _unset,
   }) {
     return AsrGenerationJob(
       mediaId: mediaId,
       language: language,
       phase: phase ?? this.phase,
-      detectedLanguage: detectedLanguage ?? this.detectedLanguage,
-      progress: progress ?? this.progress,
-      errorMessage: errorMessage ?? this.errorMessage,
-      creditsFailure: creditsFailure ?? this.creditsFailure,
-      startedAt: startedAt ?? this.startedAt,
-      completedAt: completedAt ?? this.completedAt,
-      trackId: trackId ?? this.trackId,
-      creditsCharged: creditsCharged ?? this.creditsCharged,
+      detectedLanguage: identical(detectedLanguage, _unset)
+          ? this.detectedLanguage
+          : detectedLanguage as String?,
+      progress: identical(progress, _unset)
+          ? this.progress
+          : (progress as num?)?.toDouble(),
+      errorMessage: identical(errorMessage, _unset)
+          ? this.errorMessage
+          : errorMessage as String?,
+      creditsFailure: identical(creditsFailure, _unset)
+          ? this.creditsFailure
+          : creditsFailure as CreditsFailure?,
+      startedAt: identical(startedAt, _unset)
+          ? this.startedAt
+          : startedAt as DateTime?,
+      completedAt: identical(completedAt, _unset)
+          ? this.completedAt
+          : completedAt as DateTime?,
+      trackId: identical(trackId, _unset) ? this.trackId : trackId as String?,
+      creditsCharged: identical(creditsCharged, _unset)
+          ? this.creditsCharged
+          : creditsCharged as int?,
     );
   }
 

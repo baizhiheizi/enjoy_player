@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 
+import 'overlay_colors.dart';
+
 /// Duration overlay on artwork (bottom-right) — tabular mono numerals.
 class MediaCardDurationBadge extends StatelessWidget {
   const MediaCardDurationBadge({super.key, required this.label});
@@ -78,8 +80,8 @@ class MediaCardMonoChip extends StatelessWidget {
     required this.label,
     this.weight = FontWeight.w600,
     this.size = 11,
-    this.fillColor = const Color(0x8C0C0E12),
-    this.textColor = Colors.white,
+    this.fillColor = MediaCardOverlayColors.monoChipFill,
+    this.textColor = MediaCardOverlayColors.foreground,
     this.onTap,
     this.tooltip,
   });

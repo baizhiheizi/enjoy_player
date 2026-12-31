@@ -4,10 +4,10 @@ library;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:enjoy_player/core/logging/diagnostic_log_config.dart';
 import 'package:enjoy_player/core/logging/log_file_sink.dart';
+import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
 
@@ -23,7 +23,7 @@ Future<void> writeDiagnosticSessionHeader({String? localeTag}) async {
   final sink = LogFileSink.instance ?? await LogFileSink.ensureInitialized();
   if (sink == null) return;
 
-  final info = await PackageInfo.fromPlatform();
+  final info = await loadPackageInfo();
   final channel = resolveDistributionChannel().name;
   final platform = Platform.operatingSystem;
   const mode = kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug');

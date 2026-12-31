@@ -184,8 +184,9 @@ class _DictationBandState extends State<DictationBand> {
 
     final effectiveStyle =
         widget.textStyle ??
-        Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18) ??
-        const TextStyle(fontSize: 18);
+        (Theme.of(context).textTheme.titleMedium ??
+                DefaultTextStyle.of(context).style)
+            .copyWith(fontSize: 18);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

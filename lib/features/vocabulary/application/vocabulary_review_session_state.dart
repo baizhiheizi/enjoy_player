@@ -37,6 +37,8 @@ bool _contextsMapEquals(
   return true;
 }
 
+const Object _unset = Object();
+
 /// Mutable UI state for an active review run.
 final class ReviewSessionState {
   const ReviewSessionState({
@@ -156,7 +158,7 @@ final class ReviewSessionState {
     bool? flipped,
     bool? ratingInFlight,
     Map<({bool dictionary, String id}), String?>? lookupRequests,
-    String? mediaError,
+    Object? mediaError = _unset,
     bool clearMediaError = false,
     List<String>? ratedStack,
     List<ReviewHistoryEntry>? history,
@@ -171,7 +173,11 @@ final class ReviewSessionState {
       flipped: flipped ?? this.flipped,
       ratingInFlight: ratingInFlight ?? this.ratingInFlight,
       lookupRequests: lookupRequests ?? this.lookupRequests,
-      mediaError: clearMediaError ? null : (mediaError ?? this.mediaError),
+      mediaError: clearMediaError
+          ? null
+          : identical(mediaError, _unset)
+          ? this.mediaError
+          : mediaError as String?,
       ratedStack: ratedStack ?? this.ratedStack,
       history: history ?? this.history,
       completed: completed ?? this.completed,

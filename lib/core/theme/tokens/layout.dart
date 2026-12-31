@@ -3,6 +3,7 @@ part of '../enjoy_tokens.dart';
 final class _LayoutTokens {
   const _LayoutTokens({
     required this.breakpointCompact,
+    required this.breakpointMedium,
     required this.breakpointRail,
     required this.breakpointMarginDrawer,
     required this.hubMaxWidth,
@@ -25,6 +26,7 @@ final class _LayoutTokens {
 
   factory _LayoutTokens.build() => const _LayoutTokens(
     breakpointCompact: 600,
+    breakpointMedium: 720,
     breakpointRail: 900,
     breakpointMarginDrawer: 1100,
     hubMaxWidth: 840,
@@ -47,6 +49,9 @@ final class _LayoutTokens {
 
   /// Pane width below which [pageGutterCompact] applies.
   final double breakpointCompact;
+
+  /// Width at which compact cards promote to multi-column tables.
+  final double breakpointMedium;
 
   /// Width at which shell switches from bottom nav to extended sidebar.
   final double breakpointRail;
@@ -80,6 +85,7 @@ final class _LayoutTokens {
 
   _LayoutTokens copyWith({
     double? breakpointCompact,
+    double? breakpointMedium,
     double? breakpointRail,
     double? breakpointMarginDrawer,
     double? hubMaxWidth,
@@ -101,6 +107,7 @@ final class _LayoutTokens {
   }) {
     return _LayoutTokens(
       breakpointCompact: breakpointCompact ?? this.breakpointCompact,
+      breakpointMedium: breakpointMedium ?? this.breakpointMedium,
       breakpointRail: breakpointRail ?? this.breakpointRail,
       breakpointMarginDrawer:
           breakpointMarginDrawer ?? this.breakpointMarginDrawer,
@@ -128,6 +135,11 @@ final class _LayoutTokens {
       breakpointCompact: lerpDouble(
         breakpointCompact,
         other.breakpointCompact,
+        t,
+      )!,
+      breakpointMedium: lerpDouble(
+        breakpointMedium,
+        other.breakpointMedium,
         t,
       )!,
       breakpointRail: lerpDouble(breakpointRail, other.breakpointRail, t)!,
@@ -180,6 +192,7 @@ final class _LayoutTokens {
     return identical(this, other) ||
         other is _LayoutTokens &&
             breakpointCompact == other.breakpointCompact &&
+            breakpointMedium == other.breakpointMedium &&
             breakpointRail == other.breakpointRail &&
             breakpointMarginDrawer == other.breakpointMarginDrawer &&
             hubMaxWidth == other.hubMaxWidth &&
@@ -203,6 +216,7 @@ final class _LayoutTokens {
   @override
   int get hashCode => Object.hash(
     breakpointCompact,
+    breakpointMedium,
     breakpointRail,
     breakpointMarginDrawer,
     hubMaxWidth,
@@ -226,6 +240,7 @@ final class _LayoutTokens {
 
 extension LayoutTokenAccessors on EnjoyThemeTokens {
   double get breakpointCompact => _layout.breakpointCompact;
+  double get breakpointMedium => _layout.breakpointMedium;
   double get breakpointRail => _layout.breakpointRail;
   double get breakpointMarginDrawer => _layout.breakpointMarginDrawer;
   double get hubMaxWidth => _layout.hubMaxWidth;

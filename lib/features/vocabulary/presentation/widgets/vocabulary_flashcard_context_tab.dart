@@ -70,14 +70,24 @@ class FlashcardContextTab extends ConsumerWidget {
       backgroundColor: cs.primary.withValues(alpha: 0.18),
     );
 
+    final fallbackBase = tt.bodyLarge ?? DefaultTextStyle.of(context).style;
+    final resolvedContextBase = contextBase ?? fallbackBase;
+    final resolvedContextHighlight =
+        contextHighlight ??
+        resolvedContextBase.copyWith(
+          fontWeight: FontWeight.w700,
+          color: cs.onSurface,
+          backgroundColor: cs.primary.withValues(alpha: 0.18),
+        );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         VocabularyEchoReadingText(
           text: ctx.text,
           word: word,
-          baseStyle: contextBase ?? const TextStyle(),
-          highlightStyle: contextHighlight ?? const TextStyle(),
+          baseStyle: resolvedContextBase,
+          highlightStyle: resolvedContextHighlight,
         ),
         if (contextState.hasMultiple) ...[
           SizedBox(height: t.space16),

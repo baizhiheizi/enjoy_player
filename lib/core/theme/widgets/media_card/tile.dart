@@ -19,6 +19,7 @@ import 'glass_overlays.dart';
 import 'helpers.dart';
 import 'media_card_sync_badge.dart';
 import 'mono_chips.dart';
+import 'overlay_colors.dart';
 import 'pressable.dart';
 
 class MediaCardTile extends StatelessWidget {
@@ -310,10 +311,10 @@ class _MediaCardGradientScrimState extends State<_MediaCardGradientScrim>
       end: Alignment.bottomCenter,
       stops: _stops,
       colors: <Color>[
-        Color(0x15000000),
-        Color(0x00000000),
-        Color(0x00000000),
-        Color(0x27000000),
+        MediaCardOverlayColors.scrimTopResting,
+        MediaCardOverlayColors.transparent,
+        MediaCardOverlayColors.transparent,
+        MediaCardOverlayColors.scrimBottomResting,
       ],
     ),
   );
@@ -323,10 +324,10 @@ class _MediaCardGradientScrimState extends State<_MediaCardGradientScrim>
       end: Alignment.bottomCenter,
       stops: _stops,
       colors: <Color>[
-        Color(0x1E000000),
-        Color(0x00000000),
-        Color(0x00000000),
-        Color(0x38000000),
+        MediaCardOverlayColors.scrimTopHover,
+        MediaCardOverlayColors.transparent,
+        MediaCardOverlayColors.transparent,
+        MediaCardOverlayColors.scrimBottomHover,
       ],
     ),
   );
@@ -389,8 +390,6 @@ class _MediaCardGradientScrimState extends State<_MediaCardGradientScrim>
       animation: ctrl,
       builder: (context, _) {
         final t = lerpDouble(_from, _to, ctrl.value)!;
-        final topAlpha = lerpDouble(0x15 / 255, 0x1E / 255, t)!;
-        final bottomAlpha = lerpDouble(0x27 / 255, 0x38 / 255, t)!;
         return DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -398,10 +397,18 @@ class _MediaCardGradientScrimState extends State<_MediaCardGradientScrim>
               end: Alignment.bottomCenter,
               stops: _stops,
               colors: <Color>[
-                Color.fromRGBO(0, 0, 0, topAlpha),
-                const Color(0x00000000),
-                const Color(0x00000000),
-                Color.fromRGBO(0, 0, 0, bottomAlpha),
+                Color.lerp(
+                  MediaCardOverlayColors.scrimTopResting,
+                  MediaCardOverlayColors.scrimTopHover,
+                  t,
+                )!,
+                MediaCardOverlayColors.transparent,
+                MediaCardOverlayColors.transparent,
+                Color.lerp(
+                  MediaCardOverlayColors.scrimBottomResting,
+                  MediaCardOverlayColors.scrimBottomHover,
+                  t,
+                )!,
               ],
             ),
           ),
