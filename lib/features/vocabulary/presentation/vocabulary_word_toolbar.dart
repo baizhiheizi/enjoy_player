@@ -197,7 +197,7 @@ class VocabularyWordTableHeader extends StatelessWidget {
             ),
             const SizedBox(width: 16),
             SizedBox(
-              width: 54,
+              width: _kLanguageColumnWidth,
               child: Text(
                 l10n.vocabularyFilterLanguage.toUpperCase(),
                 maxLines: 1,

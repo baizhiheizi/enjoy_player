@@ -31,6 +31,7 @@ part 'vocabulary_word_toolbar.dart';
 const double _kSearchWidthDesktop = 260;
 const double _kToolbarHeightDesktop = 36;
 const double _kToolbarHeightPhone = 44;
+const double _kLanguageColumnWidth = 72;
 
 Color vocabularyStatusColor(EnjoyThemeTokens t, VocabularyStatus status) =>
     switch (status) {
@@ -288,7 +289,7 @@ class _VocabularyWordRowState extends ConsumerState<VocabularyWordRow> {
                         SizedBox(width: 110, child: due),
                         const SizedBox(width: 16),
                         SizedBox(
-                          width: 54,
+                          width: _kLanguageColumnWidth,
                           child: Text(
                             languageCodeLabel(item.language),
                             maxLines: 1,

@@ -216,8 +216,16 @@ GoRouter _router(String initial) => GoRouter(
   ],
 );
 
-List<Override> _overrides(AppDatabase db, {bool signedOut = false}) => [
-  ...boardOverrides(db, auth: signedOut ? _SignedOut.new : null),
+List<Override> _overrides(
+  AppDatabase db, {
+  bool signedOut = false,
+  bool firstRun = false,
+}) => [
+  ...boardOverrides(
+    db,
+    auth: signedOut ? _SignedOut.new : null,
+    firstRun: firstRun,
+  ),
   recordingInputDeviceCtrlProvider.overrideWith(_FakeMic.new),
 ];
 
@@ -226,6 +234,7 @@ final _scenes = <(String, String, String?, GalleryFrame, Brightness)>[
   ('LibraryAudio', '/library', null, GalleryFrame.desktop, Brightness.light),
   ('Home', '/', null, GalleryFrame.desktop, Brightness.light),
   ('HomeDark', '/', null, GalleryFrame.desktop, Brightness.dark),
+  ('HomeFirstRun', '/', null, GalleryFrame.desktop, Brightness.light),
   ('Library', '/library', null, GalleryFrame.desktop, Brightness.light),
   ('Discover', '/discover', null, GalleryFrame.desktop, Brightness.light),
   ('Vocabulary', '/vocabulary', null, GalleryFrame.desktop, Brightness.light),
@@ -389,7 +398,11 @@ void main() {
         board,
         sceneApp(
           router: router,
-          overrides: _overrides(db, signedOut: board.endsWith('SignIn')),
+          overrides: _overrides(
+            db,
+            signedOut: board.endsWith('SignIn'),
+            firstRun: board == 'HomeFirstRun',
+          ),
           brightness: brightness,
         ),
         frame: frame,
