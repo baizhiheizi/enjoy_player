@@ -365,13 +365,48 @@ void main() {
     expect(find.byKey(const ValueKey('dock-speed')), findsOneWidget);
   });
 
-  testWidgets('speed is a 54px mono button', (tester) async {
+  testWidgets('speed button meets 48x44 minimum target and shows 1.0×', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await pumpDock(tester);
 
-    expect(tester.getSize(find.byKey(const ValueKey('dock-speed'))).width, 54);
+    final size = tester.getSize(find.byKey(const ValueKey('dock-speed')));
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(44));
     expect(find.text('1.0×'), findsOneWidget);
+  });
+
+  testWidgets('desktop Echo dock places Replay left of SkipBack (R3)', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpDock(tester, echoActive: true);
+
+    final replay = find.byIcon(EnjoyIcons.replay);
+    expect(replay, findsOneWidget);
+    expect(
+      tester.getCenter(replay).dx,
+      lessThan(tester.getCenter(find.byIcon(EnjoyIcons.skipBack)).dx),
+    );
+  });
+
+  testWidgets('DockRepeatButton shows 1 badge for single repeat mode', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpDock(tester);
+
+    await tester.tap(find.byKey(const ValueKey('dock-repeat')));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('dock-repeat')));
+    await tester.pump();
+    expect(find.text('1'), findsNothing);
   });
 
   testWidgets('recording readout counts the take against the loop length', (

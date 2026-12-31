@@ -16,7 +16,7 @@ mixin _AppThemeButtons on _AppThemeBase {
       WidgetStatePropertyAll<TextStyle?>(
         tt.labelLarge?.copyWith(
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.1,
+          letterSpacing: ls(-0.1),
         ),
       );
 

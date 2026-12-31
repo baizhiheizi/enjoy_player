@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -32,62 +33,77 @@ class _DictationListState extends State<DictationList> {
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context);
     final count = widget.attempts.length;
+    final outerRadius = BorderRadius.circular(t.radiusTile);
 
     return Container(
       margin: const EdgeInsets.only(top: 8),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: t.sunk,
-        borderRadius: BorderRadius.circular(10),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: outerRadius,
+          side: BorderSide(color: t.line),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          EnjoyPressable(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    l10n?.playerDictationPreviousAttempts(count) ??
-                        'Previous dictations ($count)',
-                    style: tt.labelMedium?.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: t.ink,
+      child: ClipRSuperellipse(
+        borderRadius: outerRadius,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            EnjoyPressable(
+              borderRadius: outerRadius,
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n?.playerDictationPreviousAttempts(count) ??
+                            'Previous dictations ($count)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.labelMedium?.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: t.ink,
+                        ),
+                      ),
                     ),
-                  ),
-                  Icon(
-                    _expanded ? EnjoyIcons.chevronUp : EnjoyIcons.chevronDown,
-                    size: 18,
-                    color: t.ink2,
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Icon(
+                      _expanded ? EnjoyIcons.chevronUp : EnjoyIcons.chevronDown,
+                      size: 18,
+                      color: t.ink2,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (_expanded)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: 12,
-                end: 12,
-                bottom: 12,
+            if (_expanded)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  start: 12,
+                  end: 12,
+                  bottom: 12,
+                ),
+                child: Column(
+                  children: [
+                    for (final attempt in widget.attempts)
+                      _buildAttemptTile(context, attempt, t, tt, l10n),
+                  ],
+                ),
               ),
-              child: Column(
-                children: [
-                  for (final attempt in widget.attempts)
-                    _buildAttemptTile(attempt, t, tt, l10n),
-                ],
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildAttemptTile(
+    BuildContext context,
     DictationRow attempt,
     EnjoyThemeTokens t,
     TextTheme tt,
@@ -95,92 +111,113 @@ class _DictationListState extends State<DictationList> {
   ) {
     final isSelected = widget.selectedAttempt?.id == attempt.id;
     final accuracy = attempt.accuracy;
+    final (accFg, accBg) = accuracy >= 80
+        ? (t.scoreGood, t.scoreGoodContainer)
+        : accuracy >= 60
+        ? (t.scoreWarn, t.scoreWarnContainer)
+        : (t.danger, t.scoreBadContainer);
+    final localeTag =
+        Localizations.maybeLocaleOf(context)?.toLanguageTag() ?? 'en';
+    final timestamp = cachedDateFormat(
+      'MMMd jm',
+      localeTag,
+    ).format(attempt.createdAt);
+    final tileRadius = BorderRadius.circular(t.radiusControl);
 
-    return EnjoyPressable(
-      onTap: () => widget.onSelectAttempt(isSelected ? null : attempt),
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        margin: const EdgeInsets.only(bottom: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? t.originalSoft.withValues(alpha: 0.3) : t.paper,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: isSelected ? t.original : t.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accuracy >= 80 ? t.originalSoft : t.sunk,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    l10n?.playerDictationAttemptAccuracy(accuracy) ??
-                        '$accuracy%',
-                    style: tt.labelSmall?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: accuracy >= 80 ? t.originalInk : t.ink,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: EnjoyPressable(
+        onTap: () => widget.onSelectAttempt(isSelected ? null : attempt),
+        borderRadius: tileRadius,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: ShapeDecoration(
+            color: isSelected ? t.youSoft : t.paper,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: tileRadius,
+              side: BorderSide(color: isSelected ? t.youLine : t.line),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: ShapeDecoration(
+                        color: accBg,
+                        shape: RoundedSuperellipseBorder(
+                          borderRadius: BorderRadius.circular(t.radiusXs),
+                        ),
+                      ),
+                      child: Text(
+                        l10n?.playerDictationAttemptAccuracy(accuracy) ??
+                            '$accuracy%',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.labelSmall?.copyWith(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: accFg,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  _formatDate(attempt.createdAt),
-                  style: tt.labelSmall?.copyWith(fontSize: 11, color: t.ink3),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              attempt.userInput,
-              style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 8,
-              runSpacing: 2,
-              children: [
-                Text(
-                  l10n?.playerDictationStatsCorrect(attempt.correctWords) ??
-                      '${attempt.correctWords} correct',
-                  style: tt.labelSmall?.copyWith(
-                    fontSize: 11,
-                    color: t.originalInk,
+                  const SizedBox(width: 8),
+                  Text(
+                    timestamp,
+                    style: tt.labelSmall?.copyWith(fontSize: 11, color: t.ink3),
                   ),
-                ),
-                Text(
-                  l10n?.playerDictationStatsMissed(attempt.missedWords) ??
-                      '${attempt.missedWords} missed',
-                  style: tt.labelSmall?.copyWith(fontSize: 11, color: t.danger),
-                ),
-                Text(
-                  l10n?.playerDictationStatsExtra(attempt.extraWords) ??
-                      '${attempt.extraWords} extra',
-                  style: tt.labelSmall?.copyWith(fontSize: 11, color: t.youInk),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                attempt.userInput,
+                style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                children: [
+                  Text(
+                    l10n?.playerDictationStatsCorrect(attempt.correctWords) ??
+                        '${attempt.correctWords} correct',
+                    style: tt.labelSmall?.copyWith(
+                      fontSize: 11,
+                      color: t.scoreGood,
+                    ),
+                  ),
+                  Text(
+                    l10n?.playerDictationStatsMissed(attempt.missedWords) ??
+                        '${attempt.missedWords} missed',
+                    style: tt.labelSmall?.copyWith(
+                      fontSize: 11,
+                      color: t.danger,
+                    ),
+                  ),
+                  Text(
+                    l10n?.playerDictationStatsExtra(attempt.extraWords) ??
+                        '${attempt.extraWords} extra',
+                    style: tt.labelSmall?.copyWith(
+                      fontSize: 11,
+                      color: t.scoreWarn,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime dt) {
-    final month = dt.month.toString().padLeft(2, '0');
-    final day = dt.day.toString().padLeft(2, '0');
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '$month-$day $hour:$minute';
   }
 }

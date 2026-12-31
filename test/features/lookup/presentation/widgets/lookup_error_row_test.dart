@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_error_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -63,7 +64,7 @@ void main() {
     expect(find.text('Dictionary provider offline'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     expect(find.byIcon(EnjoyIcons.error), findsOneWidget);
-    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.byType(EnjoyButton), findsOneWidget);
     expect(find.byType(LoadingIcon), findsNothing);
     expect(find.byIcon(EnjoyIcons.refresh), findsOneWidget);
   });
@@ -86,10 +87,10 @@ void main() {
       LookupErrorRow(message: 'boom', onRetry: () => taps++, isRetrying: true),
     );
 
-    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    final button = tester.widget<EnjoyButton>(find.byType(EnjoyButton));
     expect(button.onPressed, isNull);
     expect(find.byType(LoadingIcon), findsOneWidget);
-    await tester.tap(find.byType(FilledButton), warnIfMissed: false);
+    await tester.tap(find.byType(EnjoyButton), warnIfMissed: false);
     await tester.pump();
     expect(taps, 0);
   });
@@ -110,9 +111,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Retry'));
     await tester.pump();
-    final latchedButton = tester.widget<FilledButton>(
-      find.byType(FilledButton),
-    );
+    final latchedButton = tester.widget<EnjoyButton>(find.byType(EnjoyButton));
     expect(latchedButton.onPressed, isNull);
     expect(
       find.byType(LoadingIcon),
@@ -126,7 +125,7 @@ void main() {
 
     await tester.pumpWidget(_wrap(build(isRetrying: false)));
     await tester.pump();
-    final afterButton = tester.widget<FilledButton>(find.byType(FilledButton));
+    final afterButton = tester.widget<EnjoyButton>(find.byType(EnjoyButton));
     expect(afterButton.onPressed, isNotNull);
     expect(find.byType(LoadingIcon), findsNothing);
 

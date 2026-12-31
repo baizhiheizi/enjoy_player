@@ -5,10 +5,10 @@ library;
 import 'dart:async' show unawaited;
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
@@ -54,7 +54,7 @@ class PlayerTopBar extends ConsumerWidget {
         color: t.paper,
         border: Border(bottom: BorderSide(color: t.line)),
       ),
-      padding: EdgeInsets.fromLTRB(phone ? 6 : 10, 0, phone ? 8 : 14, 0),
+      padding: EdgeInsets.fromLTRB(phone ? 6 : 10, 0, phone ? 6 : 14, 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < t.breakpointCompact) {
@@ -67,31 +67,20 @@ class PlayerTopBar extends ConsumerWidget {
           }
           final showShare = constraints.maxWidth >= 1100;
           final showSubtitleLabel = constraints.maxWidth >= 980;
+          final showModeKeycaps = constraints.maxWidth >= 900;
+          final showModeIcons = constraints.maxWidth >= 760;
           return Row(
             children: [
               Expanded(
                 child: Row(
                   children: [
-                    Tooltip(
-                      message: collapseTooltip,
-                      child: EnjoyPressable(
-                        onTap: () =>
-                            unawaited(collapseExpandedPlayer(ref, context)),
-                        borderRadius: BorderRadius.circular(t.radiusControl),
-                        pressedScale: 0.94,
-                        semanticsLabel: collapseTooltip,
-                        child: SizedBox(
-                          width: 36,
-                          height: 36,
-                          child: Center(
-                            child: Icon(
-                              EnjoyIcons.chevronDown,
-                              size: 20,
-                              color: t.ink2,
-                            ),
-                          ),
-                        ),
-                      ),
+                    EnjoyIconButton(
+                      icon: EnjoyIcons.chevronDown,
+                      tooltip: collapseTooltip,
+                      variant: EnjoyButtonVariant.ghost,
+                      size: t.iconButtonSize,
+                      onPressed: () =>
+                          unawaited(collapseExpandedPlayer(ref, context)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -125,7 +114,12 @@ class PlayerTopBar extends ConsumerWidget {
                   ],
                 ),
               ),
-              PlayerTopBarModeSegmented(lens: lens, lensesEnabled: hasLines),
+              PlayerTopBarModeSegmented(
+                lens: lens,
+                lensesEnabled: hasLines,
+                showIcons: showModeIcons,
+                showKeycaps: showModeKeycaps,
+              ),
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -140,9 +134,13 @@ class PlayerTopBar extends ConsumerWidget {
                     PlayerTopBarSubtitlesAction(
                       mediaId: mediaId,
                       showLabel: showSubtitleLabel,
+                      iconSize: t.iconButtonSize,
                     ),
                     const SizedBox(width: 4),
-                    PlayerTopBarMoreAction(mediaId: mediaId),
+                    PlayerTopBarMoreAction(
+                      mediaId: mediaId,
+                      size: t.iconButtonSize,
+                    ),
                   ],
                 ),
               ),

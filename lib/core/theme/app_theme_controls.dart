@@ -1,22 +1,25 @@
 part of 'app_theme.dart';
 
 mixin _AppThemeControls on _AppThemeBase {
-  SliderThemeData get sliderTheme => SliderThemeData(
-    trackHeight: 4,
-    thumbShape: _EnjoySliderThumbShape(
-      radius: 7,
-      fillColor: Colors.white,
-      borderColor: t.original,
-      disabledBorderColor: t.line,
-    ),
-    overlayShape: SliderComponentShape.noOverlay,
-    activeTrackColor: t.original,
-    inactiveTrackColor: t.sunk,
-    thumbColor: Colors.white,
-    overlayColor: Colors.transparent,
-    valueIndicatorColor: t.ink,
-    valueIndicatorTextStyle: tt.labelSmall?.copyWith(color: t.ground),
-  );
+  SliderThemeData get sliderTheme {
+    final thumbFill = light ? Colors.white : t.raised;
+    return SliderThemeData(
+      trackHeight: 4,
+      thumbShape: _EnjoySliderThumbShape(
+        radius: 7,
+        fillColor: thumbFill,
+        borderColor: t.original,
+        disabledBorderColor: t.line,
+      ),
+      overlayShape: SliderComponentShape.noOverlay,
+      activeTrackColor: t.original,
+      inactiveTrackColor: t.sunk,
+      thumbColor: thumbFill,
+      overlayColor: Colors.transparent,
+      valueIndicatorColor: t.ink,
+      valueIndicatorTextStyle: tt.labelSmall?.copyWith(color: t.ground),
+    );
+  }
 
   CheckboxThemeData get checkboxTheme => CheckboxThemeData(
     shape: enjoyShape(5),

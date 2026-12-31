@@ -7,11 +7,10 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
-import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -232,7 +231,10 @@ void main() {
     await tester.tap(find.text('hi').first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(PronounceIconButton), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('selected-word-original-pill')),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.byTooltip(l10n.assessmentPlayMyClip));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip(l10n.assessmentPlayMyClip));
@@ -264,9 +266,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip(l10n.assessmentClipUnavailable), findsOneWidget);
-    final button = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, EnjoyIcons.speak),
+    final pressable = tester.widget<EnjoyPressable>(
+      find.descendant(
+        of: find.byKey(const ValueKey('selected-word-take-pill')),
+        matching: find.byType(EnjoyPressable),
+      ),
     );
-    expect(button.onPressed, isNull);
+    expect(pressable.onTap, isNull);
   });
 }

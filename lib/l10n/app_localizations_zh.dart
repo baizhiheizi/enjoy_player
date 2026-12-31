@@ -448,7 +448,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String playbackRateTimes(String rate) {
-    return '$rate 倍';
+    return '$rate×';
   }
 
   @override
@@ -1057,9 +1057,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assessmentTitle => '发音评测';
-
-  @override
-  String get assessmentDescription => '为你的朗读提供详细评分。';
 
   @override
   String get assessmentRun => '运行发音评测';
@@ -3815,12 +3812,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerDictationRecordAgain => '重新录音';
 
   @override
-  String get playerDictationRecordRetelling => '录音复述';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => '录音复述 (R)';
-
-  @override
   String get playerDictationHeaderListen => '听写 — 聆听并复述';
 
   @override
@@ -3983,7 +3974,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftFullReportAction => '完整报告';
 
   @override
-  String get craftTapRecordHint => '点紫圆跟读';
+  String get craftTapRecordHint => '跟读';
 
   @override
   String get craftRecordingLabel => '正在录音…';
@@ -4860,4 +4851,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '丢弃';
+
+  @override
+  String get assessmentVoiceOriginal => '原声';
+
+  @override
+  String get assessmentVoiceMyTake => '我的录音';
+
+  @override
+  String get pitchContourEmpty => '未检测到有效音高';
+
+  @override
+  String get craftNotesTipHeader => '表达提示';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    return '已收藏 $count 个词块到生词本';
+  }
+
+  @override
+  String get craftReleaseToReview => '松开 确认草稿';
+
+  @override
+  String get craftDraftLimitReachedNotice => '录音已达时长上限，已自动停止。';
+
+  @override
+  String get highlightsClipModeAction => '剪辑';
+
+  @override
+  String get transcriptJumpToCurrentLine => '回到当前句';
+
+  @override
+  String get remixAudioGenerating => '正在生成音频…';
+
+  @override
+  String get practicePosterPreviewSubtitle => '保存或分享包含跟读金句与练习统计的海报卡片。';
 }

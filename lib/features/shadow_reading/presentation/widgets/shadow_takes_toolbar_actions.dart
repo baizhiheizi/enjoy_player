@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_button.dart';
@@ -77,8 +78,9 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
         : null;
     final canPlay = echoActive && takeIsPlayable(row);
 
+    final currentTakeNumber = takeNumberOf(list, row);
     final takeSummary =
-        '${l10n.shadowRecordingTake} ${takeNumberOf(list, row)} · '
+        '${l10n.shadowRecordingTake} $currentTakeNumber · '
         '${takeDurationLabel(row)}';
 
     return Row(
@@ -113,7 +115,11 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
                 icon: const Icon(EnjoyIcons.play),
                 onPressed: null,
               ),
-        RecordingAssessmentButton(row: row, echoActive: echoActive),
+        RecordingAssessmentButton(
+          row: row,
+          echoActive: echoActive,
+          takeNumber: currentTakeNumber,
+        ),
         PopupMenuButton<String>(
           tooltip: l10n.shadowRecordingChooseTake,
           onSelected: (value) {
@@ -139,6 +145,7 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
                   row: row,
                   marginWhenWide: true,
                   forceRun: true,
+                  takeNumber: currentTakeNumber,
                 ),
               );
               return;
@@ -194,14 +201,12 @@ class ShadowTakesToolbarActions extends ConsumerWidget {
                                   ),
                                   child: Text(
                                     '$score',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: t.ink2,
-                                        ),
+                                    style: enjoyMonoStyle(
+                                      context,
+                                      size: 12,
+                                      weight: FontWeight.w600,
+                                      color: t.ink2,
+                                    ),
                                   ),
                                 ),
                               ),

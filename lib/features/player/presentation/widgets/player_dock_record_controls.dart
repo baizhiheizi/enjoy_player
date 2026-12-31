@@ -93,8 +93,9 @@ class DockRecordButton extends StatelessWidget {
         message: l10n.hotkeysDescToggleRecording,
         child: EnjoyPressable(
           onTap: onToggle,
-          borderRadius: BorderRadius.circular(size / 2),
+          shape: const CircleBorder(),
           pressedScale: 0.94,
+          semanticsLabel: l10n.hotkeysDescToggleRecording,
           child: SizedBox(
             width: size,
             height: size,
@@ -134,8 +135,9 @@ class DockPlayPausePill extends StatelessWidget {
         message: l10n.hotkeysDescTogglePlay,
         child: EnjoyPressable(
           onTap: onToggle,
-          borderRadius: BorderRadius.circular(t.originalButtonPhoneSize / 2),
+          shape: const CircleBorder(),
           pressedScale: 0.96,
+          semanticsLabel: playing ? l10n.pause : l10n.play,
           child: Container(
             width: t.originalButtonPhoneSize,
             height: t.originalButtonPhoneSize,

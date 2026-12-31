@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
@@ -165,6 +166,7 @@ void main() {
       find.byKey(const ValueKey('transcript-editor-duration-1')),
       '2',
     );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('transcript-editor-save')));
     await tester.pumpAndSettle();
 
@@ -181,6 +183,7 @@ void main() {
       find.byKey(const ValueKey('transcript-editor-start-1')),
       '',
     );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('transcript-editor-save')));
     await tester.pumpAndSettle();
 
@@ -250,7 +253,7 @@ void main() {
     await _pumpScreen(tester, _FakeEditorRepository());
 
     expect(find.text('This media has no transcript to edit.'), findsOneWidget);
-    final save = tester.widget<TextButton>(
+    final save = tester.widget<EnjoyButton>(
       find.byKey(const ValueKey('transcript-editor-save')),
     );
     expect(save.onPressed, isNull);

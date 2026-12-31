@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:azure_speech/azure_speech.dart';
 import 'package:drift/drift.dart' show Value;
@@ -238,6 +239,48 @@ class _RecordingActive extends EchoPracticeSession {
 Future<void> _seedTakes(AppDatabase db) async {
   final start = _startMs(_activeLine);
   final now = DateTime(2026, 10, 1, 12);
+  await db
+      .into(db.audios)
+      .insert(
+        AudiosCompanion.insert(
+          createdAt: now,
+          updatedAt: now,
+          id: _mediaId,
+          aid: 'a1',
+          title: 'The Ferry at Six',
+          durationSeconds: const Value(55),
+          language: const Value('en'),
+        ),
+      );
+  final timeline = [for (final line in _lines) line.toJson()];
+  await db
+      .into(db.transcripts)
+      .insert(
+        TranscriptsCompanion.insert(
+          createdAt: now,
+          updatedAt: now,
+          id: 'tr-$_mediaId',
+          targetType: 'Audio',
+          targetId: _mediaId,
+          language: 'en',
+          source: 'user',
+          timelineJson: jsonEncode(timeline),
+        ),
+      );
+  await db
+      .into(db.echoSessions)
+      .insert(
+        EchoSessionsCompanion.insert(
+          createdAt: now,
+          updatedAt: now,
+          id: 'echo-$_mediaId',
+          targetType: 'Audio',
+          targetId: _mediaId,
+          transcriptId: const Value('tr-$_mediaId'),
+          startedAt: now,
+          lastActiveAt: now,
+        ),
+      );
   for (final (n, durationMs, score) in [
     (1, 3900, null),
     (2, 4600, 71),
@@ -418,6 +461,7 @@ Future<void> _openAssessmentInside(WidgetTester tester) async {
     ),
   );
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
   await _tapWord(tester);
 }
 

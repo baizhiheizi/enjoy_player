@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
 import 'package:enjoy_player/features/player/application/player_margin_provider.dart';
@@ -17,6 +18,7 @@ import 'package:enjoy_player/features/shadow_reading/presentation/echo_practice_
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_flow.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_idle_panel_column.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_recording_live.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_take_bits.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_takes_in_loop_row.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_takes_list_panel.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -105,24 +107,36 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
     });
   }
 
+  List<RecordingRow> _latestTakes = const <RecordingRow>[];
+
   Future<void> _onAssessmentRequested(AppLocalizations l10n) async {
     if (!mounted || !widget.echoActive) return;
     final sel = await _session.fetchSelectedTake();
     if (!mounted || sel == null) return;
+    final takeNumber = _latestTakes.isNotEmpty
+        ? takeNumberOf(_latestTakes, sel)
+        : null;
     await triggerRecordingAssessment(
       context: context,
       ref: ref,
       l10n: l10n,
       row: sel,
       marginWhenWide: true,
+      takeNumber: takeNumber,
     );
   }
 
   Future<void> _openTakesList() async {
     final l10n = AppLocalizations.of(context)!;
-    Widget panel(VoidCallback close) => ShadowTakesListPanel(
+    Widget panel(
+      VoidCallback close, {
+      bool isSheet = false,
+      ScrollController? scrollController,
+    }) => ShadowTakesListPanel(
       query: _regionQuery,
       onClose: close,
+      isSheet: isSheet,
+      scrollController: scrollController,
       onPlayOrPause: (row) {
         final path = row.localPath;
         if (path != null && path.isNotEmpty) {
@@ -137,8 +151,17 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
-        builder: (sheetContext) =>
-            panel(() => Navigator.of(sheetContext).pop()),
+        builder: (sheetContext) => DraggableScrollableSheet(
+          initialChildSize: 0.55,
+          minChildSize: 0.35,
+          maxChildSize: 0.88,
+          expand: false,
+          builder: (_, scrollCtrl) => panel(
+            () => Navigator.of(sheetContext).pop(),
+            isSheet: true,
+            scrollController: scrollCtrl,
+          ),
+        ),
       );
       return;
     }
@@ -193,6 +216,7 @@ class _ShadowReadingPanelState extends ConsumerState<ShadowReadingPanel> {
       stream: recordings,
       builder: (context, recSnap) {
         final list = recSnap.data ?? [];
+        _latestTakes = list;
         final sel = resolveSelectedTake(list, sessionUi.selectedTakeId);
 
         if (sessionUi.isLiveRecording && widget.takesRowInLoop) {

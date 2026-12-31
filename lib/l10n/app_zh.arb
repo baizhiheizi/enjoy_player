@@ -150,7 +150,7 @@
   "loading": "加载中…",
   "error": "错误",
   "playerOpenGenericError": "无法打开此项目。",
-  "playbackRateTimes": "{rate} 倍",
+  "playbackRateTimes": "{rate}×",
   "@playbackRateTimes": {
     "placeholders": {
       "rate": {
@@ -507,7 +507,6 @@
   "hotkeysDescLibrarySearch": "聚焦搜索框",
   "hotkeysDescCloseModal": "关闭浮层、退出全屏或取消录音",
   "assessmentTitle": "发音评测",
-  "assessmentDescription": "为你的朗读提供详细评分。",
   "assessmentRun": "运行发音评测",
   "assessmentView": "查看发音评测",
   "assessmentReassess": "重新评测",
@@ -1646,8 +1645,6 @@
     }
   },
   "playerDictationRecordAgain": "重新录音",
-  "playerDictationRecordRetelling": "录音复述",
-  "playerDictationRecordRetellingHotkey": "录音复述 (R)",
   "playerDictationHeaderListen": "听写 — 聆听并复述",
   "playerDictationHeaderChecked": "听写 — 已核对",
   "playerDictationNoSpeechDetected": "未检测到语音",
@@ -1723,7 +1720,7 @@
   "craftCopyExpressionAction": "复制当前表达",
   "craftMoreActionsTooltip": "更多操作",
   "craftFullReportAction": "完整报告",
-  "craftTapRecordHint": "点紫圆跟读",
+  "craftTapRecordHint": "跟读",
   "craftRecordingLabel": "正在录音…",
   "craftDayCountLabel": "{day} · {count} 句",
   "craftShortAccuracy": "准确",
@@ -2001,5 +1998,16 @@
   "craftTranscribingLongAudio": "正在转录长录音…",
   "craftLongAudioUploadFailed": "上传或转录失败，无需重录，可直接重试。",
   "craftRetryUpload": "重试上传",
-  "craftDiscardUpload": "丢弃"
+  "craftDiscardUpload": "丢弃",
+  "assessmentVoiceOriginal": "原声",
+  "assessmentVoiceMyTake": "我的录音",
+  "pitchContourEmpty": "未检测到有效音高",
+  "craftNotesTipHeader": "表达提示",
+  "craftAllChunksSaved": "已收藏 {count} 个词块到生词本",
+  "craftReleaseToReview": "松开 确认草稿",
+  "craftDraftLimitReachedNotice": "录音已达时长上限，已自动停止。",
+  "highlightsClipModeAction": "剪辑",
+  "transcriptJumpToCurrentLine": "回到当前句",
+  "remixAudioGenerating": "正在生成音频…",
+  "practicePosterPreviewSubtitle": "保存或分享包含跟读金句与练习统计的海报卡片。"
 }

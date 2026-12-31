@@ -8,8 +8,11 @@ import 'dart:async';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -35,7 +38,10 @@ class TranscriptEditorScreen extends ConsumerStatefulWidget {
 
 class _TranscriptEditorScreenState
     extends ConsumerState<TranscriptEditorScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final Map<int, GlobalKey> _rowKeys = <int, GlobalKey>{};
   String? _transcriptId;
+  String? _trackSubtitle;
   List<TranscriptEditorCueDraft>? _edits;
   bool _rowMissing = false;
   bool _failed = false;
@@ -48,7 +54,19 @@ class _TranscriptEditorScreenState
     unawaited(_load());
   }
 
-  void _markDirty() => _dirty = true;
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _markDirty() {
+    if (!_dirty) {
+      setState(() => _dirty = true);
+    }
+  }
+
+  GlobalKey _keyForRow(int index) => _rowKeys.putIfAbsent(index, GlobalKey.new);
 
   Future<void> _load() async {
     try {
@@ -64,8 +82,12 @@ class _TranscriptEditorScreenState
       }
       final lines = await repo.linesForRowPreloaded(row);
       if (!mounted) return;
+      final langLabel =
+          languageEndonymLabel(row.language) ??
+          (row.label.isNotEmpty ? row.label : row.language.toUpperCase());
       setState(() {
         _transcriptId = row.id;
+        _trackSubtitle = langLabel;
         _edits = [
           for (final line in lines)
             TranscriptEditorCueDraft(
@@ -111,18 +133,56 @@ class _TranscriptEditorScreenState
     }
   }
 
+  void _scrollToRow(int index) {
+    final ctx = _rowKeys[index]?.currentContext;
+    if (ctx != null) {
+      unawaited(
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.2,
+          duration: EnjoyThemeTokens.of(context).motionMedium,
+          curve: Curves.easeOutCubic,
+        ),
+      );
+      return;
+    }
+    if (!_scrollController.hasClients || _edits == null || _edits!.isEmpty) {
+      return;
+    }
+    final ratio = index / _edits!.length;
+    final target = (ratio * _scrollController.position.maxScrollExtent).clamp(
+      0.0,
+      _scrollController.position.maxScrollExtent,
+    );
+    unawaited(
+      _scrollController.animateTo(
+        target,
+        duration: EnjoyThemeTokens.of(context).motionMedium,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
   Future<void> _save() async {
     final edits = _edits;
     final transcriptId = _transcriptId;
-    if (edits == null || transcriptId == null || _saving) return;
+    if (edits == null || transcriptId == null || _saving || !_dirty) return;
     final l10n = AppLocalizations.of(context)!;
     final lines = <TranscriptLine>[];
-    for (final edit in edits) {
+    int? firstErrorIndex;
+    for (var i = 0; i < edits.length; i++) {
+      final edit = edits[i];
       final startMs = parseTranscriptTimingMs(edit.start);
       final durationMs = parseTranscriptTimingMs(edit.duration);
+      edit.startError = startMs == null
+          ? l10n.transcriptEditorInvalidTiming
+          : null;
+      edit.durationError = durationMs == null
+          ? l10n.transcriptEditorInvalidTiming
+          : null;
       if (startMs == null || durationMs == null) {
-        AppNotice.error(context, l10n.transcriptEditorInvalidTiming);
-        return;
+        firstErrorIndex ??= i;
+        continue;
       }
       lines.add(
         editedTranscriptLine(
@@ -132,6 +192,13 @@ class _TranscriptEditorScreenState
           durationMs: durationMs,
         ),
       );
+    }
+    if (firstErrorIndex != null) {
+      setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scrollToRow(firstErrorIndex!);
+      });
+      return;
     }
     setState(() => _saving = true);
     var saved = false;
@@ -159,6 +226,7 @@ class _TranscriptEditorScreenState
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final edits = _edits;
+    final canSave = _dirty && !_saving && edits != null && edits.isNotEmpty;
 
     return PopScope(
       canPop: false,
@@ -172,10 +240,29 @@ class _TranscriptEditorScreenState
         showBack: true,
         onBack: () => unawaited(_leave()),
         actions: [
-          TextButton(
-            key: const ValueKey('transcript-editor-save'),
-            onPressed: _saving || edits == null || edits.isEmpty ? null : _save,
-            child: Text(l10n.transcriptEditorSave),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: EnjoyButton.brand(
+              key: const ValueKey('transcript-editor-save'),
+              size: EnjoyButtonSize.small,
+              onPressed: canSave ? _save : null,
+              child: _saving
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Builder(
+                          builder: (ctx) => LoadingIcon(
+                            size: 14,
+                            strokeWidth: 2,
+                            color: IconTheme.of(ctx).color ?? Colors.white,
+                          ),
+                        ),
+                        SizedBox(width: t.space8),
+                        Text(l10n.transcriptEditorSave),
+                      ],
+                    )
+                  : Text(l10n.transcriptEditorSave),
+            ),
           ),
         ],
         body: (context, metrics) {
@@ -199,16 +286,45 @@ class _TranscriptEditorScreenState
               ),
             );
           }
-          return ListView.builder(
-            padding: metrics.padding(top: t.space16, bottom: t.space32),
-            itemCount: edits.length,
-            itemBuilder: (context, index) => TranscriptEditorLineCard(
-              key: ValueKey('transcript-editor-card-${index + 1}'),
-              draft: edits[index],
-              index: index + 1,
-              saving: _saving,
-              onChanged: _markDirty,
-            ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_trackSubtitle != null && _trackSubtitle!.isNotEmpty)
+                Padding(
+                  padding: metrics.padding(top: t.space12, bottom: t.space4),
+                  child: Row(
+                    children: [
+                      Text(
+                        _trackSubtitle!,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: t.ink2),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '· ${edits.length}',
+                        style: enjoyMonoStyle(context, size: 12, color: t.ink3),
+                      ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: ListView.builder(
+                  controller: _scrollController,
+                  padding: metrics.padding(top: t.space12, bottom: t.space32),
+                  itemCount: edits.length,
+                  itemBuilder: (context, index) => KeyedSubtree(
+                    key: _keyForRow(index),
+                    child: TranscriptEditorLineCard(
+                      key: ValueKey('transcript-editor-card-${index + 1}'),
+                      draft: edits[index],
+                      index: index + 1,
+                      saving: _saving,
+                      onChanged: _markDirty,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),

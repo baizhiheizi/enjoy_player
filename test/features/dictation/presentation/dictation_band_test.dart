@@ -1,6 +1,9 @@
+import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
 import 'package:enjoy_player/features/dictation/presentation/dictation_band.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -253,6 +256,50 @@ void main() {
     expect(find.textContaining('Hello world'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 4));
+    expect(find.textContaining('Hello world'), findsNothing);
+  });
+
+  testWidgets('mouse hover peeks reference words and re-masks on exit', (
+    tester,
+  ) async {
+    final theme = buildAppTheme(Brightness.light);
+    final tokens = theme.extension<EnjoyThemeTokens>()!;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: DictationBand(
+            lines: [
+              TranscriptLine(startMs: 0, durationMs: 1000, text: 'Hello world'),
+            ],
+            fallbackReferenceText: '',
+            regionStartMs: 0,
+            regionDurationMs: 1000,
+            currentPlaybackMs: 0,
+            diffResult: null,
+            textStyle: TextStyle(fontSize: 20),
+          ),
+        ),
+      ),
+    );
+
+    final unplayedBox = tester.widget<Container>(find.byType(Container).last);
+    final deco = unplayedBox.decoration! as ShapeDecoration;
+    expect(deco.color, tokens.shape);
+    expect(unplayedBox.constraints?.minHeight, closeTo(20 * 0.62, 0.01));
+
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+
+    await gesture.moveTo(tester.getCenter(find.byType(DictationBand)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Hello world'), findsOneWidget);
+
+    await gesture.moveTo(const Offset(500, 500));
+    await tester.pump();
+    await tester.pump();
     expect(find.textContaining('Hello world'), findsNothing);
   });
 }

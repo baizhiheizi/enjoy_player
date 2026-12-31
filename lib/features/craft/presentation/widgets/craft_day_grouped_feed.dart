@@ -236,6 +236,8 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                     isPlayingTake: state.playingTakeEntryId == entry.id,
                     isWide: widget.isWide,
                     showIpa: state.showIpa,
+                    defaultNotesExpanded:
+                        widget.isWide || widget.feed.length <= 1,
                     streamingStatus: entry.isStreaming
                         ? state.streamingStatus
                         : null,
@@ -250,6 +252,8 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                         unawaited(ctrl.togglePlay(entry, speed: 0.85)),
                     onSelectVariant: (v) =>
                         unawaited(ctrl.switchVariant(entry, v)),
+                    onSelectVariantWithSpeed: (v, speed) =>
+                        unawaited(ctrl.switchVariant(entry, v, speed: speed)),
                     onToggleMiniEcho: () =>
                         unawaited(ctrl.toggleMiniEcho(entry)),
                     onCancelMiniEcho: () =>
@@ -268,6 +272,9 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                         unawaited(ctrl.playFromOffset(entry, offset)),
                     onTapSentenceSlow: (offset) => unawaited(
                       ctrl.playFromOffset(entry, offset, speed: 0.85),
+                    ),
+                    onTapSentenceWithSpeed: (offset, speed) => unawaited(
+                      ctrl.playFromOffset(entry, offset, speed: speed),
                     ),
                     onSaveChunk: (h) => ctrl.saveHighlightChunk(entry, h),
                     onSaveToLibrary: () async {
@@ -326,6 +333,8 @@ class _CraftDayGroupedFeedState extends ConsumerState<CraftDayGroupedFeed> {
                               contextNote: contextNote,
                               includeContextNote: includeContextNote,
                             ),
+                    readEditFailure: () =>
+                        ref.read(craftEntriesControllerProvider).failure,
                     onDelete: () {
                       unawaited(ctrl.softDeleteEntry(entry));
                       AppNotice.info(

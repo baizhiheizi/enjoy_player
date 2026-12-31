@@ -19,7 +19,7 @@ class DictateHintPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: ShapeDecoration(
         color: t.raised,
-        shape: const StadiumBorder(),
+        shape: StadiumBorder(side: BorderSide(color: t.line)),
         shadows: t.shadowLift,
       ),
       child: Row(

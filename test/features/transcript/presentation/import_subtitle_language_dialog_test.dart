@@ -1,5 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_language_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -19,7 +21,7 @@ void main() {
     });
   });
 
-  Widget buildHost() {
+  Widget buildHost({String initialLanguage = 'en-US'}) {
     return MaterialApp(
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -34,7 +36,7 @@ void main() {
             child: ElevatedButton(
               onPressed: () => showImportSubtitleLanguageDialog(
                 ctx,
-                initialLanguage: 'en-US',
+                initialLanguage: initialLanguage,
               ),
               child: const Text('open-subtitle'),
             ),
@@ -44,16 +46,30 @@ void main() {
     );
   }
 
-  testWidgets('showImportSubtitleLanguageDialog opens with initial language', (
+  testWidgets('showImportSubtitleLanguageDialog opens with language picker', (
     tester,
   ) async {
     await tester.pumpWidget(buildHost());
     await tester.tap(find.text('open-subtitle'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(EnjoyDropdownField<String>), findsOneWidget);
+    expect(find.text('English (US)'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.text('OK'), findsOneWidget);
+  });
+
+  testWidgets('showImportSubtitleLanguageDialog disables OK when blank', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildHost(initialLanguage: ''));
+    await tester.tap(find.text('open-subtitle'));
+    await tester.pumpAndSettle();
+
+    final okButton = tester.widget<EnjoyButton>(
+      find.ancestor(of: find.text('OK'), matching: find.byType(EnjoyButton)),
+    );
+    expect(okButton.onPressed, isNull);
   });
 
   testWidgets('showImportSubtitleLanguageDialog Cancel dismisses the dialog', (
@@ -68,7 +84,7 @@ void main() {
     expect(find.text('Cancel'), findsNothing);
   });
 
-  testWidgets('showImportSubtitleLanguageDialog returns language via OK', (
+  testWidgets('showImportSubtitleLanguageDialog selects and returns language', (
     tester,
   ) async {
     String? result;
@@ -101,19 +117,18 @@ void main() {
     await tester.tap(find.text('open-subtitle'));
     await tester.pumpAndSettle();
 
-    final textField = find.byType(TextField);
-    expect(textField, findsOneWidget);
-    final controller = tester.widget<TextField>(textField).controller!;
-    await tester.enterText(textField, 'ja-JP');
+    await tester.tap(find.text('English (US)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Japanese').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
     expect(find.text('OK'), findsNothing);
     expect(result, 'ja-JP');
-    expect(() => controller.addListener(() {}), throwsA(isA<FlutterError>()));
   });
 
-  Widget buildAsrHost() {
+  Widget buildAsrHost({String initialLanguage = 'en-US'}) {
     return MaterialApp(
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -127,7 +142,7 @@ void main() {
           body: Center(
             child: ElevatedButton(
               onPressed: () =>
-                  showAsrLanguageDialog(ctx, initialLanguage: 'en-US'),
+                  showAsrLanguageDialog(ctx, initialLanguage: initialLanguage),
               child: const Text('open-asr'),
             ),
           ),
@@ -144,58 +159,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EnjoyCheckbox), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(EnjoyDropdownField<String>), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
     expect(find.text('OK'), findsOneWidget);
   });
 
-  testWidgets(
-    'showAsrLanguageDialog Cancel dismisses and disposes controller',
-    (tester) async {
-      await tester.pumpWidget(buildAsrHost());
-      await tester.tap(find.text('open-asr'));
-      await tester.pumpAndSettle();
-
-      final controller = tester
-          .widget<TextField>(find.byType(TextField))
-          .controller!;
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Cancel'), findsNothing);
-      expect(() => controller.addListener(() {}), throwsA(isA<FlutterError>()));
-    },
-  );
-
-  testWidgets('showAsrLanguageDialog toggle checkbox disables TextField', (
-    tester,
-  ) async {
+  testWidgets('showAsrLanguageDialog Cancel dismisses', (tester) async {
     await tester.pumpWidget(buildAsrHost());
     await tester.tap(find.text('open-asr'));
     await tester.pumpAndSettle();
 
-    final checkbox = find.byType(EnjoyCheckbox);
-    expect(checkbox, findsOneWidget);
-    await tester.tap(checkbox);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-
-    final textField = tester.widget<TextField>(find.byType(TextField));
-    expect(textField.enabled, isFalse);
+    expect(find.text('Cancel'), findsNothing);
   });
 
   testWidgets(
-    'showAsrLanguageDialog does not pop when language empty + auto-detect off',
+    'showAsrLanguageDialog toggle checkbox disables language picker',
     (tester) async {
       await tester.pumpWidget(buildAsrHost());
       await tester.tap(find.text('open-asr'));
       await tester.pumpAndSettle();
 
-      final textField = find.byType(TextField);
-      await tester.enterText(textField, '');
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.byType(EnjoyCheckbox));
       await tester.pumpAndSettle();
 
-      expect(find.text('Cancel'), findsOneWidget);
-      expect(find.text('OK'), findsOneWidget);
+      final dropdown = tester.widget<EnjoyDropdownField<String>>(
+        find.byType(EnjoyDropdownField<String>),
+      );
+      expect(dropdown.enabled, isFalse);
+    },
+  );
+
+  testWidgets(
+    'showAsrLanguageDialog disables OK when language empty + auto-detect off',
+    (tester) async {
+      await tester.pumpWidget(buildAsrHost(initialLanguage: ''));
+      await tester.tap(find.text('open-asr'));
+      await tester.pumpAndSettle();
+
+      final okButton = tester.widget<EnjoyButton>(
+        find.ancestor(of: find.text('OK'), matching: find.byType(EnjoyButton)),
+      );
+      expect(okButton.onPressed, isNull);
     },
   );
 }

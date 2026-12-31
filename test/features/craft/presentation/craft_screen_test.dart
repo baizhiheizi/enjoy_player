@@ -228,6 +228,21 @@ void main() {
           "This schedule feels too tight, let's push it back two days.",
         ),
       );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CraftScreen)),
+      );
+      for (var i = 0; i < 40; i++) {
+        await tester.pump();
+        final current = container.read(craftEntriesControllerProvider);
+        if (find.byType(CraftEntryCard).evaluate().isNotEmpty &&
+            current.streamingEntry == null &&
+            current.loadingAudioEntryId == null) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
       await tester.pumpAndSettle();
 
       expect(find.byType(CraftEntryCard), findsOneWidget);
@@ -945,6 +960,168 @@ void main() {
       expect(engine.seekPositions.last, Duration.zero);
       expect(engine.resumeCount, 2);
       expect(container.read(craftEntriesControllerProvider).playingSpeed, 0.85);
+    },
+  );
+
+  testWidgets(
+    'paused 0.85x switched to 1.0x via speed pill plays tapped sentence at 1.0x',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final tempDir = Directory.systemTemp.createTempSync(
+        'craft_paused_switch_100_',
+      );
+      addTearDown(() => deleteTempDir(tempDir));
+
+      final alignmentJson = jsonEncode([
+        {'word': 'First', 'startMs': 0, 'endMs': 300},
+        {'word': 'one', 'startMs': 300, 'endMs': 600},
+        {'word': 'Second', 'startMs': 1100, 'endMs': 1500},
+        {'word': 'part', 'startMs': 1500, 'endMs': 1900},
+      ]);
+      final now = DateTime.utc(2026, 12, 20, 9);
+      final entry = CraftEntryModel(
+        id: 'entry-paused-85-to-100',
+        inputKind: CraftInputKind.text,
+        inputMode: CraftInputMode.nativeOrMixed,
+        sourceText: 'First one. Second part!',
+        targetLanguage: 'en-US',
+        naturalText: 'First one. Second part!',
+        conciseText: '',
+        formalText: '',
+        voice: 'en-US-AvaMultilingualNeural',
+        alignmentJson: alignmentJson,
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/files/s-85.mp3',
+            durationMs: 2400,
+          ),
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/files/s-100.mp3',
+            durationMs: 2000,
+          ),
+        },
+        createdAt: now,
+        updatedAt: now,
+      );
+      await tester.runAsync(() => db.craftEntryDao.insertRow(entry.toRow()));
+
+      final entriesApi = FakeCraftEntriesApi();
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(
+            () => FakeAuthCtrl.signedIn(
+              profile: const UserProfile(
+                id: 'u1',
+                email: 'u1@example.com',
+                name: 'U1',
+              ),
+            ),
+          ),
+          appPreferencesCtrlProvider.overrideWith(
+            () => FakeAppPreferencesCtrl(
+              initial: const AppPreferencesState(
+                locale: Locale('en'),
+                learningLanguage: 'en-US',
+                nativeLanguage: 'zh-CN',
+              ),
+            ),
+          ),
+          craftPreferencesCtrlProvider.overrideWith(_StubCraftPrefs.new),
+          craftAiApiProvider.overrideWithValue(_FakeCraftAiApi()),
+          craftEntriesApiProvider.overrideWithValue(entriesApi),
+          craftAudioCacheProvider.overrideWithValue(
+            CraftAudioCache(
+              httpClient: MockClient(
+                (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+              ),
+              resolveCacheDir: () async => tempDir,
+            ),
+          ),
+          craftEntryAlignmentRunnerProvider.overrideWithValue(
+            ({required audioFile, required text, required language}) async =>
+                null,
+          ),
+          craftCardAudioEngineFactoryProvider.overrideWithValue(() => engine),
+          syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
+          vocabularyRepositoryProvider.overrideWithValue(
+            VocabularyRepository(db),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('en'),
+            theme: buildAppTheme(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const CraftScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.runAsync(() => container.read(authCtrlProvider.future));
+      final ctrl = container.read(craftEntriesControllerProvider.notifier);
+
+      await tester.runAsync(() => ctrl.togglePlay(entry, speed: 0.85));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('0.85×'), findsOneWidget);
+
+      await tester.runAsync(() => ctrl.togglePlay(entry, speed: 0.85));
+      await tester.pump();
+      await tester.pump();
+      expect(ctrl.pausedEntryId(), entry.id);
+      expect(find.text('0.85×'), findsOneWidget);
+
+      await tester.tap(find.text('0.85×'));
+      await tester.pump();
+      expect(find.text('1.0×'), findsOneWidget);
+
+      final selectable = tester.widget<SelectableText>(
+        find.byType(SelectableText),
+      );
+      final sentenceSpans = selectable.textSpan!.children!
+          .whereType<TextSpan>()
+          .where((span) => span.recognizer != null)
+          .toList();
+      expect(sentenceSpans, hasLength(2));
+      (sentenceSpans[1].recognizer! as TapGestureRecognizer).onTap!();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump();
+        if (container.read(craftEntriesControllerProvider).playingEntryId ==
+            entry.id) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
+      await tester.pump();
+
+      final afterSwitch = container.read(craftEntriesControllerProvider);
+      expect(afterSwitch.playingEntryId, entry.id);
+      expect(afterSwitch.playingSpeed, 1.0);
+      expect(ctrl.pausedEntryId(), isNull);
+      expect(engine.playedPaths, hasLength(2));
+      expect(engine.resumeCount, 0);
+      expect(engine.seekPositions.last, const Duration(milliseconds: 1100));
+
+      (sentenceSpans[0].recognizer! as TapGestureRecognizer).onTap!();
+      await tester.runAsync(pumpEventQueue);
+      await tester.pump();
+      expect(engine.playedPaths, hasLength(2));
+      expect(engine.seekPositions.last, Duration.zero);
+      expect(container.read(craftEntriesControllerProvider).playingSpeed, 1.0);
     },
   );
 }

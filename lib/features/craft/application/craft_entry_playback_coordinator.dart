@@ -58,11 +58,21 @@ final class CraftEntryPlaybackCoordinator {
   CachedFileLease? _pausedLease;
   double _lastSpeed = kCraftNormalSpeed;
   int _playbackGeneration = 0;
+  int _alignmentGeneration = 0;
+  int? _engineOwnerGeneration;
 
   String? get pausedEntryId => _paused?.entryId;
 
   bool _isEpochCurrent(int generation, bool Function() currentSession) =>
       env.isMounted && generation == _playbackGeneration && currentSession();
+
+  bool _isAlignmentCurrent(int generation, bool Function() currentSession) =>
+      env.isMounted && generation == _alignmentGeneration && currentSession();
+
+  void _cancelCompleteSub() {
+    unawaited(_audioCompleteSub?.cancel());
+    _audioCompleteSub = null;
+  }
 
   bool _matchesSlot(
     _PlaybackSlot? slot,
@@ -76,9 +86,18 @@ final class CraftEntryPlaybackCoordinator {
       (slot.speed - targetSpeed).abs() < 0.01;
 
   void _releaseLease(CachedFileLease? lease) {
-    if (lease != null) {
-      unawaited(lease.release());
-    }
+    if (lease != null) unawaited(lease.release());
+  }
+
+  void _clearPlayingState({bool clearLoading = true, CraftFailure? failure}) {
+    if (!env.isMounted) return;
+    env.patchState(
+      (state) => state.copyWith(
+        clearPlayingEntryId: true,
+        clearLoadingAudioEntryId: clearLoading,
+        failure: failure,
+      ),
+    );
   }
 
   void _clearPausedSlot() {
@@ -99,13 +118,7 @@ final class CraftEntryPlaybackCoordinator {
   void _failPlayback(int generation, bool Function() currentSession) {
     if (!_isEpochCurrent(generation, currentSession)) return;
     _clearPlaybackSlots();
-    env.patchState(
-      (state) => state.copyWith(
-        clearPlayingEntryId: true,
-        clearLoadingAudioEntryId: true,
-        failure: const CraftTtsFailure(),
-      ),
-    );
+    _clearPlayingState(failure: const CraftTtsFailure());
   }
 
   Future<void> togglePlay(
@@ -145,9 +158,7 @@ final class CraftEntryPlaybackCoordinator {
     _pausedLease = _playingLease;
     _playing = null;
     _playingLease = null;
-    if (env.isMounted) {
-      env.patchState((state) => state.copyWith(clearPlayingEntryId: true));
-    }
+    _clearPlayingState(clearLoading: false);
     final engine = _audioEngine;
     try {
       await engine?.pause();
@@ -158,19 +169,14 @@ final class CraftEntryPlaybackCoordinator {
           await engine?.stop();
         } on Object catch (stopError, stopSt) {
           _playbackLog.fine(
-            'pausePlayback stop fallback failed: $stopError',
+            'pause stop fallback: $stopError',
             stopError,
             stopSt,
           );
         }
         if (_isEpochCurrent(generation, currentSession)) {
           _clearPausedSlot();
-          env.patchState(
-            (state) => state.copyWith(
-              clearPlayingEntryId: true,
-              failure: const CraftTtsFailure(),
-            ),
-          );
+          _clearPlayingState(failure: const CraftTtsFailure());
         }
       }
     }
@@ -243,10 +249,39 @@ final class CraftEntryPlaybackCoordinator {
     );
   }
 
+  Future<void> _stopEngineIfOwned(
+    CraftCardAudioEngine engine,
+    int generation,
+  ) async {
+    if (_engineOwnerGeneration != generation) return;
+    _engineOwnerGeneration = null;
+    await engine.stop();
+  }
+
+  void _publishPlaying(
+    CraftCardAudioEngine engine,
+    int generation,
+    _PlaybackSlot slot,
+    CachedFileLease? lease,
+  ) {
+    _bindAudioComplete(engine, generation);
+    if (!identical(_playingLease, lease)) _releaseLease(_playingLease);
+    _playing = slot;
+    _playingLease = lease;
+    _lastSpeed = slot.speed;
+    env.patchState(
+      (state) => state.copyWith(
+        playingEntryId: slot.entryId,
+        playingSpeed: slot.speed,
+        clearLoadingAudioEntryId: true,
+      ),
+    );
+  }
+
   Future<void> _resumePlayback({Duration? seekOffset}) async {
     final slot = _paused;
     if (slot == null) return;
-    final generation = _playbackGeneration;
+    final generation = ++_playbackGeneration;
     final currentSession = env.guard(env.currentUserId);
     if (_beforePlay != null && !await _beforePlay()) return;
     if (!_isEpochCurrent(generation, currentSession)) return;
@@ -257,10 +292,11 @@ final class CraftEntryPlaybackCoordinator {
       return;
     }
     try {
+      _engineOwnerGeneration = generation;
       if (seekOffset != null) {
         await engine.seek(seekOffset);
         if (!_isEpochCurrent(generation, currentSession)) {
-          await engine.stop();
+          await _stopEngineIfOwned(engine, generation);
           return;
         }
       }
@@ -268,26 +304,18 @@ final class CraftEntryPlaybackCoordinator {
       if (!started) {
         if (_isEpochCurrent(generation, currentSession)) {
           _clearPausedSlot();
-          env.patchState((state) => state.copyWith(clearPlayingEntryId: true));
+          _clearPlayingState(clearLoading: false);
         }
         return;
       }
       if (!_isEpochCurrent(generation, currentSession)) {
-        await engine.stop();
+        await _stopEngineIfOwned(engine, generation);
         return;
       }
-      _playing = slot;
-      _playingLease = _pausedLease;
-      _lastSpeed = slot.speed;
+      final lease = _pausedLease;
       _paused = null;
       _pausedLease = null;
-      env.patchState(
-        (state) => state.copyWith(
-          playingEntryId: slot.entryId,
-          playingSpeed: slot.speed,
-          clearLoadingAudioEntryId: true,
-        ),
-      );
+      _publishPlaying(engine, generation, slot, lease);
     } on Object catch (e, st) {
       _playbackLog.warning('resumePlayback failed: $e', e, st);
       _failPlayback(generation, currentSession);
@@ -296,30 +324,23 @@ final class CraftEntryPlaybackCoordinator {
 
   Future<void> stopPlayback() async {
     final generation = ++_playbackGeneration;
+    _alignmentGeneration++;
     _clearPausedSlot();
-    unawaited(_audioCompleteSub?.cancel());
-    _audioCompleteSub = null;
+    _cancelCompleteSub();
     try {
       await _audioEngine?.stop();
     } finally {
       if (_playbackGeneration == generation) {
         _clearPlaybackSlots();
-        if (env.isMounted) {
-          env.patchState(
-            (state) => state.copyWith(
-              clearPlayingEntryId: true,
-              clearLoadingAudioEntryId: true,
-            ),
-          );
-        }
+        _clearPlayingState();
       }
     }
   }
 
   void handleAccountSwitch() {
     _playbackGeneration++;
-    unawaited(_audioCompleteSub?.cancel());
-    _audioCompleteSub = null;
+    _alignmentGeneration++;
+    _cancelCompleteSub();
     _clearPlaybackSlots();
     _backgroundAligner.clearSession();
   }
@@ -333,6 +354,7 @@ final class CraftEntryPlaybackCoordinator {
     Duration? initialOffset,
   }) async {
     final generation = ++_playbackGeneration;
+    final alignGeneration = ++_alignmentGeneration;
     _clearPausedSlot();
     final currentSession = env.guard(env.currentUserId);
     if (_beforePlay != null && !await _beforePlay()) return;
@@ -360,58 +382,44 @@ final class CraftEntryPlaybackCoordinator {
     final file = lease.file;
     try {
       final engine = _ensureAudioEngine();
-      unawaited(_audioCompleteSub?.cancel());
-      _audioCompleteSub = null;
+      _cancelCompleteSub();
+      _engineOwnerGeneration = generation;
       final started = await engine.playFile(file.path);
       if (!started) {
         await lease.release();
         if (_isEpochCurrent(generation, currentSession)) {
           _clearPlaybackSlots();
-          env.patchState(
-            (state) => state.copyWith(
-              clearPlayingEntryId: true,
-              clearLoadingAudioEntryId: true,
-            ),
-          );
+          _clearPlayingState();
         }
         return;
       }
       if (!_isEpochCurrent(generation, currentSession)) {
-        await engine.stop();
+        await _stopEngineIfOwned(engine, generation);
         await lease.release();
         return;
       }
       if (initialOffset != null && initialOffset > Duration.zero) {
         await engine.seek(initialOffset);
         if (!_isEpochCurrent(generation, currentSession)) {
-          await engine.stop();
+          await _stopEngineIfOwned(engine, generation);
           await lease.release();
           return;
         }
       }
-      _bindAudioComplete(engine, generation);
-      _releaseLease(_playingLease);
-      _playing = (
+      _clearPausedSlot();
+      _publishPlaying(engine, generation, (
         entryId: currentEntry.id,
         variant: activeVariant,
         speed: targetSpeed,
         filePath: file.path,
-      );
-      _playingLease = lease;
-      _lastSpeed = targetSpeed;
-      _clearPausedSlot();
-      env.patchState(
-        (state) => state.copyWith(
-          playingEntryId: currentEntry.id,
-          playingSpeed: targetSpeed,
-          clearLoadingAudioEntryId: true,
-        ),
-      );
-      _backgroundAligner.maybeAlignInBackground(
-        currentEntry,
-        file,
-        isCurrent: () => _isEpochCurrent(generation, currentSession),
-      );
+      ), lease);
+      if (activeVariant == CraftVariant.natural) {
+        _backgroundAligner.maybeAlignInBackground(
+          currentEntry,
+          file,
+          isCurrent: () => _isAlignmentCurrent(alignGeneration, currentSession),
+        );
+      }
     } on Object catch (e, st) {
       await lease.release();
       _playbackLog.warning('playEntryAudio failed: $e', e, st);
@@ -422,14 +430,16 @@ final class CraftEntryPlaybackCoordinator {
   Future<void> switchVariant(
     CraftEntryModel entry,
     CraftVariant variant, {
+    double? speed,
     String? selectedVoiceId,
     String? defaultVoiceId,
   }) async {
+    final targetSpeed = normalizeCraftPlaybackSpeed(speed ?? _lastSpeed);
     if (entry.activeVariant == variant) {
       await togglePlay(
         entry,
         variant: variant,
-        speed: _lastSpeed,
+        speed: targetSpeed,
         selectedVoiceId: selectedVoiceId,
         defaultVoiceId: defaultVoiceId,
       );
@@ -452,7 +462,7 @@ final class CraftEntryPlaybackCoordinator {
     await playEntryAudioAndAlign(
       updated,
       variant: variant,
-      speed: kCraftNormalSpeed,
+      speed: targetSpeed,
       selectedVoiceId: selectedVoiceId,
       defaultVoiceId: defaultVoiceId,
     );
@@ -460,6 +470,8 @@ final class CraftEntryPlaybackCoordinator {
 
   Future<void> dispose() async {
     _playbackGeneration++;
+    _alignmentGeneration++;
+    _engineOwnerGeneration = null;
     _clearPlaybackSlots();
     _backgroundAligner.clearSession();
     await _audioCompleteSub?.cancel();
@@ -468,22 +480,15 @@ final class CraftEntryPlaybackCoordinator {
     _audioEngine = null;
   }
 
-  CraftCardAudioEngine _ensureAudioEngine() {
-    final existing = _audioEngine;
-    if (existing != null) return existing;
-    final engine = _readEngineFactory()();
-    _audioEngine = engine;
-    return engine;
-  }
+  CraftCardAudioEngine _ensureAudioEngine() =>
+      _audioEngine ??= _readEngineFactory()();
 
   void _bindAudioComplete(CraftCardAudioEngine engine, int generation) {
-    unawaited(_audioCompleteSub?.cancel());
+    _cancelCompleteSub();
     _audioCompleteSub = engine.onComplete.listen((_) {
       if (generation != _playbackGeneration) return;
       _clearPlaybackSlots();
-      if (env.isMounted) {
-        env.patchState((state) => state.copyWith(clearPlayingEntryId: true));
-      }
+      _clearPlayingState(clearLoading: false);
     });
   }
 }

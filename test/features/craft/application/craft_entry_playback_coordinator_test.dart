@@ -578,7 +578,7 @@ void main() {
     },
   );
 
-  test('pausePlayback keeps in-flight background alignment valid', () async {
+  test('pause and resume keep in-flight background alignment valid', () async {
     final db = AppDatabase(executor: NativeDatabase.memory());
     addTearDown(db.close);
     final root = await Directory.systemTemp.createTemp('craft_pb_pause_aln_');
@@ -616,6 +616,11 @@ void main() {
     await coordinator.pausePlayback();
     expect(coordinator.pausedEntryId, entry.id);
 
+    await coordinator.togglePlay(entry);
+    expect(coordinator.pausedEntryId, isNull);
+    expect(env.state.playingEntryId, entry.id);
+    expect(engine.resumeCount, 1);
+
     alignGate.complete([
       {'word': 'The', 'startMs': 0, 'endMs': 200},
     ]);
@@ -623,6 +628,73 @@ void main() {
 
     final row = await db.craftEntryDao.getById(entry.id);
     expect(row!.alignmentJson, contains('"word":"The"'));
+  });
+
+  test('playing Formal first does not backfill Natural alignmentJson, while subsequent Natural play does', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final root = await Directory.systemTemp.createTemp('craft_pb_formal_');
+    addTearDown(() => deleteTempDir(root));
+
+    final entry = _entryWithAudio('entry-formal-first').copyWith(
+      activeVariant: CraftVariant.formal,
+      audioVariants: const {
+        'formal:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+          audioUrl: 'https://enjoy.test/audio/formal.mp3',
+          durationMs: 1100,
+        ),
+        'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+          audioUrl: 'https://enjoy.test/audio/natural.mp3',
+          durationMs: 1000,
+        ),
+      },
+    );
+    await db.craftEntryDao.insertRow(entry.toRow());
+    final env = FakeCraftSessionEnv(db);
+    final engine = FakeCraftCardAudioEngine();
+    addTearDown(engine.dispose);
+    var alignCalls = 0;
+
+    final coordinator = CraftEntryPlaybackCoordinator(
+      env: env,
+      readEntriesApi: () => _GatedEntriesApi(Completer()),
+      readAudioCache: () => CraftAudioCache(
+        httpClient: MockClient(
+          (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+        ),
+        resolveCacheDir: () async => root,
+      ),
+      readEngineFactory: () =>
+          () => engine,
+      readAlignEntry: () =>
+          ({required audioFile, required text, required language}) async {
+            alignCalls++;
+            return const [
+              {'word': 'The', 'startMs': 0, 'endMs': 200},
+            ];
+          },
+    );
+    addTearDown(coordinator.dispose);
+
+    await coordinator.playEntryAudioAndAlign(
+      entry,
+      variant: CraftVariant.formal,
+    );
+    await pumpEventQueue();
+
+    expect(alignCalls, 0);
+    final afterFormal = await db.craftEntryDao.getById(entry.id);
+    expect(afterFormal!.alignmentJson, isNull);
+
+    await coordinator.playEntryAudioAndAlign(
+      entry,
+      variant: CraftVariant.natural,
+    );
+    await pumpEventQueue();
+
+    expect(alignCalls, 1);
+    final afterNatural = await db.craftEntryDao.getById(entry.id);
+    expect(afterNatural!.alignmentJson, contains('"word":"The"'));
   });
 
   test('pause and resume failures clear paused state cleanly', () async {
@@ -1071,4 +1143,425 @@ void main() {
     expect(env.state.failure, isNull);
     expect(cache.activeOversizedFileCount, 0);
   });
+
+  test(
+    'switchVariant preserves active 0.85x speed instead of resetting to 1.0x',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_var_spd_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entry = _entryWithAudio('entry-var-spd').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/natural-85.mp3',
+            durationMs: 1200,
+          ),
+          'concise:en-US-AvaMultilingualNeural:85': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/concise-85.mp3',
+            durationMs: 850,
+          ),
+        },
+      );
+      await db.craftEntryDao.insertRow(entry.toRow());
+      final env = FakeCraftSessionEnv(db);
+      final engine = FakeCraftCardAudioEngine();
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entry, speed: 0.85);
+      expect(env.state.playingSpeed, 0.85);
+
+      await coordinator.switchVariant(entry, CraftVariant.concise);
+      expect(env.state.playingSpeed, 0.85);
+      expect(engine.playedPaths, hasLength(2));
+    },
+  );
+
+  test(
+    'delayed seek from superseded card A does not stop newer card B',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_race_seek_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entryA = _entryWithAudio('entry-race-a');
+      final entryB = _entryWithAudio('entry-race-b').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/race-b.mp3',
+            durationMs: 1200,
+          ),
+        },
+      );
+      final env = FakeCraftSessionEnv(db);
+      final seekAStarted = Completer<void>();
+      final seekAGate = Completer<void>();
+      final engine = _GatedPlaybackEngine(
+        onSeek: (_) {
+          if (!seekAStarted.isCompleted) {
+            seekAStarted.complete();
+            return seekAGate.future;
+          }
+          return Future<void>.value();
+        },
+      );
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      final playAFuture = coordinator.playFromOffset(
+        entryA,
+        const Duration(milliseconds: 500),
+      );
+      await seekAStarted.future;
+
+      await coordinator.togglePlay(entryB);
+      expect(env.state.playingEntryId, entryB.id);
+      expect(engine.isPlaying, isTrue);
+
+      seekAGate.complete();
+      await playAFuture;
+
+      expect(engine.stopCount, 0);
+      expect(engine.isPlaying, isTrue);
+      expect(env.state.playingEntryId, entryB.id);
+    },
+  );
+
+  test(
+    'delayed playFile from superseded card A does not stop newer card B',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_race_play_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entryA = _entryWithAudio('entry-race-play-a');
+      final entryB = _entryWithAudio('entry-race-play-b').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/race-play-b.mp3',
+            durationMs: 1200,
+          ),
+        },
+      );
+      final env = FakeCraftSessionEnv(db);
+      final playAStarted = Completer<void>();
+      final playAGate = Completer<void>();
+      final engine = _GatedPlaybackEngine(
+        onPlayFile: (_) {
+          if (!playAStarted.isCompleted) {
+            playAStarted.complete();
+            return playAGate.future;
+          }
+          return Future<void>.value();
+        },
+      );
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      final playAFuture = coordinator.togglePlay(entryA);
+      await playAStarted.future;
+
+      await coordinator.togglePlay(entryB);
+      expect(env.state.playingEntryId, entryB.id);
+      expect(engine.isPlaying, isTrue);
+
+      playAGate.complete();
+      await playAFuture;
+
+      expect(engine.stopCount, 0);
+      expect(engine.isPlaying, isTrue);
+      expect(env.state.playingEntryId, entryB.id);
+    },
+  );
+
+  test(
+    'delayed resumePlayback seek/resume from card A does not stop newer card B',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_race_res_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entryA = _entryWithAudio('entry-race-res-a');
+      final entryB = _entryWithAudio('entry-race-res-b').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/race-res-b.mp3',
+            durationMs: 1200,
+          ),
+        },
+      );
+      final env = FakeCraftSessionEnv(db);
+      final resumeSeekStarted = Completer<void>();
+      final resumeSeekGate = Completer<void>();
+      final engine = _GatedPlaybackEngine(
+        onSeek: (_) {
+          if (!resumeSeekStarted.isCompleted) {
+            resumeSeekStarted.complete();
+            return resumeSeekGate.future;
+          }
+          return Future<void>.value();
+        },
+      );
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entryA);
+      await coordinator.pausePlayback();
+      expect(coordinator.pausedEntryId, entryA.id);
+
+      final resumeAFuture = coordinator.playFromOffset(
+        entryA,
+        const Duration(milliseconds: 600),
+      );
+      await resumeSeekStarted.future;
+
+      await coordinator.togglePlay(entryB);
+      expect(env.state.playingEntryId, entryB.id);
+      expect(engine.isPlaying, isTrue);
+
+      resumeSeekGate.complete();
+      await resumeAFuture;
+
+      expect(engine.stopCount, 0);
+      expect(engine.isPlaying, isTrue);
+      expect(env.state.playingEntryId, entryB.id);
+    },
+  );
+
+  test(
+    'delayed resumePlayback resume() from card A does not stop newer card B',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_race_r2_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entryA = _entryWithAudio('entry-race-res2-a');
+      final entryB = _entryWithAudio('entry-race-res2-b').copyWith(
+        audioVariants: const {
+          'natural:en-US-AvaMultilingualNeural:100': CraftAudioVariantMeta(
+            audioUrl: 'https://enjoy.test/audio/race-res2-b.mp3',
+            durationMs: 1200,
+          ),
+        },
+      );
+      final env = FakeCraftSessionEnv(db);
+      final resumeStarted = Completer<void>();
+      final resumeGate = Completer<void>();
+      final engine = _GatedPlaybackEngine(
+        onResume: () {
+          if (!resumeStarted.isCompleted) {
+            resumeStarted.complete();
+            return resumeGate.future;
+          }
+          return Future<void>.value();
+        },
+      );
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      await coordinator.togglePlay(entryA);
+      await coordinator.pausePlayback();
+      expect(coordinator.pausedEntryId, entryA.id);
+
+      final resumeAFuture = coordinator.togglePlay(entryA);
+      await resumeStarted.future;
+
+      await coordinator.togglePlay(entryB);
+      expect(env.state.playingEntryId, entryB.id);
+      expect(engine.isPlaying, isTrue);
+
+      resumeGate.complete();
+      await resumeAFuture;
+
+      expect(engine.stopCount, 0);
+      expect(engine.isPlaying, isTrue);
+      expect(env.state.playingEntryId, entryB.id);
+    },
+  );
+
+  test(
+    'delayed playFile still stops the engine when cancelled by stopPlayback',
+    () async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final root = await Directory.systemTemp.createTemp('craft_pb_race_stp_');
+      addTearDown(() => deleteTempDir(root));
+
+      final entryA = _entryWithAudio('entry-race-stop-a');
+      final env = FakeCraftSessionEnv(db);
+      final playAStarted = Completer<void>();
+      final playAGate = Completer<void>();
+      final engine = _GatedPlaybackEngine(
+        onPlayFile: (_) {
+          if (!playAStarted.isCompleted) {
+            playAStarted.complete();
+            return playAGate.future;
+          }
+          return Future<void>.value();
+        },
+      );
+      addTearDown(engine.dispose);
+
+      final coordinator = CraftEntryPlaybackCoordinator(
+        env: env,
+        readEntriesApi: () => _GatedEntriesApi(Completer()),
+        readAudioCache: () => CraftAudioCache(
+          httpClient: MockClient(
+            (_) async => http.Response.bytes([73, 68, 51, 1], 200),
+          ),
+          resolveCacheDir: () async => root,
+        ),
+        readEngineFactory: () =>
+            () => engine,
+        readAlignEntry: () =>
+            ({required audioFile, required text, required language}) async =>
+                null,
+      );
+      addTearDown(coordinator.dispose);
+
+      final playAFuture = coordinator.togglePlay(entryA);
+      await playAStarted.future;
+
+      await coordinator.stopPlayback();
+      expect(engine.stopCount, 1);
+
+      playAGate.complete();
+      await playAFuture;
+
+      expect(engine.stopCount, 2);
+      expect(engine.isPlaying, isFalse);
+      expect(env.state.playingEntryId, isNull);
+    },
+  );
+}
+
+final class _GatedPlaybackEngine implements CraftCardAudioEngine {
+  _GatedPlaybackEngine({this.onPlayFile, this.onSeek, this.onResume});
+
+  final Future<void> Function(String path)? onPlayFile;
+  final Future<void> Function(Duration position)? onSeek;
+  final Future<void> Function()? onResume;
+
+  final FakeCraftCardAudioEngine _inner = FakeCraftCardAudioEngine();
+
+  int get stopCount => _inner.stopCount;
+  bool get isPlaying => _inner.isPlaying;
+  List<String> get playedPaths => _inner.playedPaths;
+  List<Duration> get seekPositions => _inner.seekPositions;
+
+  @override
+  Stream<void> get onComplete => _inner.onComplete;
+
+  @override
+  Future<bool> playFile(String path) async {
+    if (onPlayFile != null) await onPlayFile!(path);
+    return _inner.playFile(path);
+  }
+
+  @override
+  Future<void> pause() => _inner.pause();
+
+  @override
+  Future<bool> resume() async {
+    if (onResume != null) await onResume!();
+    return _inner.resume();
+  }
+
+  @override
+  Future<void> seek(Duration position) async {
+    if (onSeek != null) await onSeek!(position);
+    return _inner.seek(position);
+  }
+
+  @override
+  Future<void> stop() => _inner.stop();
+
+  @override
+  Future<void> dispose() => _inner.dispose();
 }

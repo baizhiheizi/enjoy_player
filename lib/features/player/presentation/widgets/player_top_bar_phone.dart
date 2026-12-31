@@ -1,11 +1,11 @@
-/// The player top bar's compact two-row phone layout.
+/// The player top bar's compact phone layout.
 library;
 
 import 'dart:async' show unawaited;
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/player/application/player_collapse.dart';
 import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
@@ -15,8 +15,11 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Phone top bar (the `Phone` board): row 1 = chevron · Listen / Echo ·
-/// Share · CC; row 2 = title with the `Line n of m` caption.
+const double _phoneRowHeight = 56;
+const double _phoneOuterSlotWidth = 88;
+
+/// Phone top bar: single 56px row for video sessions; adds a padded title
+/// row beneath for audio-only sessions.
 class PlayerTopBarPhone extends ConsumerWidget {
   const PlayerTopBarPhone({
     required this.mediaId,
@@ -37,34 +40,42 @@ class PlayerTopBarPhone extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
     final lens = ref.watch(playerLensProvider);
+    final title = chrome?.mediaTitle ?? '';
+    final showAudioTitleRow = chrome?.mediaType != 'video' && title.isNotEmpty;
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Tooltip(
-              message: l10n.hotkeysDescToggleExpand,
-              child: EnjoyPressable(
-                onTap: () => unawaited(collapseExpandedPlayer(ref, context)),
-                borderRadius: BorderRadius.circular(t.radiusControl),
-                pressedScale: 0.94,
-                semanticsLabel: l10n.hotkeysDescToggleExpand,
-                child: SizedBox(
-                  width: 38,
-                  height: 38,
-                  child: Center(
-                    child: Icon(
-                      EnjoyIcons.chevronDown,
-                      size: 20,
-                      color: t.ink2,
+        SizedBox(
+          height: _phoneRowHeight,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    EnjoyIconButton(
+                      icon: EnjoyIcons.chevronDown,
+                      tooltip: l10n.hotkeysDescToggleExpand,
+                      variant: EnjoyButtonVariant.ghost,
+                      size: t.iconButtonSizePhone,
+                      onPressed: () =>
+                          unawaited(collapseExpandedPlayer(ref, context)),
                     ),
-                  ),
+                    PlayerTopBarShareAction(
+                      mediaId: mediaId,
+                      echoActive: echoActive,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            Expanded(
-              child: Center(
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _phoneOuterSlotWidth,
+                ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: PlayerTopBarModeSegmented(
@@ -74,30 +85,40 @@ class PlayerTopBarPhone extends ConsumerWidget {
                   ),
                 ),
               ),
-            ),
-            PlayerTopBarShareAction(mediaId: mediaId, echoActive: echoActive),
-            PlayerTopBarSubtitlesAction(mediaId: mediaId, showLabel: false),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  chrome?.mediaTitle ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.labelLarge?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                  ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PlayerTopBarSubtitlesAction(
+                      mediaId: mediaId,
+                      showLabel: false,
+                      iconSize: t.iconButtonSizePhone,
+                    ),
+                    PlayerTopBarMoreAction(
+                      mediaId: mediaId,
+                      size: t.iconButtonSizePhone,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
+        if (showAudioTitleRow)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: tt.labelLarge?.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: t.ink,
+              ),
+            ),
+          ),
       ],
     );
   }

@@ -1,6 +1,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/ai/application/ai_result_cache.dart';
 import 'package:enjoy_player/features/ai/domain/ai_kind.dart';
 import 'package:enjoy_player/features/ai/domain/models/translation_result.dart';
@@ -28,6 +29,7 @@ class TranslationLookupSection extends ConsumerWidget {
       targetLanguage: request.targetLanguage,
     );
     final theme = Theme.of(context);
+    final t = EnjoyThemeTokens.of(context);
 
     void forceRefresh() {
       forceRefreshLookupSection<TranslationResult>(
@@ -56,13 +58,16 @@ class TranslationLookupSection extends ConsumerWidget {
       onRetry: forceRefresh,
       bodyBuilder: (context, d, async) {
         if (d.translatedText.trim().isEmpty) {
-          return Text(l10n.lookupEmpty, style: theme.textTheme.bodyMedium);
+          return Text(
+            l10n.lookupEmpty,
+            style: theme.textTheme.bodyMedium?.copyWith(color: t.ink2),
+          );
         }
         return SelectableText(
           d.translatedText,
           style: theme.textTheme.bodyLarge?.copyWith(
             fontWeight: FontWeight.w500,
-            color: theme.colorScheme.primary,
+            color: t.ink,
           ),
         );
       },

@@ -110,6 +110,62 @@ void main() {
       expect(style?.color, t.ink3);
       expect(style?.fontSize, 13.5);
     });
+
+    testWidgets('tints with brandSoft and brandInk when active', (
+      tester,
+    ) async {
+      final t = await _pump(
+        tester,
+        const EnjoyFilterPill(
+          label: 'Start date',
+          value: '2026-09-24',
+          active: true,
+          onTap: _noop,
+        ),
+      );
+
+      final decoration = _pillPlate(tester).decoration! as ShapeDecoration;
+      expect(decoration.color, t.brandSoft);
+      final texts = tester.widgetList<Text>(find.byType(Text)).toList();
+      expect(texts.first.style?.color, t.brandInk);
+      expect(texts.last.style?.color, t.brandInk);
+    });
+
+    testWidgets(
+      'ellipsizes label and value cleanly on narrow widths without overflowing',
+      (tester) async {
+        await _pump(
+          tester,
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 100,
+                child: EnjoyFilterPill(
+                  label: 'Very Long Filter Label Without Value',
+                  onTap: _noop,
+                ),
+              ),
+              SizedBox(height: 8),
+              SizedBox(
+                width: 120,
+                child: EnjoyFilterPill(
+                  label: 'Very Long Start Date',
+                  value: '2026-12-31',
+                  onTap: _noop,
+                ),
+              ),
+            ],
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final text in tester.widgetList<Text>(find.byType(Text))) {
+          expect(text.maxLines, 1);
+          expect(text.overflow, TextOverflow.ellipsis);
+        }
+      },
+    );
   });
 
   group('EnjoyFilterMenu', () {
@@ -181,22 +237,76 @@ void main() {
       expect(icon.color, t.ink3);
     });
 
-    testWidgets('labels in ink2 at the shared 13.5px label size', (
+    testWidgets(
+      'separates label in ink3 and value in ink at the shared 13.5px size',
+      (tester) async {
+        final t = await _pump(
+          tester,
+          const EnjoyFilterMenu<String?>(
+            label: 'Service',
+            value: null,
+            entries: [(null, 'All')],
+            onChanged: _ignore,
+          ),
+        );
+
+        final text = tester.widget<Text>(find.byType(Text));
+        final root = text.textSpan! as TextSpan;
+        expect(root.style?.fontSize, 13.5);
+        final spans = root.children!.cast<TextSpan>();
+        expect(spans.first.text, 'Service');
+        expect(spans.first.style?.color, t.ink3);
+        expect(spans.last.text, 'All');
+        expect(spans.last.style?.color, t.ink);
+      },
+    );
+
+    testWidgets('tints with brandSoft and brandInk when active', (
       tester,
     ) async {
       final t = await _pump(
         tester,
         const EnjoyFilterMenu<String?>(
           label: 'Service',
-          value: null,
-          entries: [(null, 'All')],
+          value: 'tts',
+          entries: [(null, 'All'), ('tts', 'TTS')],
+          active: true,
           onChanged: _ignore,
         ),
       );
 
-      final style = tester.widget<Text>(find.byType(Text)).style;
-      expect(style?.color, t.ink2);
-      expect(style?.fontSize, 13.5);
+      final decoration = _pillPlate(tester).decoration! as ShapeDecoration;
+      expect(decoration.color, t.brandSoft);
+      final icon = tester.widget<Icon>(find.byType(Icon));
+      expect(icon.color, t.brandInk);
+      final spans =
+          (tester.widget<Text>(find.byType(Text)).textSpan! as TextSpan)
+              .children!
+              .cast<TextSpan>();
+      expect(spans.first.style?.color, t.brandInk);
+      expect(spans.last.style?.color, t.brandInk);
+    });
+
+    testWidgets('ellipsizes cleanly on narrow widths without overflowing', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const SizedBox(
+          width: 120,
+          child: EnjoyFilterMenu<String?>(
+            label: 'Language',
+            value: 'long',
+            entries: [('long', 'Very Long Language Name')],
+            onChanged: _ignore,
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.byType(Text));
+      expect(text.maxLines, 1);
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('opens a menu with one entry per choice', (tester) async {

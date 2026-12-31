@@ -150,4 +150,65 @@ void main() {
     expect(rootKey.currentState!.canPop(), isFalse);
     expect(shellKey.currentState!.canPop(), isTrue);
   });
+
+  testWidgets(
+    'dark showEnjoySheet uses a top-only hairline without side strokes',
+    (tester) async {
+      final scheme = ColorScheme.fromSeed(
+        seedColor: Colors.teal,
+        brightness: Brightness.dark,
+      );
+      final tokens = EnjoyThemeTokens.build(scheme);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            brightness: Brightness.dark,
+            extensions: [tokens],
+          ),
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: TextButton(
+                onPressed: () {
+                  unawaited(
+                    showEnjoySheet<void>(
+                      context: ctx,
+                      builder: (_) => const SizedBox(
+                        height: 120,
+                        child: Center(child: Text('dark-sheet')),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      final bottomSheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
+      final shape = bottomSheet.shape! as RoundedSuperellipseBorder;
+      expect(shape.side, BorderSide.none);
+
+      final hairlineFinder = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              debugSheetTopHairline(w.foregroundPainter) != null,
+        ),
+      );
+      expect(hairlineFinder, findsOneWidget);
+      final paint = tester.widget<CustomPaint>(hairlineFinder);
+      final hairline = debugSheetTopHairline(paint.foregroundPainter)!;
+      expect(hairline.color, tokens.line);
+      expect(hairline.radius, tokens.radius2xl);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -1,6 +1,9 @@
 /// Shared modal bottom sheet and dialog chrome (barrier, shape, max width).
 library;
 
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -35,6 +38,10 @@ Future<T?> showEnjoySheet<T>({
 }) {
   final t = EnjoyThemeTokens.of(context);
   final light = Theme.of(context).brightness == Brightness.light;
+  final topRadius = t.radius2xl;
+  final shape = RoundedSuperellipseBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(topRadius)),
+  );
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
@@ -44,14 +51,63 @@ Future<T?> showEnjoySheet<T>({
     backgroundColor: t.raised,
     barrierColor: enjoyModalBarrierColor(context),
     clipBehavior: Clip.antiAlias,
-    shape: RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(t.radius2xl)),
-      side: light
-          ? BorderSide.none
-          : BorderSide(color: Colors.white.withValues(alpha: 0.07)),
-    ),
-    builder: builder,
+    shape: shape,
+    builder: light
+        ? builder
+        : (sheetContext) => CustomPaint(
+            foregroundPainter: _SheetTopHairlinePainter(
+              shape: shape,
+              radius: topRadius,
+              color: t.line,
+            ),
+            child: builder(sheetContext),
+          ),
   );
+}
+
+class _SheetTopHairlinePainter extends CustomPainter {
+  _SheetTopHairlinePainter({
+    required this.shape,
+    required this.radius,
+    required this.color,
+  });
+
+  final RoundedSuperellipseBorder shape;
+  final double radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty || radius <= 0) return;
+    final clipHeight = math.min(radius, size.height);
+    final strokeRect = (Offset.zero & size).deflate(0.5);
+    final path = shape.getOuterPath(strokeRect);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = ui.Gradient.linear(Offset.zero, Offset(0, clipHeight), [
+        color,
+        color.withValues(alpha: 0),
+      ]);
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, clipHeight));
+    canvas.drawPath(path, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SheetTopHairlinePainter oldDelegate) =>
+      oldDelegate.shape != shape ||
+      oldDelegate.radius != radius ||
+      oldDelegate.color != color;
+}
+
+@visibleForTesting
+({Color color, double radius})? debugSheetTopHairline(CustomPainter? painter) {
+  if (painter is _SheetTopHairlinePainter) {
+    return (color: painter.color, radius: painter.radius);
+  }
+  return null;
 }
 
 Future<T?> _showEnjoyAnimatedDialog<T>({

@@ -1083,9 +1083,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get assessmentTitle => '발음 평가';
 
   @override
-  String get assessmentDescription => '읽기에 대한 상세 채점입니다.';
-
-  @override
   String get assessmentRun => '발음 평가 실행';
 
   @override
@@ -3885,12 +3882,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playerDictationRecordAgain => '다시 녹음';
 
   @override
-  String get playerDictationRecordRetelling => '다시 말하기 녹음';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => '다시 말하기 녹음 (R)';
-
-  @override
   String get playerDictationHeaderListen => '받아쓰기 — 듣고 다시 말하기';
 
   @override
@@ -4055,7 +4046,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftFullReportAction => '전체 리포트';
 
   @override
-  String get craftTapRecordHint => '눌러서 따라 말하기';
+  String get craftTapRecordHint => '따라 읽기';
 
   @override
   String get craftRecordingLabel => '녹음 중…';
@@ -4941,4 +4932,40 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '삭제';
+
+  @override
+  String get assessmentVoiceOriginal => '원어민';
+
+  @override
+  String get assessmentVoiceMyTake => '내 녹음';
+
+  @override
+  String get pitchContourEmpty => '감지된 유성 음높이가 없습니다';
+
+  @override
+  String get craftNotesTipHeader => '표현 팁';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    return '$count개 표현을 단어장에 저장했습니다';
+  }
+
+  @override
+  String get craftReleaseToReview => '놓아서 초안 확인';
+
+  @override
+  String get craftDraftLimitReachedNotice => '녹음 시간 제한에 도달하여 자동으로 중지되었습니다.';
+
+  @override
+  String get highlightsClipModeAction => '클립';
+
+  @override
+  String get transcriptJumpToCurrentLine => '현재 문장으로';
+
+  @override
+  String get remixAudioGenerating => '오디오 생성 중…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      '섀도잉 문장과 연습 기록이 담긴 포스터 카드를 저장하거나 공유하세요.';
 }

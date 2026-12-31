@@ -45,13 +45,22 @@ class PitchContourVisibility {
   int get hashCode => Object.hash(showWaveform, showReference, showUser);
 }
 
+const double kPitchChartHorizontalInset = 8;
+const double kPitchChartVerticalInset = 8;
+
 class StaticPitchContourPainter extends CustomPainter {
   StaticPitchContourPainter({
     required this.points,
     required this.referenceColor,
     required this.userColor,
     required this.visibility,
-  }) : _waveformPaint = Paint()..color = referenceColor.withValues(alpha: 0.12),
+    this.guideLineColor,
+  }) : _guidePaint = guideLineColor == null
+           ? null
+           : (Paint()
+               ..color = guideLineColor
+               ..strokeWidth = 1),
+       _waveformPaint = Paint()..color = referenceColor.withValues(alpha: 0.12),
        _refPaint = Paint()
          ..color = referenceColor
          ..strokeWidth = 9
@@ -69,11 +78,14 @@ class StaticPitchContourPainter extends CustomPainter {
   final Color referenceColor;
   final Color userColor;
   final PitchContourVisibility visibility;
+  final Color? guideLineColor;
+  final Paint? _guidePaint;
   final Paint _waveformPaint;
   final Paint _refPaint;
   final Paint _userPaint;
 
   Size? _cachedSize;
+  Rect? _cachedChart;
   Path? _cachedEnvelopePath;
   List<Path>? _cachedRefPaths;
   List<Path>? _cachedUserPaths;
@@ -85,8 +97,23 @@ class StaticPitchContourPainter extends CustomPainter {
       return;
     }
     _cachedSize = size;
+    final chartWidth = math.max(
+      0.0,
+      size.width - kPitchChartHorizontalInset * 2,
+    );
+    final chartHeight = math.max(
+      0.0,
+      size.height - kPitchChartVerticalInset * 2,
+    );
+    final chart = Rect.fromLTWH(
+      kPitchChartHorizontalInset,
+      kPitchChartVerticalInset,
+      chartWidth,
+      chartHeight,
+    );
+    _cachedChart = chart;
     final maxT = points.last.t;
-    if (maxT <= 0) {
+    if (maxT <= 0 || chartWidth <= 0 || chartHeight <= 0) {
       _cachedEnvelopePath = null;
       _cachedRefPaths = const [];
       _cachedUserPaths = const [];
@@ -125,7 +152,6 @@ class StaticPitchContourPainter extends CustomPainter {
     hi = mid + span * 0.6;
     final stSpan = hi - lo;
 
-    final chart = Rect.fromLTWH(0, 10, size.width, size.height - 20);
     double x(double t) => chart.left + (t / maxT) * chart.width;
     double y(double st) =>
         chart.bottom - ((st - lo) / stSpan).clamp(0.0, 1.0) * chart.height;
@@ -172,6 +198,26 @@ class StaticPitchContourPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
     _ensureGeometry(size);
+    final guidePaint = _guidePaint;
+    final chart = _cachedChart;
+    if (guidePaint != null && chart != null && chart.width > 0) {
+      final midY = chart.top + chart.height / 2;
+      canvas.drawLine(
+        Offset(chart.left, chart.top),
+        Offset(chart.right, chart.top),
+        guidePaint,
+      );
+      canvas.drawLine(
+        Offset(chart.left, midY),
+        Offset(chart.right, midY),
+        guidePaint,
+      );
+      canvas.drawLine(
+        Offset(chart.left, chart.bottom),
+        Offset(chart.right, chart.bottom),
+        guidePaint,
+      );
+    }
     final envelope = _cachedEnvelopePath;
     if (envelope != null) {
       canvas.drawPath(envelope, _waveformPaint);
@@ -189,7 +235,8 @@ class StaticPitchContourPainter extends CustomPainter {
     return !listEquals(oldDelegate.points, points) ||
         oldDelegate.visibility != visibility ||
         oldDelegate.referenceColor != referenceColor ||
-        oldDelegate.userColor != userColor;
+        oldDelegate.userColor != userColor ||
+        oldDelegate.guideLineColor != guideLineColor;
   }
 }
 
@@ -212,10 +259,11 @@ class PitchProgressPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final prog = progressListenable?.value ?? progress;
     if (prog == null || prog < 0 || prog > 1) return;
-    const chartTop = 10.0;
-    final chartBottom = size.height - 10.0;
-    if (chartBottom <= chartTop) return;
-    final px = prog * size.width;
+    const chartTop = kPitchChartVerticalInset;
+    final chartBottom = size.height - kPitchChartVerticalInset;
+    final chartWidth = size.width - kPitchChartHorizontalInset * 2;
+    if (chartBottom <= chartTop || chartWidth <= 0) return;
+    final px = kPitchChartHorizontalInset + prog * chartWidth;
     canvas.drawLine(Offset(px, chartTop), Offset(px, chartBottom), _paint);
   }
 

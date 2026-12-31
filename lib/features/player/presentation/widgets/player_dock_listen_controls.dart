@@ -109,24 +109,28 @@ class DockListenControls extends StatelessWidget {
     );
 
     if (phone) {
-      return Row(
-        children: [
-          DockIconButton(
-            icon: EnjoyIcons.replay,
-            tooltip: l10n.replayLine,
-            enabled: !buffering,
-            onTap: onReplay,
-          ),
-          const Spacer(),
-          center,
-          const Spacer(),
-          DockSpeedButton(rate: playbackRate, onOpen: onSpeed),
-        ],
+      return SizedBox(
+        height: 56,
+        child: Row(
+          children: [
+            DockIconButton(
+              icon: EnjoyIcons.replay,
+              tooltip: l10n.replayLine,
+              enabled: !buffering,
+              width: 48,
+              onTap: onReplay,
+            ),
+            const Spacer(),
+            center,
+            const Spacer(),
+            DockSpeedButton(rate: playbackRate, onOpen: onSpeed),
+          ],
+        ),
       );
     }
 
     return SizedBox(
-      height: 60,
+      height: 68,
       child: Row(
         children: [
           Expanded(child: left),

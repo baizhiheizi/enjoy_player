@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
@@ -92,6 +93,9 @@ class _DictationPanelState extends State<DictationPanel> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isChecked = widget.state.status == DictationAttemptStatus.checked;
+    final mediaInset = MediaQuery.viewInsetsOf(context).bottom;
+    final viewInset = View.maybeOf(context)?.viewInsets.bottom ?? 0;
+    final keyboardOpen = mediaInset > 0 || viewInset > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,22 +103,25 @@ class _DictationPanelState extends State<DictationPanel> {
       children: [
         if (!isChecked) ...[
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: keyboardOpen ? 8 : 12),
             child: Row(
               children: [
-                EnjoySegmentedControl<DictationInputMode>(
-                  value: widget.state.mode,
-                  onChanged: (mode) => widget.controller.setInputMode(mode),
-                  segments: [
-                    EnjoySegment(
-                      value: DictationInputMode.voice,
-                      label: l10n?.playerDictationVoiceMode ?? 'Voice',
-                    ),
-                    EnjoySegment(
-                      value: DictationInputMode.text,
-                      label: l10n?.playerDictationTextMode ?? 'Text',
-                    ),
-                  ],
+                Flexible(
+                  child: EnjoySegmentedControl<DictationInputMode>(
+                    compact: keyboardOpen,
+                    value: widget.state.mode,
+                    onChanged: (mode) => widget.controller.setInputMode(mode),
+                    segments: [
+                      EnjoySegment(
+                        value: DictationInputMode.voice,
+                        label: l10n?.playerDictationVoiceMode ?? 'Voice',
+                      ),
+                      EnjoySegment(
+                        value: DictationInputMode.text,
+                        label: l10n?.playerDictationTextMode ?? 'Text',
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -132,6 +139,7 @@ class _DictationPanelState extends State<DictationPanel> {
               totalWordCount: _totalWordCount,
               textEditingController: _textEditingController,
               textFocusNode: _textFocusNode,
+              keyboardOpen: keyboardOpen,
               onChanged: (val) => widget.controller.updateTextDraft(val),
               onCheckAnswer: () => widget.controller.checkTextAnswer(),
             ),

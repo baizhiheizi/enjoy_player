@@ -13,7 +13,6 @@ import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
-import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_mini_echo_assessment.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header.dart';
@@ -21,6 +20,7 @@ import 'package:enjoy_player/features/craft/presentation/craft_screen_slots.dart
 import 'package:enjoy_player/features/craft/presentation/craft_screen_voice_sheet.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_draft_review_dialog.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_text_composer_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -148,11 +148,28 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     router?.go('/');
   }
 
-  void _prefillQuote(String quote) {
-    _inputController.value = TextEditingValue(
-      text: quote,
-      selection: TextSelection.collapsed(offset: quote.length),
+  Future<void> _handleUseQuote(
+    String quote, {
+    required bool isWide,
+    required List<String> prompts,
+  }) async {
+    if (isWide) {
+      _inputController.value = TextEditingValue(
+        text: quote,
+        selection: TextSelection.collapsed(offset: quote.length),
+      );
+      return;
+    }
+    final state = ref.read(craftEntriesControllerProvider);
+    if (state.textBlocked) return;
+    final submitted = await showCraftTextComposerSheet(
+      context: context,
+      initialText: quote,
+      inspirationPrompts: prompts,
+      maxVoiceDurationSeconds: state.capabilities.maxVoiceDurationSeconds,
     );
+    if (!mounted || submitted == null) return;
+    await _submitText(submitted);
   }
 
   Future<void> _openFocusedAssessment() async {
@@ -174,7 +191,7 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
     if (_draftModalOpen || !mounted) return;
     _draftModalOpen = true;
     final t = EnjoyThemeTokens.of(context);
-    final isWide = MediaQuery.sizeOf(context).width >= t.breakpointRail;
+    final isWide = MediaQuery.sizeOf(context).width >= t.breakpointCompact;
     final l10n = AppLocalizations.of(context)!;
     CraftDraftModalOutcome? outcome;
     try {
@@ -261,9 +278,9 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         );
       },
       child: EnjoyPage(
-        kind: EnjoyPageKind.hub,
+        kind: EnjoyPageKind.craft,
         body: (context, metrics) {
-          final isWide = metrics.paneWidth >= t.breakpointRail;
+          final isWide = metrics.paneWidth >= t.breakpointCompact;
           final router = GoRouter.maybeOf(context);
           final canPopRoute =
               (router?.canPop() ?? true) || Navigator.of(context).canPop();
@@ -287,12 +304,15 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
               CraftTopBarSlot(
                 isWide: isWide,
                 showBackButton: showBackButton,
+                horizontalInset: metrics.horizontalInset,
                 resolveTodayCount: _resolveTodayCount,
                 onBack: () => _navigateBack(context),
                 onPickLanguageVoice: () => unawaited(
-                  _showLanguageVoiceSheet(
-                    context,
-                    ref.read(craftEntriesControllerProvider),
+                  showCraftLanguageVoiceSheet(
+                    context: context,
+                    onUpgradePro: router == null
+                        ? null
+                        : () => unawaited(router.push(kSubscriptionRoutePath)),
                   ),
                 ),
               ),
@@ -301,8 +321,11 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
                   padding: metrics.padding(top: t.space12, bottom: 0),
                   child: CraftPlayerReturnBanner(
                     returnContext: returnContext,
+                    showBackAction: !showBackButton,
                     onReturnToPlayer: () => _navigateBack(context),
-                    onUseQuote: _prefillQuote,
+                    onUseQuote: (quote) => unawaited(
+                      _handleUseQuote(quote, isWide: isWide, prompts: prompts),
+                    ),
                   ),
                 ),
               CraftBannersSlot(
@@ -333,43 +356,5 @@ class _CraftScreenState extends ConsumerState<CraftScreen> {
         },
       ),
     );
-  }
-
-  Future<void> _showLanguageVoiceSheet(
-    BuildContext context,
-    CraftEntriesState state,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final router = GoRouter.maybeOf(context);
-    final picked = await showCraftLanguageVoiceSheet(
-      context: context,
-      targetLanguage: state.targetLanguage,
-      voices: state.voices,
-      activeVoice: state.activeVoice,
-    );
-    if (picked == null || !mounted) return;
-    final lang = picked.language;
-    if (lang != null) {
-      ref.read(craftEntriesControllerProvider.notifier).setTargetLanguage(lang);
-      return;
-    }
-    final voice = picked.voice;
-    if (voice == null) return;
-    if (voice.isPro && !state.proUnlocked) {
-      AppNotice.info(
-        this.context,
-        l10n.craftVoiceProLocked,
-        action: router == null
-            ? null
-            : (
-                label: l10n.subscriptionUpgradeShort,
-                onPressed: () => unawaited(router.push(kSubscriptionRoutePath)),
-              ),
-      );
-      return;
-    }
-    ref
-        .read(craftEntriesControllerProvider.notifier)
-        .setSelectedVoice(voice.id);
   }
 }

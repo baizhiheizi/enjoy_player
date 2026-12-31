@@ -2,8 +2,12 @@ import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
@@ -1155,4 +1159,171 @@ void main() {
       expect(savedIncludeNote, isTrue);
     },
   );
+
+  testWidgets(
+    '360px phone card with score, take, metrics, context note, and tip has zero overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final entry = _entry(
+        takePath: '/tmp/take.wav',
+        bestScore: 90,
+        lastAssessmentJson: _sampleAssessmentJson(),
+        highlights: const [CraftHighlight(phrase: 'too tight', note: '时间太紧')],
+      ).copyWith(contextNote: 'Workplace', tip: 'Keep it friendly.');
+      final feedback = craftStoredMiniEchoFeedback(entry);
+
+      await tester.pumpWidget(
+        _wrap(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: card(
+              entry: entry,
+              feedback: feedback,
+              onToggleTakePlayback: () {},
+              onViewAssessment: (_) {},
+              onFocus: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey('craft-context-note-entry-1')),
+        findsOneWidget,
+      );
+      expect(find.text('Workplace'), findsOneWidget);
+      expect(find.byIcon(EnjoyIcons.edit), findsNothing);
+      expect(find.byIcon(EnjoyIcons.pencil), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'resting focused card uses neutral line border and tip-only notes uses tip header',
+    (tester) async {
+      final entry = _entry().copyWith(tip: 'Prefer polite phrasing.');
+      await tester.pumpWidget(
+        _wrap(
+          card(
+            entry: entry,
+            onToggleTakePlayback: () {},
+            onViewAssessment: (_) {},
+            onFocus: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ctx = tester.element(find.byType(CraftEntryCard));
+      final t = EnjoyThemeTokens.of(ctx);
+      final container = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(CraftEntryCard),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      final shape =
+          (container.decoration! as ShapeDecoration).shape
+              as RoundedSuperellipseBorder;
+      expect(shape.side.color, t.line);
+      expect(find.text('Expression tip'), findsOneWidget);
+      expect(find.text('Upgraded from your phrasing'), findsNothing);
+      expect(find.byIcon(EnjoyIcons.lightbulb), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'save all chunks toasts exact plural count for multiple phrases',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          scaffoldMessengerKey: appScaffoldMessengerKey,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: card(
+                entry: _entry(
+                  highlights: const [
+                    CraftHighlight(phrase: 'too tight', note: '时间太紧'),
+                    CraftHighlight(phrase: 'timeline', note: '时间线'),
+                  ],
+                ),
+                onToggleTakePlayback: () {},
+                onViewAssessment: (_) {},
+                onFocus: () {},
+                onSaveChunk: (_) async => true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await openMoreMenu(tester);
+      await tester.tap(find.text('Save all phrases'));
+      await tester.pumpAndSettle();
+      expect(find.text('Saved 2 phrases to Vocabulary'), findsOneWidget);
+    },
+  );
+
+  testWidgets('edit sheet surfaces inline rewrite error when submit fails', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        CraftEntryCard(
+          entry: _entry(),
+          isPlaying: false,
+          playingSpeed: 1.0,
+          isLoadingAudio: false,
+          isRecordingEcho: false,
+          isAssessingEcho: false,
+          isDailyEchoFocused: false,
+          isFocused: true,
+          isPlayingTake: false,
+          onPlay: () {},
+          onPlaySlow: () {},
+          onSelectVariant: (_) {},
+          onToggleMiniEcho: () {},
+          onToggleTakePlayback: () {},
+          onViewAssessment: (_) {},
+          onFocus: () {},
+          onSaveChunk: (_) async => true,
+          onEditSource: (_, {contextNote, includeContextNote = false}) async =>
+              false,
+          readEditFailure: () => const CraftTranslateFailure(),
+          onDelete: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('craft-edit-source-entry-1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('craft-edit-source-input')),
+      '请把日程往后推两天',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Re-craft'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('craft-edit-inline-error')),
+      findsOneWidget,
+    );
+  });
 }

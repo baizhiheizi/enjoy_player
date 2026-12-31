@@ -3,21 +3,72 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:enjoy_player/core/platform/mobile_platform.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Placeholder footprint matching [PitchContourChart] height band.
 class PitchContourChartSkeleton extends StatelessWidget {
-  const PitchContourChartSkeleton({super.key});
+  const PitchContourChartSkeleton({this.height, super.key});
+
+  /// Canvas height matching [PitchContourChart.height].
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.surfaceContainerHighest
-        .withValues(alpha: 0.6);
-    return SizedBox(
-      height: 160,
-      width: double.infinity,
-      child: CustomPaint(painter: PitchContourSkeletonPainter(baseColor: base)),
+    final t = EnjoyThemeTokens.of(context);
+    final resolvedHeight = height ?? (isMobilePlatform ? 72.0 : 88.0);
+    return SkeletonTickerHost(
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: t.paper,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(t.radiusTile),
+            side: BorderSide(color: t.line),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: resolvedHeight,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Opacity(
+                      opacity: 0.4,
+                      child: Skeleton.box(
+                        width: double.infinity,
+                        height: resolvedHeight,
+                        borderRadius: BorderRadius.circular(t.radiusSm),
+                      ),
+                    ),
+                    CustomPaint(
+                      painter: PitchContourSkeletonPainter(baseColor: t.shape),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Skeleton.line(width: 28, height: 10),
+                    Skeleton.line(width: 28, height: 10),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -44,17 +95,22 @@ class PitchContourSkeletonPainter extends CustomPainter {
     if (_cachedSize == size && _cachedBars != null && _cachedWave != null) {
       return;
     }
+    const insetX = 8.0;
+    final usableW = math.max(1.0, size.width - insetX * 2);
     const n = 44;
-    final barW = size.width / n;
+    final barW = usableW / n;
     final rnd = math.Random(42);
     final bars = <RRect>[];
     for (var i = 0; i < n; i++) {
-      final h = barW * (0.45 + rnd.nextDouble() * 1.1);
-      final x = i * barW + barW * 0.12;
-      final top = size.height * 0.52 + (size.height * 0.42 - h);
+      final h = math.min(
+        size.height * 0.36,
+        barW * (0.45 + rnd.nextDouble() * 1.1),
+      );
+      final x = insetX + i * barW + barW * 0.12;
+      final top = size.height - 6 - h;
       bars.add(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, top, barW * 0.76, h),
+          Rect.fromLTWH(x, top, math.max(1.0, barW * 0.76), h),
           const Radius.circular(2),
         ),
       );
@@ -63,9 +119,9 @@ class PitchContourSkeletonPainter extends CustomPainter {
     const steps = 48;
     for (var i = 0; i <= steps; i++) {
       final t = i / steps;
-      final x = t * size.width;
+      final x = insetX + t * usableW;
       final y =
-          size.height * 0.26 + math.sin(t * math.pi * 5) * size.height * 0.09;
+          size.height * 0.34 + math.sin(t * math.pi * 5) * size.height * 0.12;
       if (i == 0) {
         path.moveTo(x, y);
       } else {

@@ -39,11 +39,12 @@ class DockRecordingControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final stopSize = phone ? 48.0 : 62.0;
+    final stopSize = phone ? t.recordButtonSizePhone : t.recordButtonSize;
+    final showDesktopChrome = !phone && isDesktop;
     final group = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(width: 40),
+        if (!phone) const SizedBox(width: 40),
         DockPillGroup(
           phone: phone,
           children: [
@@ -54,29 +55,26 @@ class DockRecordingControls extends StatelessWidget {
               inkColor: t.ink2,
               tooltip: l10n.asrLongMediaConfirmCancel,
               onTap: onCancel,
-              width: isDesktop ? t.originalPillWidth : null,
+              width: showDesktopChrome ? t.originalPillWidth : null,
               height: phone ? 48.0 : t.originalPillHeight,
-              trailing: isDesktop
+              trailing: showDesktopChrome
                   ? const [SizedBox(width: 6), EnjoyKeycap(label: 'Esc')]
                   : const [],
             ),
             Tooltip(
               message: l10n.shadowRecordingStop,
-              child: Semantics(
-                label: l10n.shadowRecordingStop,
-                button: true,
-                child: EnjoyPressable(
-                  onTap: onStop,
-                  borderRadius: BorderRadius.circular(stopSize / 2),
-                  pressedScale: 0.94,
-                  child: SizedBox(
-                    width: stopSize,
-                    height: stopSize,
-                    child: Center(
-                      child: DockRecordRing(
-                        diskSize: stopSize - (phone ? 4 : 12),
-                        dotShape: DockRecordDotShape.stopSquare,
-                      ),
+              child: EnjoyPressable(
+                onTap: onStop,
+                shape: const CircleBorder(),
+                pressedScale: 0.94,
+                semanticsLabel: l10n.shadowRecordingStop,
+                child: SizedBox(
+                  width: stopSize,
+                  height: stopSize,
+                  child: Center(
+                    child: DockRecordRing(
+                      diskSize: stopSize - (phone ? 4 : 12),
+                      dotShape: DockRecordDotShape.stopSquare,
                     ),
                   ),
                 ),
@@ -84,14 +82,14 @@ class DockRecordingControls extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(width: 40),
+        if (!phone) const SizedBox(width: 40),
       ],
     );
     if (phone) {
-      return Center(child: group);
+      return SizedBox(height: 56, child: Center(child: group));
     }
     return SizedBox(
-      height: 76,
+      height: 68,
       child: Row(
         children: [
           Expanded(

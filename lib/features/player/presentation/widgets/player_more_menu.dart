@@ -5,8 +5,11 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -17,6 +20,8 @@ import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.d
 import 'package:enjoy_player/features/library/presentation/edit_media_details.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_availability.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/player/application/player_engine_capabilities_provider.dart';
+import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
 import 'package:enjoy_player/features/player/presentation/loop_clip_export_flow.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_actions.dart';
@@ -25,10 +30,12 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const double _menuWidth = 284;
-const double _menuTop = 56;
 const double _menuRight = 14;
+const double _menuBottomMargin = 16;
+const double _menuMinHeight = 180;
 
 /// Opens the More menu as a [PopupRoute] so a video surface parks under it.
 /// The chosen action runs against [context] once the menu has closed.
@@ -47,8 +54,13 @@ AnchoredPopoverRoute<PlayerMenuChoice> playerMoreMenuRoute(String mediaId) {
   return AnchoredPopoverRoute<PlayerMenuChoice>(
     barrierLabel: 'More',
     alignment: AlignmentDirectional.topEnd,
-    insets: (context) =>
-        const EdgeInsetsDirectional.only(top: _menuTop, end: _menuRight),
+    insets: (context) {
+      final t = EnjoyThemeTokens.of(context);
+      return EdgeInsetsDirectional.only(
+        top: MediaQuery.paddingOf(context).top + t.playerTopBarHeight + 8,
+        end: _menuRight,
+      );
+    },
     slideOffset: const Offset(0, -0.02),
     builder: (context) => PlayerMoreMenuPanel(
       mediaId: mediaId,
@@ -77,108 +89,159 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
     final actions = watchTranscriptActions(ref, l10n, mediaId);
     final exportAvailable =
         ref.watch(loopClipExportAvailableProvider(mediaId)).value ?? false;
+    final mediaQuery = MediaQuery.of(context);
+    final phone = mediaQuery.size.width < t.breakpointCompact;
+    final isYoutube = ref.watch(playerEnginePlaysYoutubeProvider);
+    final youtubeVideoId = isYoutube
+        ? (ref.watch(playerEngineProvider).metadata?.currentVideoId ?? '')
+        : '';
+    final youtubeLoginSupported =
+        isYoutube && ref.watch(playerYoutubeLoginChromeSupportedProvider);
+    final topAnchor = mediaQuery.padding.top + t.playerTopBarHeight + 8;
+    final maxHeight = math.max(
+      _menuMinHeight,
+      mediaQuery.size.height -
+          topAnchor -
+          mediaQuery.padding.bottom -
+          _menuBottomMargin,
+    );
+
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: l10n.playerMore,
       child: Material(
         type: MaterialType.transparency,
-        child: Container(
-          width: _menuWidth,
-          padding: const EdgeInsets.all(6),
-          decoration: ShapeDecoration(
-            color: t.raised,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: t.line),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          child: Container(
+            width: _menuWidth,
+            padding: const EdgeInsets.all(6),
+            decoration: ShapeDecoration(
+              color: t.raised,
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: t.line),
+              ),
+              shadows: t.shadowFloat,
             ),
-            shadows: t.shadowFloat,
-          ),
-          child: FocusTraversalGroup(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                  child: EnjoyOverline(l10n.playerMoreTranscriptSection),
-                ),
-                for (final (i, action) in actions.indexed)
-                  PlayerMenuRow(
-                    key: action.key,
-                    label: action.label,
-                    autofocus: i == 0,
-                    onTap: () => onChoose(action.run),
-                  ),
-                const _MenuDivider(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                  child: EnjoyOverline(l10n.playerMoreMediaSection),
-                ),
-                PlayerMenuRow(
-                  key: const ValueKey('player-more-edit-details'),
-                  label: l10n.playerMoreEditDetails,
-                  onTap: () => onChoose(
-                    (context) => editMediaDetailsForId(context, ref, mediaId),
-                  ),
-                ),
-                PlayerMenuRow(
-                  key: const ValueKey('player-more-craft-line'),
-                  label: l10n.playerMoreCraftCurrentLine,
-                  onTap: () => onChoose((context) async {
-                    final session = ref.read(playerControllerProvider);
-                    final positionSec = session?.mediaId == mediaId
-                        ? session?.currentTimeSeconds
-                        : null;
-                    final lines =
-                        ref
-                            .read(transcriptLinesForMediaProvider(mediaId))
-                            .value ??
-                        const [];
-                    int? lineIndex;
-                    double? endSec;
-                    String? quote;
-                    if (lines.isNotEmpty) {
-                      final active = transcriptActiveIndex(
-                        lines,
-                        positionSec ?? 0,
-                      );
-                      final idx = active < 0 ? 0 : active;
-                      lineIndex = idx;
-                      final line = lines[idx];
-                      endSec = (line.startMs + line.durationMs) / 1000.0;
-                      final plain = transcriptPlainForSelection(line.text)
-                          .trim();
-                      if (plain.isNotEmpty) quote = plain;
-                    }
-                    final route = craftContextualRoutePath(
-                      CraftReturnContext(
-                        mediaId: mediaId,
-                        positionSec: positionSec,
-                        endSec: endSec,
-                        lineIndex: lineIndex,
-                        quoteText: quote,
+            child: FocusTraversalGroup(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                      child: EnjoyOverline(l10n.playerMoreTranscriptSection),
+                    ),
+                    for (final (i, action) in actions.indexed)
+                      PlayerMenuRow(
+                        key: action.key,
+                        label: action.label,
+                        autofocus: i == 0,
+                        onTap: () => onChoose(action.run),
                       ),
-                    );
-                    await context.push(route);
-                  }),
+                    const _MenuDivider(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                      child: EnjoyOverline(l10n.playerMoreMediaSection),
+                    ),
+                    PlayerMenuRow(
+                      key: const ValueKey('player-more-edit-details'),
+                      label: l10n.playerMoreEditDetails,
+                      onTap: () => onChoose(
+                        (context) =>
+                            editMediaDetailsForId(context, ref, mediaId),
+                      ),
+                    ),
+                    PlayerMenuRow(
+                      key: const ValueKey('player-more-craft-line'),
+                      label: l10n.playerMoreCraftCurrentLine,
+                      onTap: () => onChoose((context) async {
+                        final session = ref.read(playerControllerProvider);
+                        final positionSec = session?.mediaId == mediaId
+                            ? session?.currentTimeSeconds
+                            : null;
+                        final lines =
+                            ref
+                                .read(transcriptLinesForMediaProvider(mediaId))
+                                .value ??
+                            const [];
+                        int? lineIndex;
+                        double? endSec;
+                        String? quote;
+                        if (lines.isNotEmpty) {
+                          final active = transcriptActiveIndex(
+                            lines,
+                            positionSec ?? 0,
+                          );
+                          final idx = active < 0 ? 0 : active;
+                          lineIndex = idx;
+                          final line = lines[idx];
+                          endSec = (line.startMs + line.durationMs) / 1000.0;
+                          final plain = transcriptPlainForSelection(line.text)
+                              .trim();
+                          if (plain.isNotEmpty) quote = plain;
+                        }
+                        final route = craftContextualRoutePath(
+                          CraftReturnContext(
+                            mediaId: mediaId,
+                            positionSec: positionSec,
+                            endSec: endSec,
+                            lineIndex: lineIndex,
+                            quoteText: quote,
+                          ),
+                        );
+                        await context.push(route);
+                      }),
+                    ),
+                    PlayerMenuRow(
+                      key: const ValueKey('player-more-export-loop-clip'),
+                      label: l10n.playerMoreExportLoopClip,
+                      enabled: exportAvailable,
+                      onTap: () => onChoose(
+                        (context) => exportLoopAsClip(context, ref, mediaId),
+                      ),
+                    ),
+                    if (phone && isYoutube && youtubeVideoId.isNotEmpty)
+                      PlayerMenuRow(
+                        key: const ValueKey('player-more-youtube-browser'),
+                        label: l10n.youtubeOpenInBrowser,
+                        onTap: () => onChoose((_) async {
+                          final uri = Uri.parse(
+                            'https://www.youtube.com/watch?v=$youtubeVideoId',
+                          );
+                          final launched = await launchUrl(
+                            uri,
+                            mode: LaunchMode.externalApplication,
+                          );
+                          if (!launched) {
+                            logNamed('yt-open-browser')
+                                .warning('Could not launch $uri');
+                          }
+                        }),
+                      ),
+                    if (phone && youtubeLoginSupported)
+                      PlayerMenuRow(
+                        key: const ValueKey('player-more-youtube-login'),
+                        label: l10n.youtubeLoginTooltip,
+                        onTap: () => onChoose((context) async {
+                          await context.push(AppRoutes.youtubeLogin);
+                        }),
+                      ),
+                    if (!phone) ...[
+                      const _MenuDivider(),
+                      PlayerMenuRow(
+                        key: const ValueKey('player-more-shortcuts'),
+                        label: l10n.playerMoreKeyboardShortcuts,
+                        trailing: const EnjoyKeycap(label: '?'),
+                        onTap: () => onChoose(showHotkeysHelpDialog),
+                      ),
+                    ],
+                  ],
                 ),
-                PlayerMenuRow(
-                  key: const ValueKey('player-more-export-loop-clip'),
-                  label: l10n.playerMoreExportLoopClip,
-                  enabled: exportAvailable,
-                  onTap: () => onChoose(
-                    (context) => exportLoopAsClip(context, ref, mediaId),
-                  ),
-                ),
-                const _MenuDivider(),
-                PlayerMenuRow(
-                  key: const ValueKey('player-more-shortcuts'),
-                  label: l10n.playerMoreKeyboardShortcuts,
-                  trailing: const EnjoyKeycap(label: '?'),
-                  onTap: () => onChoose(showHotkeysHelpDialog),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -210,6 +273,7 @@ class PlayerMenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final phone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     return EnjoyPressable(
       onTap: enabled ? onTap : null,
       autofocus: autofocus,
@@ -218,7 +282,7 @@ class PlayerMenuRow extends StatelessWidget {
       washColor: t.sunk,
       semanticsLabel: label,
       child: SizedBox(
-        height: 40,
+        height: phone ? 44 : 40,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Opacity(

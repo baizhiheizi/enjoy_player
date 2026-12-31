@@ -60,9 +60,9 @@ class ShadowRecordFab extends StatelessWidget {
     final scale = overTarget ? (overPulseHigh ? 1.04 : 1.0) : 1.0;
     final trackAlpha = showProgressArc ? 0.38 : 0.18;
     const iconSize = _fabInner <= 44 ? 22.0 : (_fabInner <= 56 ? 24.0 : 28.0);
-    final litBase = recording ? tok.echoActive : scheme.primary;
-    final trackColor = scheme.onSurface.withValues(alpha: trackAlpha * 0.4);
-    final progressColor = overTarget ? scheme.error : scheme.primary;
+    final litBase = tok.you;
+    final trackColor = tok.ink.withValues(alpha: trackAlpha * 0.4);
+    final progressColor = overTarget ? tok.danger : tok.you;
     final elapsed = ringElapsedSec;
     final Widget ring = elapsed == null
         ? CustomPaint(
@@ -112,7 +112,7 @@ class ShadowRecordFab extends StatelessWidget {
               ring,
               EnjoyPressable(
                 onTap: echoActive ? onTap : null,
-                borderRadius: BorderRadius.circular(_fabInner / 2),
+                shape: const CircleBorder(),
                 child: AnimatedContainer(
                   duration: enjoyMotionDuration(context, tok.motionFast),
                   width: _fabInner,
@@ -120,19 +120,11 @@ class ShadowRecordFab extends StatelessWidget {
                   decoration: ShapeDecoration(
                     color: litBase,
                     shape: const CircleBorder(),
-                    shadows: [
-                      BoxShadow(
-                        color: litBase.withValues(
-                          alpha: recording ? 0.45 : 0.32,
-                        ),
-                        blurRadius: recording ? 24 : 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                    shadows: tok.shadowRecordButton,
                   ),
                   child: Icon(
                     recording ? EnjoyIcons.stop : EnjoyIcons.micFill,
-                    color: recording ? Colors.white : scheme.onPrimary,
+                    color: tok.onYou,
                     size: iconSize,
                   ),
                 ),

@@ -94,6 +94,31 @@ TextStyle enjoyMonoStyle(
   );
 }
 
+/// Phonetic transcription style (bundled Noto Sans + UI script fallbacks) so
+/// IPA glyphs render cleanly without tofu boxes across Craft, Speech DNA, and
+/// Dictionary surfaces.
+TextStyle enjoyIpaStyle(
+  BuildContext context, {
+  double size = 13,
+  Color? color,
+  FontWeight weight = FontWeight.w400,
+  double? height,
+}) {
+  final locale = Localizations.maybeLocaleOf(context);
+  return withUiFontFallbacks(
+    TextStyle(
+      fontFamily: kNotoSansFamily,
+      fontFamilyFallback: const [kGeistFamily],
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: 0,
+    ),
+    locale: locale,
+  )!;
+}
+
 /// Builds the base [TextTheme]: Literata display + Geist UI.
 ///
 /// When [locale] is provided, Arabic/RTL scripts receive `letterSpacing: 0`

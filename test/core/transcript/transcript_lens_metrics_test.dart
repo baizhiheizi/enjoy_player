@@ -21,10 +21,10 @@ void main() {
     expect(_phone.secondaryFontSize(active: false), 13.5);
   });
 
-  test('gutter is 44 on desktop, 36 in the video column, a dot on phones', () {
+  test('gutter is 44 on desktop, 36 in the video column, zero on phones', () {
     expect(_desktop.gutterWidth, 44);
     expect(_video.gutterWidth, 36);
-    expect(_phone.gutterWidth, 8);
+    expect(_phone.gutterWidth, 0);
     expect(_desktop.timeInGutter, isTrue);
     expect(_phone.timeInGutter, isFalse);
   });
@@ -45,6 +45,12 @@ void main() {
     expect(_desktop.takesLeftInset, 66);
     expect(_video.takesLeftInset, 0);
     expect(_phone.takesLeftInset, 0);
+  });
+
+  test('pitch contour height matches Phase 1 72px phone / 88px desktop', () {
+    expect(_phone.pitchHeight, 72);
+    expect(_desktop.pitchHeight, 88);
+    expect(_video.pitchHeight, 88);
   });
 
   testWidgets('video column scope selects the video surface', (tester) async {

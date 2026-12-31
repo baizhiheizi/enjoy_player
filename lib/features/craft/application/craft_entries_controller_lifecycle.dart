@@ -62,6 +62,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
     _setState(
       _state.copyWith(
         echoFeedbackByEntry: const {},
+        isLoadingVoices: false,
         isVoicePaused: false,
         isPreparingDraft: false,
         hasPendingLongAudio: false,
@@ -162,12 +163,20 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
     final userId = _currentUserId();
     if (userId == null) return;
     final currentSession = _sessionEnv.guard(userId);
+    final requestedLanguage = _state.targetLanguage;
     _voicesLoaded = true;
+    _setState(_state.copyWith(isLoadingVoices: true));
     try {
       final catalog = await _ref
           .read(craftAiApiProvider)
-          .fetchVoices(targetLanguage: _state.targetLanguage);
-      if (!currentSession() || catalog.voices.isEmpty) return;
+          .fetchVoices(targetLanguage: requestedLanguage);
+      if (!currentSession() || _state.targetLanguage != requestedLanguage) {
+        return;
+      }
+      if (catalog.voices.isEmpty) {
+        _setState(_state.copyWith(isLoadingVoices: false));
+        return;
+      }
       final currentVoice = _state.selectedVoiceId;
       final hasCurrent =
           currentVoice != null &&
@@ -175,6 +184,7 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
       _setState(
         _state.copyWith(
           voices: catalog.voices,
+          isLoadingVoices: false,
           proUnlocked: catalog.proUnlocked,
           capabilities: catalog.capabilities,
           targetLanguage: catalog.canonicalLocale ?? _state.targetLanguage,
@@ -185,6 +195,9 @@ extension _CraftEntriesLifecycle on CraftEntriesController {
       );
     } on Object catch (e, st) {
       _log.fine('fetchVoices skipped/failed: $e', e, st);
+      if (currentSession() && _state.targetLanguage == requestedLanguage) {
+        _setState(_state.copyWith(isLoadingVoices: false));
+      }
     }
   }
 

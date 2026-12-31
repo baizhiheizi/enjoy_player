@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -28,6 +29,8 @@ class TranscriptEditorCueDraft {
   String text;
   String start;
   String duration;
+  String? startError;
+  String? durationError;
 }
 
 class TranscriptEditorLineCard extends StatefulWidget {
@@ -95,6 +98,9 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
     final text = _startController.text;
     if (widget.draft.start == text) return;
     widget.draft.start = text;
+    if (widget.draft.startError != null) {
+      setState(() => widget.draft.startError = null);
+    }
     widget.onChanged();
   }
 
@@ -102,6 +108,9 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
     final text = _durationController.text;
     if (widget.draft.duration == text) return;
     widget.draft.duration = text;
+    if (widget.draft.durationError != null) {
+      setState(() => widget.draft.durationError = null);
+    }
     widget.onChanged();
   }
 
@@ -119,14 +128,19 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
     final l10n = AppLocalizations.of(context)!;
     final index = widget.index;
     final saving = widget.saving;
+    final hasError =
+        widget.draft.startError != null || widget.draft.durationError != null;
+    final timingStyle = enjoyMonoStyle(context, size: 14, color: t.ink);
+    final suffixStyle = enjoyMonoStyle(context, size: 13, color: t.ink3);
+
     return Container(
       margin: EdgeInsets.only(bottom: t.space12),
       padding: EdgeInsets.all(t.space16),
       decoration: ShapeDecoration(
         color: t.paper,
         shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: t.line),
+          borderRadius: BorderRadius.circular(t.radiusLg),
+          side: BorderSide(color: hasError ? t.danger : t.line),
         ),
       ),
       child: Column(
@@ -134,8 +148,12 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
         children: [
           Text(
             l10n.transcriptEditorLineLabel(index),
-            style: Theme.of(context).textTheme.labelMedium
-                ?.copyWith(color: t.ink3, letterSpacing: 0.4),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              fontFeatures: const [FontFeature.tabularFigures()],
+              color: hasError ? t.danger : t.ink3,
+            ),
           ),
           SizedBox(height: t.space8),
           TextFormField(
@@ -155,8 +173,13 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
                   key: ValueKey('transcript-editor-start-$index'),
                   controller: _startController,
                   enabled: !saving,
+                  style: timingStyle,
                   decoration: InputDecoration(
                     labelText: l10n.transcriptEditorFieldStart,
+                    suffixText: 's',
+                    suffixStyle: suffixStyle,
+                    errorText: widget.draft.startError,
+                    errorMaxLines: 2,
                   ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -170,8 +193,13 @@ class _TranscriptEditorLineCardState extends State<TranscriptEditorLineCard> {
                   key: ValueKey('transcript-editor-duration-$index'),
                   controller: _durationController,
                   enabled: !saving,
+                  style: timingStyle,
                   decoration: InputDecoration(
                     labelText: l10n.transcriptEditorFieldDuration,
+                    suffixText: 's',
+                    suffixStyle: suffixStyle,
+                    errorText: widget.draft.durationError,
+                    errorMaxLines: 2,
                   ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,

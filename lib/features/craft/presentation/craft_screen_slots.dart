@@ -23,6 +23,7 @@ class CraftTopBarSlot extends ConsumerWidget {
   const CraftTopBarSlot({
     required this.isWide,
     required this.showBackButton,
+    required this.horizontalInset,
     required this.resolveTodayCount,
     required this.onBack,
     required this.onPickLanguageVoice,
@@ -31,6 +32,7 @@ class CraftTopBarSlot extends ConsumerWidget {
 
   final bool isWide;
   final bool showBackButton;
+  final double horizontalInset;
   final int Function(List<CraftEntryModel>) resolveTodayCount;
   final VoidCallback onBack;
   final VoidCallback onPickLanguageVoice;
@@ -56,6 +58,7 @@ class CraftTopBarSlot extends ConsumerWidget {
     return CraftTopBar(
       isWide: isWide,
       showBackButton: showBackButton,
+      horizontalInset: horizontalInset,
       targetLanguage: top.targetLanguage,
       activeVoice: top.activeVoice,
       showIpa: top.showIpa,
@@ -194,9 +197,13 @@ class CraftFeedSlot extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = EnjoyThemeTokens.of(context);
     final state = ref.watch(craftEntriesControllerProvider);
-    final persisted =
-        ref.watch(craftEntriesStreamProvider).value ??
-        const <CraftEntryModel>[];
+    final entriesAsync = ref.watch(craftEntriesStreamProvider);
+    if (entriesAsync.isLoading &&
+        !entriesAsync.hasValue &&
+        state.streamingEntry == null) {
+      return const SizedBox.shrink(key: ValueKey('craft-feed-loading'));
+    }
+    final persisted = entriesAsync.value ?? const <CraftEntryModel>[];
     final todayCount = resolveTodayCount(persisted);
     final feed = resolveFeed(persisted, state.streamingEntry);
     final onEchoToday = todayCount > 0
@@ -213,17 +220,38 @@ class CraftFeedSlot extends ConsumerWidget {
       );
     }
 
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: metrics.padding(top: t.space12, bottom: t.space16),
-          sliver: CraftDayGroupedFeed(
-            feed: feed,
-            state: state,
-            isWide: isWide,
-            todayCount: todayCount,
-            allowOpenPlayer: allowOpenPlayer,
-            onEchoToday: onEchoToday,
+    return Stack(
+      children: [
+        CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: metrics.padding(top: t.space12, bottom: t.space24),
+              sliver: CraftDayGroupedFeed(
+                feed: feed,
+                state: state,
+                isWide: isWide,
+                todayCount: todayCount,
+                allowOpenPlayer: allowOpenPlayer,
+                onEchoToday: onEchoToday,
+              ),
+            ),
+          ],
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 12,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [t.ground.withValues(alpha: 0), t.ground],
+                ),
+              ),
+            ),
           ),
         ),
       ],

@@ -372,5 +372,45 @@ void main() {
         handle.dispose();
       }
     });
+
+    testWidgets(
+      'applies symmetric 6px bottom padding on 0-inset devices and honors larger insets',
+      (tester) async {
+        Container navContainer() => tester
+            .widgetList<Container>(
+              find.descendant(
+                of: find.byType(EnjoyBottomNav),
+                matching: find.byType(Container),
+              ),
+            )
+            .first;
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(padding: EdgeInsets.zero),
+            child: _harness(
+              selectedIndex: 0,
+              destinations: _sampleDestinations(),
+              onSelected: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(navContainer().padding?.resolve(TextDirection.ltr).bottom, 6.0);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(padding: EdgeInsets.only(bottom: 34)),
+            child: _harness(
+              selectedIndex: 0,
+              destinations: _sampleDestinations(),
+              onSelected: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(navContainer().padding?.resolve(TextDirection.ltr).bottom, 34.0);
+      },
+    );
   });
 }

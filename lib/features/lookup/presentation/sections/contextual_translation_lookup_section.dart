@@ -12,7 +12,6 @@ import 'package:enjoy_player/features/lookup/application/lookup_section_provider
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
 import 'package:enjoy_player/features/lookup/presentation/lookup_section_refresh.dart';
 import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_ai_section_card.dart';
-import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_refresh_icon_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,30 +55,16 @@ class ContextualTranslationLookupSection extends ConsumerWidget {
           .read(aiContextualTranslationCacheProvider)
           .peek(kind: AiKind.contextualTranslation, key: key),
       onRetry: refresh,
-      bodyBuilder: (context, d, async) => Stack(
-        children: [
-          Padding(
-            padding: EdgeInsetsDirectional.only(end: t.space40),
-            child: d.translatedText.trim().isEmpty
-                ? Text(l10n.lookupEmpty, style: theme.textTheme.bodyMedium)
-                : MarkdownBody(
-                    data: d.translatedText,
-                    selectable: true,
-                    styleSheet: mdStyle,
-                  ),
-          ),
-          PositionedDirectional(
-            top: 0,
-            end: 0,
-            child: LookupRefreshIconButton(
-              key: ObjectKey(async),
-              l10n: l10n,
-              isRetrying: async.isRefreshing,
-              onRetry: refresh,
+      bodyBuilder: (context, d, async) => d.translatedText.trim().isEmpty
+          ? Text(
+              l10n.lookupEmpty,
+              style: theme.textTheme.bodyMedium?.copyWith(color: t.ink2),
+            )
+          : MarkdownBody(
+              data: d.translatedText,
+              selectable: true,
+              styleSheet: mdStyle,
             ),
-          ),
-        ],
-      ),
     );
   }
 }

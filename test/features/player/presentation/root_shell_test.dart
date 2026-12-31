@@ -707,7 +707,7 @@ void main() {
     });
 
     shellTest(
-      'floats player transport over a transparent scaffold with extendBody',
+      'docks player transport below the player body without extendBody',
       (tester) async {
         final router = _router(initial: '/player/$_kShellMediaId');
         await _pump(
@@ -727,7 +727,7 @@ void main() {
             .toList();
         expect(shellScaffolds, hasLength(1));
         expect(shellScaffolds.first.backgroundColor, Colors.transparent);
-        expect(shellScaffolds.first.extendBody, isTrue);
+        expect(shellScaffolds.first.extendBody, isFalse);
         expect(find.byType(PlayerDock), findsOneWidget);
       },
     );

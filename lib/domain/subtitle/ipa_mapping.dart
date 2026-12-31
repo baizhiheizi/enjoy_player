@@ -190,8 +190,86 @@ String convertIpaToNormal(
   return converted;
 }
 
+const Set<String> _sOnsetSeconds = {
+  'p',
+  't',
+  'k',
+  'm',
+  'n',
+  'l',
+  'w',
+  'f',
+  'j',
+};
+const Set<String> _sClusterStops = {'p', 't', 'k'};
+const Set<String> _liquidOrGlide = {'r', 'l', 'w', 'j'};
+const Set<String> _twoConsonantOnsetFirsts = {
+  'p',
+  'b',
+  't',
+  'd',
+  'k',
+  'g',
+  'f',
+  'v',
+  'θ',
+  'ʃ',
+};
+
+bool _isValidTwoConsonantOnset(String c1, String c2) {
+  if (c1 == 's') return _sOnsetSeconds.contains(c2);
+  if ((c1 == 't' || c1 == 'd') && c2 == 'l') return false;
+  if (c2 == 'w') {
+    return c1 == 't' || c1 == 'd' || c1 == 'k' || c1 == 'g' || c1 == 'θ';
+  }
+  if (c2 == 'l') {
+    return c1 == 'p' || c1 == 'b' || c1 == 'k' || c1 == 'g' || c1 == 'f';
+  }
+  if (c2 == 'r') return _twoConsonantOnsetFirsts.contains(c1) && c1 != 'v';
+  if (c2 == 'j') {
+    return _twoConsonantOnsetFirsts.contains(c1) ||
+        c1 == 'm' ||
+        c1 == 'n' ||
+        c1 == 'h';
+  }
+  final c2IsLiquidOrGlide =
+      _trills.contains(c2) ||
+      _approximants.contains(c2) ||
+      _lateralApproximants.contains(c2);
+  return c2IsLiquidOrGlide && _twoConsonantOnsetFirsts.contains(c1);
+}
+
+int _syllableOnsetStart(List<String> converted, int vowelIndex) {
+  var runStart = vowelIndex;
+  while (runStart > 0 && _isConsonantToken(converted[runStart - 1])) {
+    runStart--;
+  }
+  final clusterLen = vowelIndex - runStart;
+  if (clusterLen == 0) return vowelIndex;
+  if (runStart == 0) return 0;
+  if (clusterLen >= 3) {
+    final c0 = converted[vowelIndex - 3];
+    final c1 = converted[vowelIndex - 2];
+    final c2 = converted[vowelIndex - 1];
+    if (c0 == 's' &&
+        _sClusterStops.contains(c1) &&
+        _liquidOrGlide.contains(c2)) {
+      return vowelIndex - 3;
+    }
+  }
+  if (clusterLen >= 2 &&
+      _isValidTwoConsonantOnset(
+        converted[vowelIndex - 2],
+        converted[vowelIndex - 1],
+      )) {
+    return vowelIndex - 2;
+  }
+  return vowelIndex - 1;
+}
+
 /// Convert a word's phoneme list to familiar forms, shifting stress from a
-/// marked vowel onto a preceding consonant when appropriate.
+/// marked vowel onto the onset of its syllable without splitting consonant
+/// onset clusters.
 List<String> convertWordIpaToNormal(
   List<String> ipas, {
   Map<String, String> mappings = kIpaMappings,
@@ -205,26 +283,12 @@ List<String> convertWordIpaToNormal(
     final markIndex = _stressMarkIndex(ipa);
     final mark = markIndex < 0 ? null : ipa[markIndex];
 
-    var j = i - 1;
-    for (; j > 0 && j > i - 2; j--) {
-      final cur = converted[j];
-      if (_isConsonantToken(cur) &&
-          !_trills.contains(cur) &&
-          !_approximants.contains(cur) &&
-          !_lateralApproximants.contains(cur)) {
-        break;
-      }
-      if (_isConsonantToken(cur) && !_isConsonantToken(converted[j - 1])) {
-        break;
-      }
-    }
-
     if (isVowel && mark != null) {
-      if (j >= 0 &&
-          j < converted.length &&
-          converted[j].isNotEmpty &&
-          _isConsonantToken(converted[j])) {
-        converted[j] = '$mark${converted[j]}';
+      final target = _syllableOnsetStart(converted, i);
+      if (target >= 0 &&
+          target < converted.length &&
+          converted[target].isNotEmpty) {
+        converted[target] = '$mark${converted[target]}';
       } else {
         converted[i] = '$mark${converted[i]}';
       }

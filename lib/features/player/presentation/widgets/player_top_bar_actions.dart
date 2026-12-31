@@ -4,10 +4,10 @@ library;
 
 import 'dart:async' show unawaited;
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_more_menu.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar_chip.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet.dart';
@@ -19,11 +19,13 @@ class PlayerTopBarSubtitlesAction extends ConsumerStatefulWidget {
   const PlayerTopBarSubtitlesAction({
     required this.mediaId,
     required this.showLabel,
+    this.iconSize,
     super.key,
   });
 
   final String mediaId;
   final bool showLabel;
+  final double? iconSize;
 
   @override
   ConsumerState<PlayerTopBarSubtitlesAction> createState() =>
@@ -46,12 +48,22 @@ class _PlayerTopBarSubtitlesActionState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (!widget.showLabel) {
+      return EnjoyIconButton(
+        key: const ValueKey('player-top-bar-subtitles'),
+        icon: EnjoyIcons.subtitles,
+        tooltip: l10n.subtitlesPanelTitle,
+        variant: EnjoyButtonVariant.ghost,
+        size: widget.iconSize,
+        onPressed: _open ? null : () => unawaited(_toggle()),
+      );
+    }
     return PlayerTopBarChip(
       key: const ValueKey('player-top-bar-subtitles'),
       icon: EnjoyIcons.subtitles,
       label: l10n.subtitles,
       tooltip: l10n.subtitlesPanelTitle,
-      showLabel: widget.showLabel,
+      showLabel: true,
       open: _open,
       onTap: _open ? null : () => unawaited(_toggle()),
     );
@@ -59,28 +71,21 @@ class _PlayerTopBarSubtitlesActionState
 }
 
 class PlayerTopBarMoreAction extends StatelessWidget {
-  const PlayerTopBarMoreAction({required this.mediaId, super.key});
+  const PlayerTopBarMoreAction({required this.mediaId, this.size, super.key});
 
   final String mediaId;
+  final double? size;
 
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Tooltip(
-      message: l10n.playerMore,
-      child: EnjoyPressable(
-        key: const ValueKey('player-top-bar-more'),
-        onTap: () => openPlayerMoreMenu(context, mediaId),
-        borderRadius: BorderRadius.circular(t.radiusControl),
-        pressedScale: 0.94,
-        semanticsLabel: l10n.playerMore,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Center(child: Icon(EnjoyIcons.more, size: 20, color: t.ink2)),
-        ),
-      ),
+    return EnjoyIconButton(
+      key: const ValueKey('player-top-bar-more'),
+      icon: EnjoyIcons.more,
+      tooltip: l10n.playerMore,
+      variant: EnjoyButtonVariant.ghost,
+      size: size,
+      onPressed: () => openPlayerMoreMenu(context, mediaId),
     );
   }
 }

@@ -5,21 +5,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('dark overlay uses the Duet ground for the nav bar', () {
+  test('dark overlay uses the Duet paper for the nav bar', () {
     final style = enjoySystemUiOverlayStyle(Brightness.dark);
-    expect(style.systemNavigationBarColor, AppColors.groundDark);
+    expect(style.systemNavigationBarColor, AppColors.paperDark);
     expect(style.systemNavigationBarIconBrightness, Brightness.light);
     expect(style.statusBarIconBrightness, Brightness.light);
     expect(style.statusBarColor, Colors.transparent);
   });
 
-  test('light overlay uses the Duet ground for the nav bar', () {
+  test('light overlay uses the Duet paper for the nav bar', () {
     final style = enjoySystemUiOverlayStyle(Brightness.light);
-    expect(style.systemNavigationBarColor, AppColors.groundLight);
+    expect(style.systemNavigationBarColor, AppColors.paperLight);
     expect(style.systemNavigationBarIconBrightness, Brightness.dark);
     expect(style.statusBarIconBrightness, Brightness.dark);
-    expect(AppColors.groundLight, const Color(0xFFF5F6F8));
-    expect(AppColors.groundDark, const Color(0xFF0E1014));
+    expect(AppColors.paperLight, const Color(0xFFFFFFFF));
+    expect(AppColors.paperDark, const Color(0xFF16191F));
   });
 
   testWidgets('AnnotatedRegion follows Theme brightness', (tester) async {
@@ -38,7 +38,7 @@ void main() {
         ),
       ),
     );
-    expect(captured.systemNavigationBarColor, AppColors.groundLight);
+    expect(captured.systemNavigationBarColor, AppColors.paperLight);
     expect(captured.systemNavigationBarIconBrightness, Brightness.dark);
   });
 }

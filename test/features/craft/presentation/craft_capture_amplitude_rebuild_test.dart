@@ -193,13 +193,16 @@ void main() {
         isTrue,
       );
 
-      final meter = tester.widget<LinearProgressIndicator>(
+      final meter = tester.widget<FractionallySizedBox>(
         find.descendant(
           of: find.byType(CraftInputDock),
-          matching: find.byType(LinearProgressIndicator),
+          matching: find.byKey(const ValueKey('craft-capture-meter-fill')),
         ),
       );
-      expect(meter.value, closeTo(((-50.0 + (ticks - 1)) + 60) / 60, 1e-9));
+      expect(
+        meter.widthFactor,
+        closeTo(((-50.0 + (ticks - 1)) + 60) / 60, 1e-9),
+      );
     },
   );
 }

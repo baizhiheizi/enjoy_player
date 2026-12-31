@@ -1125,9 +1125,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assessmentTitle => 'Pronunciation assessment';
 
   @override
-  String get assessmentDescription => 'Detailed scoring for your reading.';
-
-  @override
   String get assessmentRun => 'Run pronunciation assessment';
 
   @override
@@ -4015,12 +4012,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerDictationRecordAgain => 'Record again';
 
   @override
-  String get playerDictationRecordRetelling => 'Record retelling';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => 'Record retelling (R)';
-
-  @override
   String get playerDictationHeaderListen => 'DICTATION — LISTEN & RETELL';
 
   @override
@@ -4188,7 +4179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftFullReportAction => 'Full report';
 
   @override
-  String get craftTapRecordHint => 'Tap to shadow';
+  String get craftTapRecordHint => 'Shadow';
 
   @override
   String get craftRecordingLabel => 'Recording…';
@@ -5104,4 +5095,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => 'Discard';
+
+  @override
+  String get assessmentVoiceOriginal => 'Original';
+
+  @override
+  String get assessmentVoiceMyTake => 'My take';
+
+  @override
+  String get pitchContourEmpty => 'No voiced pitch detected';
+
+  @override
+  String get craftNotesTipHeader => 'Expression tip';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saved $count phrases to Vocabulary',
+      one: 'Saved 1 phrase to Vocabulary',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get craftReleaseToReview => 'Release to review draft';
+
+  @override
+  String get craftDraftLimitReachedNotice =>
+      'Recording reached the time limit and stopped automatically.';
+
+  @override
+  String get highlightsClipModeAction => 'Clip';
+
+  @override
+  String get transcriptJumpToCurrentLine => 'Jump to current line';
+
+  @override
+  String get remixAudioGenerating => 'Generating audio…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      'Save or share a poster card of your shadow-reading quote and practice stats.';
 }

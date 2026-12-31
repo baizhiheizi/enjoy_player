@@ -23,7 +23,7 @@ class SectionLabel extends StatelessWidget {
           text,
           style: tt.labelLarge?.copyWith(
             color: cs.onSurface,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],

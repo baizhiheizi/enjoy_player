@@ -18,8 +18,8 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
       fontFamily: kLiterataFamily,
       fontSize: fontSize,
       height: 1.0,
-      fontWeight: FontWeight.w600,
-      color: accent.withValues(alpha: 0.52),
+      fontWeight: FontWeight.w500,
+      color: accent.withValues(alpha: 0.6),
     );
   }
 
@@ -27,16 +27,15 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
     BuildContext context, {
     required double opacity,
     required double fontSize,
-    FontWeight fontWeight = FontWeight.w600,
+    FontWeight fontWeight = FontWeight.w500,
   }) {
     return Theme.of(context).textTheme.displaySmall?.copyWith(
       fontFamily: kLiterataFamily,
       fontSize: fontSize,
-      height: 1.35,
+      height: 1.38,
       fontWeight: fontWeight,
-      fontStyle: FontStyle.italic,
       color: Colors.white.withValues(alpha: opacity),
-      letterSpacing: 0.18,
+      letterSpacing: enjoyLetterSpacing(context, -0.15),
     );
   }
 
@@ -57,8 +56,8 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
         TextSpan(
           text: lead,
           style: baseStyle?.copyWith(
-            color: AppColors.echoActive,
-            fontWeight: FontWeight.w700,
+            color: AppColors.originalDark,
+            fontWeight: FontWeight.w600,
           ),
         ),
         if (tail.isNotEmpty) TextSpan(text: tail, style: baseStyle),
@@ -93,13 +92,13 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const maxQuoteLines = 2;
-    const fontSize = 18.0;
-    const markSize = 32.0;
+    const maxQuoteLines = 3;
+    const fontSize = 18.5;
+    const markSize = 30.0;
     final quoteText = quote.line.displayText;
     final primaryStyle = _quoteTextStyle(
       context,
-      opacity: 0.97,
+      opacity: 0.94,
       fontSize: fontSize,
     );
     final markStyle = _quoteMarkStyle(context, accent, fontSize: markSize);
@@ -129,10 +128,9 @@ class _PracticePosterQuoteBlock extends StatelessWidget {
 }
 
 class _PracticePosterFooter extends StatelessWidget {
-  const _PracticePosterFooter({required this.labels, required this.accent});
+  const _PracticePosterFooter({required this.labels});
 
   final PracticePosterLabels labels;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -140,33 +138,29 @@ class _PracticePosterFooter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: 0.18),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(5),
+            padding: const EdgeInsets.all(14),
             child: QrImageView(
               data: practicePosterDownloadUrl,
-              size: 68,
+              size: 52,
+              padding: EdgeInsets.zero,
               backgroundColor: Colors.white,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         Expanded(
           child: Text(
             labels.qrHint,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               fontSize: 11.5,
-              height: 1.35,
+              height: 1.4,
               fontWeight: FontWeight.w500,
               color: Colors.white.withValues(alpha: 0.78),
             ),
@@ -178,26 +172,23 @@ class _PracticePosterFooter extends StatelessWidget {
 }
 
 class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.value,
-    required this.label,
-    required this.accent,
-  });
+  const _StatTile({required this.value, required this.label});
 
   final String value;
   final String label;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: accent.withValues(alpha: 0.22)),
+      decoration: ShapeDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         child: Column(
           children: [
             Text(
@@ -207,24 +198,23 @@ class _StatTile extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.displaySmall?.copyWith(
                 fontFamily: kLiterataFamily,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                height: 1.1,
+                fontSize: 19,
+                fontWeight: FontWeight.w500,
+                height: 1.12,
                 color: Colors.white,
-                letterSpacing: 0.15,
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: 10,
+                fontSize: 11,
                 height: 1.2,
                 fontWeight: FontWeight.w500,
-                color: Colors.white.withValues(alpha: 0.62),
+                color: Colors.white.withValues(alpha: 0.75),
               ),
             ),
           ],

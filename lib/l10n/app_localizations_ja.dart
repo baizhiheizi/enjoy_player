@@ -1087,9 +1087,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get assessmentTitle => '発音評価';
 
   @override
-  String get assessmentDescription => '読書に対する詳細なスコアリング。';
-
-  @override
   String get assessmentRun => '発音評価を実行する';
 
   @override
@@ -3888,12 +3885,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playerDictationRecordAgain => '再度録音する';
 
   @override
-  String get playerDictationRecordRetelling => '記録の語り直し';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => 'レコードリテリング(R)';
-
-  @override
   String get playerDictationHeaderListen => 'ディクテーション — 聞いて言い直す';
 
   @override
@@ -4056,7 +4047,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftFullReportAction => '詳細レポート';
 
   @override
-  String get craftTapRecordHint => 'タップして音読';
+  String get craftTapRecordHint => '音読';
 
   @override
   String get craftRecordingLabel => '録音中…';
@@ -4942,4 +4933,40 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '破棄';
+
+  @override
+  String get assessmentVoiceOriginal => 'お手本';
+
+  @override
+  String get assessmentVoiceMyTake => '自分の録音';
+
+  @override
+  String get pitchContourEmpty => '有声ピッチが検出されませんでした';
+
+  @override
+  String get craftNotesTipHeader => '表現のヒント';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    return '$count 件のフレーズを語彙に保存しました';
+  }
+
+  @override
+  String get craftReleaseToReview => '離して下書きを確認';
+
+  @override
+  String get craftDraftLimitReachedNotice => '録音時間の上限に達したため、自動的に停止しました。';
+
+  @override
+  String get highlightsClipModeAction => 'クリップ';
+
+  @override
+  String get transcriptJumpToCurrentLine => '現在の文へ';
+
+  @override
+  String get remixAudioGenerating => '音声を生成中…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      'シャドーイングのフレーズと練習記録をまとめたポスターを保存・共有できます。';
 }

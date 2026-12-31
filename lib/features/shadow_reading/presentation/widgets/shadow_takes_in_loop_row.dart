@@ -35,6 +35,7 @@ class ShadowTakesInLoopRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final takesInset = TranscriptLensMetrics.of(context).takesLeftInset;
+    final hasMedia = mediaPath != null && mediaPath!.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -47,6 +48,9 @@ class ShadowTakesInLoopRow extends StatelessWidget {
               selected: selected,
               onPlayOrPause: onPlayOrPause,
               onOpenList: onOpenList,
+              onTogglePitch: onTogglePitch,
+              pitchExpanded: pitchExpanded,
+              hasMedia: hasMedia,
             ),
           ),
         ),

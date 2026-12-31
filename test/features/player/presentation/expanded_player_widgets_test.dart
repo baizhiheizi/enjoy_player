@@ -1,5 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -132,12 +134,39 @@ void main() {
       await tester.pump();
 
       expect(find.byType(PlayerSurfaceTarget), findsNothing);
-      expect(find.byIcon(EnjoyIcons.backDirectional), findsOneWidget);
+      expect(find.byIcon(EnjoyIcons.chevronDown), findsOneWidget);
     },
   );
 
   testWidgets(
-    'ExpandedPlayerGenericErrorBody renders the localized error message',
+    'ExpandedPlayerGenericErrorBody shows collapse bar, ErrorState, and Retry',
+    (tester) async {
+      final container = _containerFor(db);
+      addTearDown(container.dispose);
+      final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
+      var retried = false;
+
+      await tester.pumpWidget(
+        _wrap(
+          container: container,
+          child: ExpandedPlayerGenericErrorBody(
+            colorScheme: scheme,
+            onRetry: () => retried = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(EnjoyIcons.chevronDown), findsOneWidget);
+      expect(find.byType(ErrorState), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(retried, isTrue);
+    },
+  );
+
+  testWidgets(
+    'ExpandedPlayerYoutubeUnavailableBody uses EnjoyButton instead of OutlinedButton',
     (tester) async {
       final container = _containerFor(db);
       addTearDown(container.dispose);
@@ -146,13 +175,16 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           container: container,
-          child: ExpandedPlayerGenericErrorBody(colorScheme: scheme),
+          child: ExpandedPlayerYoutubeUnavailableBody(
+            colorScheme: scheme,
+            youtubeUrl: 'https://www.youtube.com/watch?v=abc',
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(Scaffold), findsWidgets);
-      expect(find.byType(Text), findsWidgets);
+      expect(find.byType(EnjoyButton), findsOneWidget);
+      expect(find.byType(OutlinedButton), findsNothing);
     },
   );
 

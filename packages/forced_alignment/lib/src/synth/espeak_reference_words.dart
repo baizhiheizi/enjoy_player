@@ -36,7 +36,9 @@ double referenceEventDurationSeconds(
 /// silence stays unclaimed. A token owning events keeps the audio up to
 /// the next owned event; tokens without an event share the surrounding
 /// region proportionally by length so every source word stays visible with
-/// a usable window. Phones attach by audio time within the token's span.
+/// a usable window. Phones attach by [EspeakPhoneEvent.textPosition] when
+/// present (falling back to audio time when `textPosition <= 0`) and clamp
+/// to their owning token's `[start, end]`.
 @internal
 List<ReferenceWord> buildReferenceWords({
   required String text,
@@ -47,9 +49,8 @@ List<ReferenceWord> buildReferenceWords({
 }) {
   final spans = tokenizeWordSpans(text);
   if (spans.isEmpty) return const [];
-  final words = [...wordEvents]..sort((a, b) => a.audioMs.compareTo(b.audioMs));
-  final phones = [...phoneEvents]
-    ..sort((a, b) => a.audioMs.compareTo(b.audioMs));
+  final words = _stableSortByAudioMs(wordEvents, (e) => e.audioMs);
+  final phones = _stableSortByAudioMs(phoneEvents, (e) => e.audioMs);
   final codePointTable = codePointOffsetTable(text);
   if (words.isEmpty) {
     if (requireWordEvents) {
@@ -105,7 +106,13 @@ List<ReferenceWord> buildReferenceWords({
     );
   }
 
-  final phonesByToken = _phonesByToken(phones, starts, ends);
+  final phonesByToken = _phonesByToken(
+    spans,
+    phones,
+    starts,
+    ends,
+    codePointTable,
+  );
   return [
     for (var t = 0; t < spans.length; t++)
       ReferenceWord(
@@ -115,6 +122,21 @@ List<ReferenceWord> buildReferenceWords({
         phones: _phonesForSpan(phonesByToken[t], starts[t], ends[t], t),
       ),
   ];
+}
+
+List<T> _stableSortByAudioMs<T>(
+  List<T> events,
+  int Function(T event) audioMsOf,
+) {
+  if (events.length <= 1) return [...events];
+  final indexed = [
+    for (var i = 0; i < events.length; i++) (index: i, event: events[i]),
+  ];
+  indexed.sort((a, b) {
+    final cmp = audioMsOf(a.event).compareTo(audioMsOf(b.event));
+    return cmp != 0 ? cmp : a.index.compareTo(b.index);
+  });
+  return [for (final item in indexed) item.event];
 }
 
 /// Assign tokens `[startToken, endToken)` a share of
@@ -157,24 +179,52 @@ void _distributeRegion(
   }
 }
 
-/// Chronological phone marks bucketed by the token whose span contains them.
+/// Chronological phone marks bucketed by the token owning their
+/// [EspeakPhoneEvent.textPosition], falling back to audio-time bucketing only
+/// when `textPosition <= 0`.
 List<List<EspeakPhoneEvent>> _phonesByToken(
+  List<WordSpan> spans,
   List<EspeakPhoneEvent> phoneEvents,
   List<double> starts,
   List<double> ends,
+  List<int>? codePointTable,
 ) {
   final buckets = List<List<EspeakPhoneEvent>>.generate(
-    starts.length,
+    spans.length,
     (_) => <EspeakPhoneEvent>[],
   );
-  if (buckets.isEmpty) return buckets;
-  var cursor = 0;
-  for (final event in phoneEvents) {
-    final time = event.audioMs / 1000.0;
-    while (cursor + 1 < buckets.length && time >= ends[cursor]) {
-      cursor++;
+  if (buckets.isEmpty || phoneEvents.isEmpty) return buckets;
+
+  final positionedIndices = <int>[];
+  final positionedOffsets = <int>[];
+  for (var i = 0; i < phoneEvents.length; i++) {
+    final pos = phoneEvents[i].textPosition;
+    if (pos > 0) {
+      positionedIndices.add(i);
+      positionedOffsets.add(utf16Offset(codePointTable, pos - 1));
     }
-    buckets[cursor].add(event);
+  }
+  final ownerByEvent = List<int?>.filled(phoneEvents.length, null);
+  if (positionedIndices.isNotEmpty) {
+    final mapped = mapWordEventsToTokenSpans(spans, positionedOffsets);
+    for (var k = 0; k < positionedIndices.length; k++) {
+      ownerByEvent[positionedIndices[k]] = mapped[k];
+    }
+  }
+
+  var timeCursor = 0;
+  for (var i = 0; i < phoneEvents.length; i++) {
+    final event = phoneEvents[i];
+    final owner = ownerByEvent[i];
+    if (owner != null) {
+      buckets[owner].add(event);
+      continue;
+    }
+    final time = event.audioMs / 1000.0;
+    while (timeCursor + 1 < buckets.length && time >= ends[timeCursor]) {
+      timeCursor++;
+    }
+    buckets[timeCursor].add(event);
   }
   return buckets;
 }

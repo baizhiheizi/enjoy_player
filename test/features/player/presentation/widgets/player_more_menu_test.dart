@@ -121,4 +121,17 @@ void main() {
     await tester.pump();
     expect(choices, hasLength(1));
   });
+
+  testWidgets('phone menu hides shortcuts row and sizes rows to 44px', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await _pump(tester, exportAvailable: true);
+
+    expect(find.byKey(const ValueKey('player-more-shortcuts')), findsNothing);
+    expect(tester.getSize(find.byKey(_exportRowKey)).height, 44);
+  });
 }

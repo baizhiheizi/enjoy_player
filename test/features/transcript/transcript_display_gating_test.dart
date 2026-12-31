@@ -215,7 +215,8 @@ void main() {
     expect(find.text(l10n.transcriptEnrichRunningOwned), findsOneWidget);
     expect(find.text(l10n.transcriptEnrichCancel), findsOneWidget);
     expect(find.text(l10n.transcriptEnrichProgress(12, 240)), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(FractionallySizedBox), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
   testWidgets('failed enrichment offers a retry', (tester) async {

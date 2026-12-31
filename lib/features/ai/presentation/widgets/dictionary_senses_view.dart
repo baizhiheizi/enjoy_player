@@ -1,5 +1,5 @@
-import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/utils/ipa_formatter.dart';
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +23,6 @@ class DictionarySensesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final t = EnjoyThemeTokens.of(context);
     final lemmaTrim = result.lemma?.trim();
     final showLemma =
@@ -45,15 +44,16 @@ class DictionarySensesView extends StatelessWidget {
               if (hasIpa)
                 Text(
                   ipa,
-                  style: tt.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    letterSpacing: 0.2,
+                  style: enjoyIpaStyle(
+                    context,
+                    size: tt.bodySmall?.fontSize ?? 12,
+                    color: t.ink2,
                   ),
                 ),
               if (showLemma)
                 Text(
                   lemmaLabel == null ? lemmaTrim : '$lemmaLabel · $lemmaTrim',
-                  style: tt.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  style: tt.bodySmall?.copyWith(color: t.ink2),
                 ),
             ],
           ),
@@ -62,10 +62,7 @@ class DictionarySensesView extends StatelessWidget {
         for (var i = 0; i < result.senses.length; i++) ...[
           if (i > 0) ...[
             SizedBox(height: t.space12),
-            Divider(
-              height: 1,
-              color: scheme.outlineVariant.withValues(alpha: 0.18),
-            ),
+            Divider(height: 1, color: t.line),
             SizedBox(height: t.space12),
           ],
           DictionarySenseTile(sense: result.senses[i]),
@@ -85,11 +82,8 @@ class DictionarySenseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final t = EnjoyThemeTokens.of(context);
     final pos = sense.partOfSpeech?.trim();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final translationColor = isDark ? AppColors.brandOnDark : scheme.primary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,9 +92,9 @@ class DictionarySenseTile extends StatelessWidget {
           Text(
             pos,
             style: tt.labelSmall?.copyWith(
-              color: scheme.primary,
+              color: t.brandInk,
               fontWeight: FontWeight.w600,
-              letterSpacing: 0.4,
+              letterSpacing: enjoyLetterSpacing(context, 0.4),
             ),
           ),
           SizedBox(height: t.space4),
@@ -108,7 +102,7 @@ class DictionarySenseTile extends StatelessWidget {
         if (sense.definition.trim().isNotEmpty)
           SelectableText(
             sense.definition,
-            style: tt.bodyMedium?.copyWith(height: 1.45),
+            style: tt.bodyMedium?.copyWith(height: 1.45, color: t.ink),
           ),
         if (sense.translation != null &&
             sense.translation!.trim().isNotEmpty) ...[
@@ -117,7 +111,7 @@ class DictionarySenseTile extends StatelessWidget {
             sense.translation!,
             style: tt.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
-              color: translationColor,
+              color: t.brandInk,
               height: 1.4,
             ),
           ),
@@ -132,7 +126,7 @@ class DictionarySenseTile extends StatelessWidget {
                   border: BorderDirectional(
                     start: BorderSide(
                       width: 2,
-                      color: scheme.primary.withValues(alpha: 0.4),
+                      color: t.brandInk.withValues(alpha: 0.4),
                     ),
                   ),
                 ),
@@ -142,11 +136,7 @@ class DictionarySenseTile extends StatelessWidget {
                   children: [
                     SelectableText(
                       ex.source,
-                      style: tt.bodySmall?.copyWith(
-                        height: 1.4,
-                        fontStyle: FontStyle.italic,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      style: tt.bodySmall?.copyWith(height: 1.4, color: t.ink2),
                     ),
                     if (ex.target != null && ex.target!.trim().isNotEmpty) ...[
                       SizedBox(height: t.space4),
@@ -154,9 +144,7 @@ class DictionarySenseTile extends StatelessWidget {
                         ex.target!,
                         style: tt.bodySmall?.copyWith(
                           height: 1.4,
-                          color: scheme.onSurfaceVariant.withValues(
-                            alpha: 0.85,
-                          ),
+                          color: t.ink3,
                         ),
                       ),
                     ],
@@ -169,10 +157,7 @@ class DictionarySenseTile extends StatelessWidget {
           SizedBox(height: t.space4),
           Text(
             sense.notes!,
-            style: tt.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.35,
-            ),
+            style: tt.bodySmall?.copyWith(color: t.ink2, height: 1.35),
           ),
         ],
       ],

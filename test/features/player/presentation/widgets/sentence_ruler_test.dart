@@ -105,6 +105,114 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('zero duration shows --:-- without lines and never 0:01', (
+    tester,
+  ) async {
+    final positions = StreamController<Duration>.broadcast();
+    addTearDown(positions.close);
+    const zeroChrome = (
+      mediaId: 'm-zero',
+      dexieTargetType: 'Video',
+      mediaType: 'video',
+      mediaTitle: 'Zero duration',
+      thumbnailUrl: null,
+      durationSeconds: 0.0,
+      language: 'en',
+    );
+    final container = ProviderContainer(
+      overrides: [
+        transportSliderPositionProvider.overrideWith((ref) => positions.stream),
+        transcriptLinesForMediaProvider('m-zero')
+            .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+        transcriptLineRecordingCountsProvider('m-zero')
+            .overrideWith((ref) => const <int, int>{}),
+      ],
+    );
+    addTearDown(container.dispose);
+    final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          home: const Scaffold(
+            body: SizedBox(
+              width: 400,
+              child: SentenceRuler(chrome: zeroChrome),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('--:--'), findsOneWidget);
+    expect(find.text('0:01'), findsNothing);
+    final semantics = tester.widgetList<Semantics>(
+      find.descendant(
+        of: find.byType(SentenceRuler),
+        matching: find.byType(Semantics),
+      ),
+    );
+    expect(semantics.any((s) => s.properties.slider == true), isTrue);
+  });
+
+  testWidgets('zero duration falls back to last transcript line end', (
+    tester,
+  ) async {
+    final positions = StreamController<Duration>.broadcast();
+    addTearDown(positions.close);
+    const zeroChrome = (
+      mediaId: 'm-zero-lines',
+      dexieTargetType: 'Video',
+      mediaType: 'video',
+      mediaTitle: 'Zero duration with lines',
+      thumbnailUrl: null,
+      durationSeconds: 0.0,
+      language: 'en',
+    );
+    final container = ProviderContainer(
+      overrides: [
+        transportSliderPositionProvider.overrideWith((ref) => positions.stream),
+        transcriptLinesForMediaProvider('m-zero-lines').overrideWith(
+          (ref) => Stream.value(const [
+            TranscriptLine(text: 'one', startMs: 0, durationMs: 4000),
+            TranscriptLine(text: 'two', startMs: 4000, durationMs: 8000),
+          ]),
+        ),
+        transcriptLineRecordingCountsProvider('m-zero-lines')
+            .overrideWith((ref) => const <int, int>{}),
+      ],
+    );
+    addTearDown(container.dispose);
+    final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          home: const Scaffold(
+            body: SizedBox(
+              width: 400,
+              child: SentenceRuler(chrome: zeroChrome),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('0:12'), findsOneWidget);
+    expect(find.text('0:01'), findsNothing);
+  });
+
   testWidgets('layers paint in progress, tick, thumb order', (tester) async {
     final positions = StreamController<Duration>.broadcast();
     addTearDown(positions.close);

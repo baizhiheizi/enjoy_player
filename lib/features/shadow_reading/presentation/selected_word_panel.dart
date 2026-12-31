@@ -1,21 +1,34 @@
 /// The detail surface for one selected assessment word: word header with
-/// score, model pronunciation and my-clip playback controls, phoneme tiles,
+/// score, two-voice Original / My take playback pills, phoneme tiles,
 /// syllable breakdown, and the localized error explanation.
 library;
 
+import 'dart:async';
+
 import 'package:azure_speech/azure_speech.dart';
-import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
+import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/interaction/haptics.dart';
+import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/platform/mobile_platform.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
+import 'package:enjoy_player/features/pronounce/domain/pronounce_locale.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
-import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
 import 'package:enjoy_player/features/shadow_reading/domain/assessment_word_timing.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_error_messages.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_score_indicators.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
+import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+part 'selected_word_voice_pills.dart';
 
 class SelectedWordPanel extends StatelessWidget {
   const SelectedWordPanel({
@@ -67,10 +80,10 @@ class SelectedWordPanel extends StatelessWidget {
 
     return Container(
       decoration: ShapeDecoration(
-        color: t.paper,
+        color: t.sunk,
         shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: color.withValues(alpha: 0.45)),
+          side: BorderSide(color: t.line),
         ),
       ),
       padding: const EdgeInsets.all(16),
@@ -97,11 +110,7 @@ class SelectedWordPanel extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '/${phonemes.map((p) => p.phoneme).join()}/',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontFamily: kNotoSansFamily,
-                          fontSize: 14,
-                          color: t.ink3,
-                        ),
+                        style: enjoyIpaStyle(context, size: 14, color: t.ink3),
                       ),
                     ],
                   ],
@@ -112,11 +121,12 @@ class SelectedWordPanel extends StatelessWidget {
                 children: [
                   Text(
                     omitted ? '—' : '${acc.round()}',
-                    style: enjoyDisplayStyle(
+                    style: enjoyMonoStyle(
                       context,
-                      size: 30,
+                      size: 22,
+                      weight: FontWeight.w600,
                       color: color,
-                      height: 1,
+                      height: 1.05,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -137,33 +147,21 @@ class SelectedWordPanel extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              PronounceIconButton(
-                text: word.word,
-                localeTag: localeTag,
-                surfaceId: PronounceSurfaceId.assessment,
-                compact: true,
-                beforePlay: beforeModelPronounce,
-              ),
-              const SizedBox(width: 4),
-              EnjoyTappableIcon(
-                tooltip: clipTooltip,
-                semanticLabel: clipTooltip,
-                iconSize: 20,
-                icon: clipPlaying ? EnjoyIcons.stop : EnjoyIcons.speak,
-                color: clipUsable ? t.youInk : t.ink3.withValues(alpha: 0.5),
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(40, 40),
-                  fixedSize: const Size(40, 40),
-                ),
-                onPressed: clipUsable ? onToggleClip : null,
-              ),
-              const SizedBox(width: 4),
               Expanded(
-                child: Text(
-                  clipTooltip,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.bodySmall?.copyWith(color: t.ink3),
+                child: _OriginalWordPill(
+                  text: word.word,
+                  localeTag: localeTag,
+                  beforePlay: beforeModelPronounce,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _MyTakeWordPill(
+                  tooltip: clipTooltip,
+                  label: l10n.assessmentVoiceMyTake,
+                  playing: clipPlaying,
+                  enabled: clipUsable,
+                  onTap: onToggleClip,
                 ),
               ),
             ],
@@ -191,7 +189,7 @@ class SelectedWordPanel extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: ShapeDecoration(
-              color: omitted ? t.sunk : assessmentScoreBackground(t, level),
+              color: omitted ? t.paper : assessmentScoreBackground(t, level),
               shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -271,19 +269,14 @@ class _PhonemeTile extends StatelessWidget {
         children: [
           Text(
             phoneme.phoneme,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              fontFamily: kNotoSansFamily,
-              fontSize: 16,
-              height: 1.2,
-              color: t.ink,
-            ),
+            style: enjoyIpaStyle(context, size: 16, height: 1.2, color: t.ink),
           ),
           const SizedBox(height: 2),
           Text(
             '${score.round()}',
             style: enjoyMonoStyle(
               context,
-              size: 11,
+              size: 12,
               weight: FontWeight.w600,
               color: color,
             ),

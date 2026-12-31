@@ -230,6 +230,7 @@ class _TranscriptLineTileState extends ConsumerState<TranscriptLineTile> {
             primaryPlain: primaryPlain,
             secondaryText: resolvedSecondaryText,
             lineFg: lineFg,
+            focused: focused,
             isActive: widget.isActive,
             selectable: widget.selectable,
             useAligned: useAligned,

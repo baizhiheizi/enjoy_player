@@ -8,6 +8,7 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
@@ -15,7 +16,6 @@ import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_json.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_flow.dart';
-import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_take_bits.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,16 +54,18 @@ class RecordingAssessmentButton extends ConsumerWidget {
   const RecordingAssessmentButton({
     required this.row,
     required this.echoActive,
+    this.takeNumber,
     super.key,
   });
 
   final RecordingRow row;
   final bool echoActive;
+  final int? takeNumber;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     final assessmentSupported = takeAssessmentSupported(ref, row);
     final canInteract =
         echoActive && takeIsPlayable(row) && assessmentSupported;
@@ -83,18 +85,8 @@ class RecordingAssessmentButton extends ConsumerWidget {
             hasStored ? l10n.assessmentView : l10n.assessmentRun,
           );
 
-    final Color? bg = score != null
-        ? assessmentScoreBackground(
-            EnjoyThemeTokens.of(context),
-            assessmentScoreLevel(score),
-          )
-        : null;
-    final Color fg = score != null
-        ? assessmentScoreColor(
-            EnjoyThemeTokens.of(context),
-            assessmentScoreLevel(score),
-          )
-        : scheme.onSurfaceVariant;
+    final Color? bg = score != null ? t.sunk : null;
+    final Color fg = score != null ? t.ink : t.ink2;
 
     void runAssess() {
       unawaited(
@@ -103,6 +95,7 @@ class RecordingAssessmentButton extends ConsumerWidget {
           ref: ref,
           l10n: l10n,
           row: row,
+          takeNumber: takeNumber,
         ),
       );
     }
@@ -127,22 +120,21 @@ class RecordingAssessmentButton extends ConsumerWidget {
                   color: bg ?? Colors.transparent,
                   child: Center(
                     child: isAssessing
-                        ? LoadingIcon(size: 18, color: scheme.primary)
+                        ? LoadingIcon(size: 18, color: t.brandInk)
                         : score != null
                         ? Text(
                             '$score',
-                            style: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(
-                                  color: fg,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            style: enjoyMonoStyle(
+                              context,
+                              size: 13.5,
+                              weight: FontWeight.w600,
+                              color: fg,
+                            ),
                           )
                         : Icon(
                             EnjoyIcons.sparkleFill,
                             size: 20,
-                            color: canInteract
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant,
+                            color: canInteract ? t.youInk : t.ink3,
                           ),
                   ),
                 ),

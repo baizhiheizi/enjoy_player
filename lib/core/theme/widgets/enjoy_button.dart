@@ -3,6 +3,7 @@ library;
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'enjoy_button_press_feedback.dart';
@@ -231,7 +232,7 @@ class _EnjoyButtonState extends State<EnjoyButton>
           tt.labelLarge?.copyWith(
             fontSize: fontSize,
             fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
+            letterSpacing: enjoyLetterSpacing(context, -0.1),
           ),
         ),
         iconSize: WidgetStatePropertyAll(iconSize),

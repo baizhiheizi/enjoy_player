@@ -14,7 +14,6 @@ import 'package:enjoy_player/features/craft/application/craft_entries_state.dart
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_sentences.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +31,7 @@ class CraftHeroExpressionText extends StatefulWidget {
     required this.onTapFlaggedWord,
     this.onTapSentence,
     this.feedback,
+    this.phonemizeVariant,
     super.key,
   });
 
@@ -42,6 +42,7 @@ class CraftHeroExpressionText extends StatefulWidget {
   final CraftMiniEchoFeedback? feedback;
   final ValueChanged<int?> onTapFlaggedWord;
   final ValueChanged<Duration>? onTapSentence;
+  final CraftPhonemizeFn? phonemizeVariant;
 
   @override
   State<CraftHeroExpressionText> createState() =>
@@ -55,7 +56,7 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
   @override
   void initState() {
     super.initState();
-    _scheduleLargeAlignmentDecode();
+    _scheduleAsyncIpaWork();
   }
 
   @override
@@ -63,31 +64,48 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.entry.alignmentJson != widget.entry.alignmentJson ||
         oldWidget.entry.activeVariant != widget.entry.activeVariant ||
+        oldWidget.entry.targetLanguage != widget.entry.targetLanguage ||
         oldWidget.text != widget.text ||
         oldWidget.showIpa != widget.showIpa ||
         oldWidget.feedback != widget.feedback ||
         (oldWidget.onTapSentence == null) != (widget.onTapSentence == null)) {
-      _scheduleLargeAlignmentDecode();
+      _scheduleAsyncIpaWork();
     }
   }
 
-  void _scheduleLargeAlignmentDecode() {
+  void _scheduleAsyncIpaWork() {
     final alignmentJson = widget.entry.alignmentJson;
-    if (alignmentJson == null ||
-        alignmentJson.length <= kGatedJsonDecodeChars) {
-      return;
-    }
-    final needsIpa =
-        widget.showIpa && widget.entry.activeVariant == CraftVariant.natural;
-    final needsSentences = widget.onTapSentence != null;
-    if (!needsIpa && !needsSentences) return;
+    final needsLargeDecode =
+        alignmentJson != null && alignmentJson.length > kGatedJsonDecodeChars;
+    final needsNaturalIpa =
+        needsLargeDecode &&
+        widget.showIpa &&
+        widget.entry.activeVariant == CraftVariant.natural;
+    final needsSentences = needsLargeDecode && widget.onTapSentence != null;
+    final needsVariantPhonemize =
+        widget.showIpa &&
+        widget.entry.activeVariant != CraftVariant.natural &&
+        widget.text.trim().isNotEmpty &&
+        peekOrDeriveCraftAlignedWordsForEntry(widget.entry, widget.feedback) ==
+            null &&
+        !hasCraftPhonemizedWordsCacheEntry(
+          widget.entry.targetLanguage,
+          widget.text,
+        );
+    if (!needsNaturalIpa && !needsSentences && !needsVariantPhonemize) return;
     final gen = ++_decodeGeneration;
     unawaited(() async {
       final futures = <Future<Object?>>[
-        if (needsIpa)
+        if (needsNaturalIpa)
           craftAlignedWordsForEntryGated(widget.entry, widget.feedback),
         if (needsSentences)
           craftAlignedSentencesForEntryGated(widget.entry, text: widget.text),
+        if (needsVariantPhonemize)
+          resolveCraftPhonemizedWords(
+            widget.entry.targetLanguage,
+            widget.text,
+            phonemize: widget.phonemizeVariant,
+          ),
       ];
       await Future.wait(futures);
       if (!mounted || gen != _decodeGeneration) return;
@@ -171,7 +189,16 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
     final wordSize = widget.isWide ? 24.0 : 21.0;
     final azureWords = widget.feedback?.detail?.primaryNBest?.words ?? const [];
     final alignedWords = widget.showIpa
-        ? peekOrDeriveCraftAlignedWordsForEntry(widget.entry, widget.feedback)
+        ? (peekOrDeriveCraftAlignedWordsForEntry(
+                widget.entry,
+                widget.feedback,
+              ) ??
+              (widget.entry.activeVariant != CraftVariant.natural
+                  ? peekCraftPhonemizedWords(
+                      widget.entry.targetLanguage,
+                      widget.text,
+                    )
+                  : null))
         : null;
     final sentences = widget.onTapSentence != null
         ? peekOrDeriveCraftAlignedSentencesForEntry(
@@ -189,7 +216,7 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
         color: t.ink,
         height: 1.25,
       );
-      final ipaSize = widget.isWide ? 12.5 : 11.5;
+      final ipaSize = widget.isWide ? 12.0 : 11.5;
       final azureIndices = matchAzureAssessmentWordIndices([
         for (final w in alignedWords) w.text,
       ], azureWords);
@@ -225,7 +252,13 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
           ),
         );
       }
-      return Wrap(spacing: wordSize * 0.26, runSpacing: 10, children: children);
+      return SelectionArea(
+        child: Wrap(
+          spacing: widget.isWide ? 10 : 8,
+          runSpacing: 12,
+          children: children,
+        ),
+      );
     }
 
     final baseStyle = enjoyDisplayStyle(
@@ -406,15 +439,18 @@ class _CraftHeroExpressionTextState extends State<CraftHeroExpressionText> {
               : wordStyle,
         ),
         if (ipa != null && ipa.isNotEmpty)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(top: 2, start: 1),
-            child: Text(
-              ipa,
-              maxLines: 1,
-              style: transcriptIpaTextStyle(
-                wordStyle,
-                flagged ? t.youInk : t.ink3,
-                fontSize: ipaSize,
+          SelectionContainer.disabled(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(top: 3, start: 1),
+              child: Text(
+                ipa,
+                softWrap: true,
+                style: enjoyIpaStyle(
+                  context,
+                  size: ipaSize,
+                  height: 1.15,
+                  color: flagged ? t.youInk : t.ink3.withValues(alpha: 0.85),
+                ),
               ),
             ),
           ),

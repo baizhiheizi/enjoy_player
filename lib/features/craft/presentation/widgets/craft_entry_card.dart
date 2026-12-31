@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -7,10 +8,12 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_compact_peek_card.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_more_menu.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_notes_section.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_playback_controls.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_source_header.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_hero_expression_text.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_streaming_placeholder.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -31,6 +34,7 @@ class CraftEntryCard extends StatefulWidget {
     required this.isPlayingTake,
     this.isWide = false,
     this.showIpa = true,
+    this.defaultNotesExpanded = true,
     this.streamingStatus,
     this.miniEchoFeedback,
     this.playTooltip,
@@ -40,17 +44,20 @@ class CraftEntryCard extends StatefulWidget {
     required this.onPlay,
     required this.onPlaySlow,
     required this.onSelectVariant,
+    this.onSelectVariantWithSpeed,
     required this.onToggleMiniEcho,
     this.onCancelMiniEcho,
     required this.onToggleTakePlayback,
     required this.onViewAssessment,
     this.onTapSentence,
     this.onTapSentenceSlow,
+    this.onTapSentenceWithSpeed,
     required this.onFocus,
     required this.onSaveChunk,
     this.onSaveToLibrary,
     this.onDownloadAudio,
     required this.onEditSource,
+    this.readEditFailure,
     required this.onDelete,
   });
 
@@ -66,6 +73,7 @@ class CraftEntryCard extends StatefulWidget {
   final bool isPlayingTake;
   final bool isWide;
   final bool showIpa;
+  final bool defaultNotesExpanded;
   final String? streamingStatus;
   final CraftMiniEchoFeedback? miniEchoFeedback;
   final String? playTooltip;
@@ -75,17 +83,21 @@ class CraftEntryCard extends StatefulWidget {
   final VoidCallback onPlay;
   final VoidCallback onPlaySlow;
   final ValueChanged<CraftVariant> onSelectVariant;
+  final void Function(CraftVariant variant, double speed)?
+  onSelectVariantWithSpeed;
   final VoidCallback onToggleMiniEcho;
   final VoidCallback? onCancelMiniEcho;
   final VoidCallback onToggleTakePlayback;
   final ValueChanged<int?> onViewAssessment;
   final ValueChanged<Duration>? onTapSentence;
   final ValueChanged<Duration>? onTapSentenceSlow;
+  final void Function(Duration offset, double speed)? onTapSentenceWithSpeed;
   final VoidCallback onFocus;
   final Future<bool> Function(CraftHighlight highlight) onSaveChunk;
   final Future<void> Function()? onSaveToLibrary;
   final Future<void> Function()? onDownloadAudio;
   final CraftEditSourceCallback onEditSource;
+  final CraftFailure? Function()? readEditFailure;
   final VoidCallback onDelete;
 
   @override
@@ -93,14 +105,18 @@ class CraftEntryCard extends StatefulWidget {
 }
 
 class _CraftEntryCardState extends State<CraftEntryCard> {
-  bool _notesExpanded = true;
-  double _preferredSpeed = kCraftNormalSpeed;
+  late bool _notesExpanded = widget.defaultNotesExpanded;
+  late double _preferredSpeed = widget.isPlaying
+      ? normalizeCraftPlaybackSpeed(widget.playingSpeed)
+      : kCraftNormalSpeed;
   final Set<String> _savedPhrases = {};
 
   @override
   void didUpdateWidget(CraftEntryCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.isPlaying && !oldWidget.isPlaying) {
+    if (widget.isPlaying &&
+        (!oldWidget.isPlaying ||
+            widget.playingSpeed != oldWidget.playingSpeed)) {
       _preferredSpeed = normalizeCraftPlaybackSpeed(widget.playingSpeed);
     }
   }
@@ -135,13 +151,33 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
     }
   }
 
+  void _handleSelectVariant(CraftVariant variant) {
+    final withSpeed = widget.onSelectVariantWithSpeed;
+    if (withSpeed != null) {
+      withSpeed(variant, _preferredSpeed);
+      return;
+    }
+    widget.onSelectVariant(variant);
+  }
+
   ValueChanged<Duration>? _resolveSentenceTapHandler() {
+    final onTapWithSpeed = widget.onTapSentenceWithSpeed;
     final onTap = widget.onTapSentence;
     final onTapSlow = widget.onTapSentenceSlow;
-    if (onTap == null && onTapSlow == null) return null;
-    if (!widget.isPlaying &&
-        isCraftSlowSpeed(_preferredSpeed) &&
-        onTapSlow != null) {
+    if (onTapWithSpeed == null && onTap == null && onTapSlow == null) {
+      return null;
+    }
+    if (widget.isPlaying) {
+      if (onTap != null) return onTap;
+      if (onTapWithSpeed != null) {
+        return (offset) => onTapWithSpeed(offset, widget.playingSpeed);
+      }
+      return onTapSlow;
+    }
+    if (onTapWithSpeed != null) {
+      return (offset) => onTapWithSpeed(offset, _preferredSpeed);
+    }
+    if (isCraftSlowSpeed(_preferredSpeed) && onTapSlow != null) {
       return onTapSlow;
     }
     return onTap ?? onTapSlow;
@@ -160,18 +196,20 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
   Future<void> _saveAllChunks() async {
     final l10n = AppLocalizations.of(context)!;
     var savedCount = 0;
+    String? lastPhrase;
     for (final h in widget.entry.highlights) {
       final ok = await widget.onSaveChunk(h);
       if (ok && mounted) {
         savedCount++;
+        lastPhrase = h.phrase;
         setState(() => _savedPhrases.add(h.phrase));
       }
     }
     if (!mounted || savedCount == 0) return;
-    AppNotice.success(
-      context,
-      l10n.craftChunkSaved(widget.entry.highlights.first.phrase),
-    );
+    final message = savedCount == 1
+        ? l10n.craftChunkSaved(lastPhrase!)
+        : l10n.craftAllChunksSaved(savedCount);
+    AppNotice.success(context, message);
   }
 
   @override
@@ -195,7 +233,6 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
     }
 
     final t = EnjoyThemeTokens.of(context);
-    final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
     final activeText = entry.activeText;
     final hasTake =
@@ -214,6 +251,14 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
     final speedIsSlow = widget.isPlaying
         ? isCraftSlowSpeed(widget.playingSpeed)
         : isCraftSlowSpeed(_preferredSpeed);
+    final borderColor = widget.isRecordingEcho
+        ? t.you
+        : (widget.isDailyEchoFocused ? t.youLine : t.line);
+    final borderWidth = (widget.isRecordingEcho || widget.isDailyEchoFocused)
+        ? 1.5
+        : 1.0;
+
+    final sourceContent = CraftEntrySourceHeader(entry: entry);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -224,10 +269,7 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
           color: t.paper,
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(t.radiusCard),
-            side: BorderSide(
-              color: widget.isRecordingEcho ? t.you : t.youLine,
-              width: widget.isRecordingEcho ? 1.5 : 1.0,
-            ),
+            side: BorderSide(color: borderColor, width: borderWidth),
           ),
           shadows: t.shadowLift,
         ),
@@ -237,77 +279,52 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (entry.inputMode == CraftInputMode.l2Polish) ...[
-                  Container(
-                    margin: const EdgeInsetsDirectional.only(top: 1, end: 6),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: ShapeDecoration(
-                      color: t.brandSoft,
-                      shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(t.radiusXs),
-                      ),
-                    ),
-                    child: Text(
-                      l10n.craftUpgradeDiffLabel,
-                      style: tt.labelSmall?.copyWith(
-                        color: t.brandInk,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(top: 2, end: 6),
-                    child: Icon(
-                      entry.inputKind == CraftInputKind.voice
-                          ? EnjoyIcons.mic
-                          : EnjoyIcons.edit,
-                      size: 13,
-                      color: t.ink3,
-                    ),
-                  ),
-                ],
                 Expanded(
-                  child: Text(
-                    entry.sourceText,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.bodySmall?.copyWith(
-                      color: t.ink3,
-                      decoration: entry.inputMode == CraftInputMode.l2Polish
-                          ? TextDecoration.lineThrough
-                          : null,
-                    ),
-                  ),
+                  child: entry.isStreaming
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: sourceContent,
+                        )
+                      : Tooltip(
+                          message: l10n.craftEditSourceTitle,
+                          child: EnjoyPressable(
+                            key: ValueKey('craft-edit-source-${entry.id}'),
+                            borderRadius: BorderRadius.circular(t.radiusXs),
+                            semanticsLabel: l10n.craftEditSourceTitle,
+                            onTap: () {
+                              widget.onFocus();
+                              unawaited(
+                                showCraftEntryEditSourceDialog(
+                                  context,
+                                  entry: entry,
+                                  onEditSource: widget.onEditSource,
+                                  readFailure: widget.readEditFailure,
+                                ),
+                              );
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 4,
+                              ),
+                              child: sourceContent,
+                            ),
+                          ),
+                        ),
                 ),
                 if (!entry.isStreaming) ...[
-                  EnjoyIconButton(
-                    key: ValueKey('craft-edit-source-${entry.id}'),
-                    icon: EnjoyIcons.pencil,
-                    tooltip: l10n.craftEditSourceTitle,
-                    size: 28,
-                    variant: EnjoyButtonVariant.ghost,
-                    onPressed: () => unawaited(
-                      showCraftEntryEditSourceDialog(
-                        context,
-                        entry: entry,
-                        onEditSource: widget.onEditSource,
-                      ),
-                    ),
-                  ),
+                  SizedBox(width: t.space4),
                   EnjoyIconButton(
                     icon: EnjoyIcons.more,
                     tooltip: l10n.craftMoreActionsTooltip,
-                    size: 28,
+                    size: widget.isWide ? 36 : 44,
                     variant: EnjoyButtonVariant.ghost,
                     onPressed: () => unawaited(
                       showCraftEntryMoreMenu(
                         context,
                         entry: entry,
                         onEditSource: widget.onEditSource,
+                        readEditFailure: widget.readEditFailure,
                         onDelete: widget.onDelete,
                         onSaveAllChunks: _saveAllChunks,
                         onSaveToLibrary: widget.onSaveToLibrary,
@@ -342,7 +359,7 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
                   value: availableVariants.contains(entry.activeVariant)
                       ? entry.activeVariant
                       : CraftVariant.natural,
-                  onChanged: widget.onSelectVariant,
+                  onChanged: _handleSelectVariant,
                   segments: [
                     for (final variant in availableVariants)
                       EnjoySegment(
@@ -387,6 +404,7 @@ class _CraftEntryCardState extends State<CraftEntryCard> {
                     ?.pronunciationAssessment
                     .prosodyScore
                     ?.round(),
+                isWide: widget.isWide,
                 playTooltip: widget.playTooltip,
                 recordTooltip: widget.recordTooltip,
                 replayTooltip: widget.replayTooltip,

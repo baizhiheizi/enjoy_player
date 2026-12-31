@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/ai/domain/models/dictionary_result.dart';
 import 'package:enjoy_player/features/ai/presentation/widgets/dictionary_senses_view.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +70,9 @@ void main() {
   testWidgets('pins the canonical sense typography', (tester) async {
     await tester.pumpWidget(_wrap(const DictionarySensesView(result: _result)));
 
+    final ipa = tester.widget<Text>(find.text('/rʌn/'));
+    expect(ipa.style?.fontFamily, kNotoSansFamily);
+
     final definition = tester.widget<SelectableText>(
       find.ancestor(
         of: find.text('move faster than walking'),
@@ -83,7 +87,8 @@ void main() {
         matching: find.byType(SelectableText),
       ),
     );
-    expect(source.style?.fontStyle, FontStyle.italic);
+    expect(source.style?.fontStyle, isNull);
+    expect(source.style?.height, 1.4);
   });
 
   testWidgets('renders no sense tiles for an empty senses list', (

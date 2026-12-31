@@ -4,6 +4,7 @@ library;
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shared chrome for secondary routes (replaces ad-hoc [AppBar] / custom back rows).
@@ -62,7 +63,7 @@ class EnjoySubpageAppBar extends StatelessWidget
               style: tt.titleMedium?.copyWith(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                letterSpacing: -0.25,
+                letterSpacing: enjoyLetterSpacing(context, -0.25),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

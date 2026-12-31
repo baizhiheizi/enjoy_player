@@ -11,7 +11,8 @@ import 'package:enjoy_player/features/shadow_reading/presentation/score_level.da
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Key for the word chip colors: the three score hues plus omitted words.
+/// Key for the word chip cues: score tiers plus omission, insertion, and
+/// wavy mispronunciation markers.
 class AssessmentWordLegend extends StatelessWidget {
   const AssessmentWordLegend({super.key});
 
@@ -22,7 +23,7 @@ class AssessmentWordLegend extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelSmall
         ?.copyWith(fontSize: 11.5, color: t.ink3);
 
-    Widget entry(Color color, String label) => Row(
+    Widget dotEntry(Color color, String label) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
@@ -35,14 +36,45 @@ class AssessmentWordLegend extends StatelessWidget {
       ],
     );
 
+    Widget styledEntry({
+      required String label,
+      required Color color,
+      required TextDecoration decoration,
+      TextDecorationStyle? decorationStyle,
+    }) => Text(
+      label,
+      style: style?.copyWith(
+        color: color,
+        decoration: decoration,
+        decorationStyle: decorationStyle,
+        decorationColor: color,
+      ),
+    );
+
     return Wrap(
-      spacing: 14,
+      spacing: 12,
       runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        entry(t.scoreGood, l10n.assessmentLevelGood),
-        entry(t.scoreWarn, l10n.assessmentLevelFair),
-        entry(t.scoreBad, l10n.assessmentLevelPoor),
-        entry(t.ink3, l10n.assessmentErrorTypeOmission),
+        dotEntry(t.scoreGood, l10n.assessmentLevelGood),
+        dotEntry(t.scoreWarn, l10n.assessmentLevelFair),
+        dotEntry(t.scoreBad, l10n.assessmentLevelPoor),
+        styledEntry(
+          label: l10n.assessmentErrorTypeOmission,
+          color: t.ink3,
+          decoration: TextDecoration.lineThrough,
+        ),
+        styledEntry(
+          label: l10n.assessmentErrorTypeInsertion,
+          color: t.scoreBad,
+          decoration: TextDecoration.lineThrough,
+        ),
+        styledEntry(
+          label: l10n.assessmentErrorTypeMispronunciation,
+          color: t.scoreWarn,
+          decoration: TextDecoration.underline,
+          decorationStyle: TextDecorationStyle.wavy,
+        ),
       ],
     );
   }

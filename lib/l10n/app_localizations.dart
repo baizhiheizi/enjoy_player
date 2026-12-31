@@ -2081,12 +2081,6 @@ abstract class AppLocalizations {
   /// **'Pronunciation assessment'**
   String get assessmentTitle;
 
-  /// No description provided for @assessmentDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Detailed scoring for your reading.'**
-  String get assessmentDescription;
-
   /// No description provided for @assessmentRun.
   ///
   /// In en, this message translates to:
@@ -7184,18 +7178,6 @@ abstract class AppLocalizations {
   /// **'Record again'**
   String get playerDictationRecordAgain;
 
-  /// Voice-mode CTA in the Dictation panel (touch platforms have no keyboard shortcuts).
-  ///
-  /// In en, this message translates to:
-  /// **'Record retelling'**
-  String get playerDictationRecordRetelling;
-
-  /// Voice-mode CTA in the Dictation panel on desktop, where the R hotkey works.
-  ///
-  /// In en, this message translates to:
-  /// **'Record retelling (R)'**
-  String get playerDictationRecordRetellingHotkey;
-
   /// No description provided for @playerDictationHeaderListen.
   ///
   /// In en, this message translates to:
@@ -7505,7 +7487,7 @@ abstract class AppLocalizations {
   /// No description provided for @craftTapRecordHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap to shadow'**
+  /// **'Shadow'**
   String get craftTapRecordHint;
 
   /// No description provided for @craftRecordingLabel.
@@ -9016,6 +8998,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get craftDiscardUpload;
+
+  /// Two-voice pill label for playing the original model pronunciation of a word.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get assessmentVoiceOriginal;
+
+  /// Two-voice pill label for playing the learner's own recorded clip of a word.
+  ///
+  /// In en, this message translates to:
+  /// **'My take'**
+  String get assessmentVoiceMyTake;
+
+  /// Calm empty state inside the pitch contour card when no voiced pitch frames were detected.
+  ///
+  /// In en, this message translates to:
+  /// **'No voiced pitch detected'**
+  String get pitchContourEmpty;
+
+  /// No description provided for @craftNotesTipHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Expression tip'**
+  String get craftNotesTipHeader;
+
+  /// No description provided for @craftAllChunksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Saved 1 phrase to Vocabulary} other{Saved {count} phrases to Vocabulary}}'**
+  String craftAllChunksSaved(int count);
+
+  /// No description provided for @craftReleaseToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to review draft'**
+  String get craftReleaseToReview;
+
+  /// No description provided for @craftDraftLimitReachedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording reached the time limit and stopped automatically.'**
+  String get craftDraftLimitReachedNotice;
+
+  /// No description provided for @highlightsClipModeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip'**
+  String get highlightsClipModeAction;
+
+  /// No description provided for @transcriptJumpToCurrentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to current line'**
+  String get transcriptJumpToCurrentLine;
+
+  /// No description provided for @remixAudioGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating audio…'**
+  String get remixAudioGenerating;
+
+  /// Subtitle inside the desktop share practice poster preview modal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or share a poster card of your shadow-reading quote and practice stats.'**
+  String get practicePosterPreviewSubtitle;
 }
 
 class _AppLocalizationsDelegate

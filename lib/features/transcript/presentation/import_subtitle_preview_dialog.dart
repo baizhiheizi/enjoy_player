@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -191,35 +192,25 @@ class _SubtitlePreviewContentState extends State<_SubtitlePreviewContent> {
               style: theme.textTheme.bodySmall?.copyWith(color: t.ink3),
             ),
             SizedBox(height: t.space12),
-            Wrap(
-              spacing: t.space8,
-              runSpacing: t.space8,
-              children: [
-                ChoiceChip(
-                  label: Text(l10n.subtitlesImportSplitModeSplit),
-                  selected: _splitEnabled,
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(() {
-                        _splitEnabled = true;
-                        _validationError = null;
-                      });
-                    }
-                  },
+            EnjoySegmentedControl<bool>(
+              expand: true,
+              value: _splitEnabled,
+              segments: [
+                EnjoySegment<bool>(
+                  value: true,
+                  label: l10n.subtitlesImportSplitModeSplit,
                 ),
-                ChoiceChip(
-                  label: Text(l10n.subtitlesImportSplitModeSingle),
-                  selected: !_splitEnabled,
-                  onSelected: (selected) {
-                    if (selected) {
-                      setState(() {
-                        _splitEnabled = false;
-                        _validationError = null;
-                      });
-                    }
-                  },
+                EnjoySegment<bool>(
+                  value: false,
+                  label: l10n.subtitlesImportSplitModeSingle,
                 ),
               ],
+              onChanged: (next) {
+                setState(() {
+                  _splitEnabled = next;
+                  _validationError = null;
+                });
+              },
             ),
             SizedBox(height: t.space12),
             EnjoyLabeledField(
@@ -240,12 +231,14 @@ class _SubtitlePreviewContentState extends State<_SubtitlePreviewContent> {
                   textCapitalization: TextCapitalization.none,
                 ),
               ),
+              SizedBox(height: t.space4),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
+                child: EnjoyButton.ghost(
+                  size: EnjoyButtonSize.small,
                   onPressed: _swapTracks,
-                  icon: const Icon(EnjoyIcons.swap, size: 18),
-                  label: Text(l10n.subtitlesImportSwapTracks),
+                  icon: EnjoyIcons.swap,
+                  child: Text(l10n.subtitlesImportSwapTracks),
                 ),
               ),
               if (samples.isNotEmpty) ...[

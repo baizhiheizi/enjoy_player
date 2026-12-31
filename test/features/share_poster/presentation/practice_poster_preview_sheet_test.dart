@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
@@ -321,6 +323,64 @@ void main() {
 
       expect(fakeEngine.screenshotCalls, 0);
       expect(find.byType(PracticePosterWidget), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
     },
   );
+
+  testWidgets('renders wide 2-column desktop modal with Close and Retry', (
+    tester,
+  ) async {
+    await _seedVideo(db, 'v-desktop');
+    await _seedRecording(db, 'r-d1', 'v-desktop');
+    await _seedTranscript(db, transcriptId: 't-d1', targetId: 'v-desktop');
+
+    await tester.binding.setSurfaceSize(const Size(1280, 820));
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('en'),
+          home: _LauncherBody(mediaId: 'v-desktop'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
+    expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
+    expect(find.text('Share your practice'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(PracticePosterWidget), findsOneWidget);
+    expect(
+      find.text(
+        'Save or share a poster card of your shadow-reading quote and practice stats.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is FittedBox && w.fit == BoxFit.scaleDown,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Close'), findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PracticePosterWidget), findsNothing);
+  });
 }

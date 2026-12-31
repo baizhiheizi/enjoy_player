@@ -1115,9 +1115,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assessmentTitle => 'تقييم النطق';
 
   @override
-  String get assessmentDescription => 'تقييم مفصّل لقراءتك.';
-
-  @override
   String get assessmentRun => 'تشغيل تقييم النطق';
 
   @override
@@ -4007,12 +4004,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerDictationRecordAgain => 'تسجيل مرة أخرى';
 
   @override
-  String get playerDictationRecordRetelling => 'تسجيل الإعادة';
-
-  @override
-  String get playerDictationRecordRetellingHotkey => 'تسجيل الإعادة (R)';
-
-  @override
   String get playerDictationHeaderListen => 'إملاء — استمع وأعد';
 
   @override
@@ -4179,7 +4170,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get craftFullReportAction => 'التقرير الكامل';
 
   @override
-  String get craftTapRecordHint => 'اضغط للترديد';
+  String get craftTapRecordHint => 'ترديد';
 
   @override
   String get craftRecordingLabel => 'جارٍ التسجيل…';
@@ -5089,4 +5080,51 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => 'تجاهل';
+
+  @override
+  String get assessmentVoiceOriginal => 'الأصلي';
+
+  @override
+  String get assessmentVoiceMyTake => 'تسجيلي';
+
+  @override
+  String get pitchContourEmpty => 'لم يتم اكتشاف نبرة صوتية';
+
+  @override
+  String get craftNotesTipHeader => 'نصيحة للتعبير';
+
+  @override
+  String craftAllChunksSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'حُفظ $count تعبير في المفردات',
+      many: 'حُفظ $count تعبيرًا في المفردات',
+      few: 'حُفظت $count تعبيرات في المفردات',
+      two: 'حُفظ تعبيران في المفردات',
+      one: 'حُفظ تعبير واحد في المفردات',
+      zero: 'لم يُحفظ أي تعبير',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get craftReleaseToReview => 'اترك لمراجعة المسودة';
+
+  @override
+  String get craftDraftLimitReachedNotice =>
+      'بلغ التسجيل الحد الأقصى للمدة وتوقف تلقائيًا.';
+
+  @override
+  String get highlightsClipModeAction => 'مقطع';
+
+  @override
+  String get transcriptJumpToCurrentLine => 'العودة للجملة الحالية';
+
+  @override
+  String get remixAudioGenerating => 'جارٍ إنشاء الصوت…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      'احفظ أو شارك بطاقة ملصق تتضمن اقتباس الترديد وإحصاءات التدريب.';
 }

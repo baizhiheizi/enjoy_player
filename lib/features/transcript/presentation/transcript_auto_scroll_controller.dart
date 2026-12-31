@@ -11,6 +11,7 @@ import 'package:enjoy_player/features/player/application/echo_mode_provider.dart
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,9 +69,11 @@ final class TranscriptAutoScrollController {
   int _activeLineScrollKeyIndex = -1;
 
   bool _suppressAutoScroll = false;
+  final ValueNotifier<bool> _jumpChipVisible = ValueNotifier<bool>(false);
   double? _expectedConvergenceOffset;
 
   ScrollController get scrollController => _scrollController;
+  ValueListenable<bool> get autoScrollSuppressed => _jumpChipVisible;
 
   @visibleForTesting
   int get debugLastConvergenceSteps => _lastConvergenceSteps;
@@ -78,6 +81,7 @@ final class TranscriptAutoScrollController {
   void dispose() {
     _scrollGeneration++;
     _expectedConvergenceOffset = null;
+    _jumpChipVisible.dispose();
     _scrollController.dispose();
   }
 
@@ -95,6 +99,7 @@ final class TranscriptAutoScrollController {
   /// Re-enables auto-follow after the user manually scrolled away.
   void resumeAutoFollow() {
     _suppressAutoScroll = false;
+    _jumpChipVisible.value = false;
   }
 
   GlobalKey scrollKeyForEcho(EchoState echo) {
@@ -131,12 +136,15 @@ final class TranscriptAutoScrollController {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!isMounted()) return;
           final activeIdx = ref().read(activeCueIndexProvider(mediaId()));
-          if (!_isActiveCueVisible(activeIdx)) {
+          final visible = _isActiveCueVisible(activeIdx);
+          if (!visible) {
             _suppressAutoScroll = false;
           }
+          _jumpChipVisible.value = !visible;
         });
       } else {
         _suppressAutoScroll = true;
+        _jumpChipVisible.value = true;
         _scrollGeneration++;
         _expectedConvergenceOffset = null;
       }
@@ -348,12 +356,9 @@ final class TranscriptAutoScrollController {
     }
 
     final range = _builtLineRange();
-    if (range == null) {
-      _lastConvergenceSteps = step;
-      return;
-    }
-    if (targetLineIndex >= range.firstLine &&
-        targetLineIndex <= range.lastLine) {
+    if (range == null ||
+        (targetLineIndex >= range.firstLine &&
+            targetLineIndex <= range.lastLine)) {
       _lastConvergenceSteps = step;
       return;
     }
@@ -370,43 +375,34 @@ final class TranscriptAutoScrollController {
     final avgHeight = (range.span / range.itemCount).clamp(20.0, 400.0);
     final alignAdjust =
         alignment * pos.viewportDimension * kTranscriptScrollEstimateFactor;
-
-    var nextLow = lowBound;
-    var nextHigh = highBound;
-    double rawTarget;
-    if (targetLineIndex < range.firstLine) {
-      nextHigh = nextHigh == null ? current : math.min(nextHigh, current);
-      rawTarget =
-          range.firstOffset -
-          (range.firstLine - targetLineIndex) * avgHeight -
-          alignAdjust;
-    } else {
-      nextLow = nextLow == null ? current : math.max(nextLow, current);
-      rawTarget =
-          range.lastOffset +
-          (targetLineIndex - range.lastLine) * avgHeight -
-          alignAdjust;
-    }
-
+    final below = targetLineIndex < range.firstLine;
+    final nextLow = below
+        ? lowBound
+        : (lowBound == null ? current : math.max(lowBound, current));
+    final nextHigh = below
+        ? (highBound == null ? current : math.min(highBound, current))
+        : highBound;
+    final rawTarget = below
+        ? range.firstOffset -
+              (range.firstLine - targetLineIndex) * avgHeight -
+              alignAdjust
+        : range.lastOffset +
+              (targetLineIndex - range.lastLine) * avgHeight -
+              alignAdjust;
     final lo = (nextLow ?? 0.0).clamp(0.0, maxExtent);
     final hi = (nextHigh ?? maxExtent).clamp(0.0, maxExtent);
-    if (lo > hi) {
-      _lastConvergenceSteps = step;
-      return;
-    }
-    var target = rawTarget.clamp(lo, hi);
-    if ((target - current).abs() < 1.0 && (hi - lo) >= 2.0) {
+    var target = lo <= hi ? rawTarget.clamp(lo, hi) : current;
+    if (lo <= hi && (target - current).abs() < 1.0 && (hi - lo) >= 2.0) {
       target = (lo + hi) / 2.0;
     }
-    if ((target - current).abs() < 1.0) {
+    if (lo > hi || (target - current).abs() < 1.0) {
       _lastConvergenceSteps = step;
       return;
     }
-
     _scrollController.jumpTo(target);
     _expectedConvergenceOffset = _scrollController.position.pixels;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _convergeToTarget(
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _convergeToTarget(
         key,
         targetLineIndex: targetLineIndex,
         alignment: alignment,
@@ -415,8 +411,8 @@ final class TranscriptAutoScrollController {
         step: step + 1,
         lowBound: nextLow,
         highBound: nextHigh,
-      );
-    });
+      ),
+    );
   }
 
   void _ensureTargetVisible(
@@ -438,11 +434,9 @@ final class TranscriptAutoScrollController {
       );
       return;
     }
-
     _jumpToLineIndexEstimate(estimateLineIndex, alignment: alignment);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _convergeToTarget(
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _convergeToTarget(
         key,
         targetLineIndex: estimateLineIndex,
         alignment: alignment,
@@ -451,8 +445,8 @@ final class TranscriptAutoScrollController {
         step: 1,
         lowBound: null,
         highBound: null,
-      );
-    });
+      ),
+    );
   }
 
   void _performTranscriptScroll({required int generation}) {
@@ -476,7 +470,7 @@ final class TranscriptAutoScrollController {
 
     final active = ref().read(activeCueIndexProvider(mediaId()));
     if (active < 0) return;
-
+    _jumpChipVisible.value = false;
     _ensureTargetVisible(
       scrollKeyForActiveLine(active),
       estimateLineIndex: active,

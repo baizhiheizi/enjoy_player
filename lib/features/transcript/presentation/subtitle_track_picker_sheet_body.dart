@@ -161,9 +161,10 @@ Widget buildSheetHeader(BuildContext context, EnjoyThemeTokens t) {
             ),
           ),
         ),
-        IconButton(
-          icon: Icon(EnjoyIcons.close, size: 20, color: t.ink2),
+        EnjoyIconButton(
+          icon: EnjoyIcons.close,
           tooltip: MaterialLocalizations.of(context).closeButtonLabel,
+          variant: EnjoyButtonVariant.ghost,
           onPressed: () => Navigator.pop(context),
         ),
       ],
@@ -228,7 +229,9 @@ Widget buildTracksContent({
 
     return ListView(
       controller: scrollCtrl,
-      padding: EdgeInsets.only(bottom: t.space16),
+      padding: EdgeInsets.only(
+        bottom: t.space16 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: body,
     );
   }

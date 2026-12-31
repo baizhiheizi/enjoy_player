@@ -1,6 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -61,15 +63,16 @@ Widget _harness({
       else if (summary != null)
         creditsSummaryProvider.overrideWith((ref) async => summary),
     ],
-    child: const MaterialApp(
-      localizationsDelegates: [
+    child: MaterialApp(
+      theme: buildAppTheme(Brightness.light),
+      localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: LookupCreditsChip()),
+      home: const Scaffold(body: LookupCreditsChip()),
     ),
   );
 }
@@ -111,6 +114,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Almost out — 40 left today'), findsOneWidget);
+    final tokens = buildAppTheme(Brightness.light)
+        .extension<EnjoyThemeTokens>()!;
+    final text = tester.widget<Text>(find.text('Almost out — 40 left today'));
+    expect(text.style?.color, tokens.scoreWarn);
   });
 
   testWidgets('low threshold boundary matches the profile meter', (
