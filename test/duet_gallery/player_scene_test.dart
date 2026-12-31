@@ -238,6 +238,19 @@ class _RecordingActive extends EchoPracticeSession {
 Future<void> _seedTakes(AppDatabase db) async {
   final start = _startMs(_activeLine);
   final now = DateTime(2026, 10, 1, 12);
+  await db
+      .into(db.audios)
+      .insert(
+        AudiosCompanion.insert(
+          createdAt: now,
+          updatedAt: now,
+          id: _mediaId,
+          aid: 'a1',
+          title: 'The Ferry at Six',
+          durationSeconds: const Value(55),
+          language: const Value('en'),
+        ),
+      );
   for (final (n, durationMs, score) in [
     (1, 3900, null),
     (2, 4600, 71),
@@ -418,6 +431,7 @@ Future<void> _openAssessmentInside(WidgetTester tester) async {
     ),
   );
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
   await _tapWord(tester);
 }
 
