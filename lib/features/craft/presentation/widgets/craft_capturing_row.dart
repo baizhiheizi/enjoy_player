@@ -200,10 +200,10 @@ class _CraftCapturingRowState extends State<CraftCapturingRow> {
                 ),
                 child: Text(
                   l10n.craftLiveAsrCreditsEstimate(estimatedCredits.toString()),
-                  style: enjoyMonoStyle(
-                    context,
-                    size: 11,
-                    weight: FontWeight.w500,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     color: t.ink2,
                   ),
                 ),

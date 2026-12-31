@@ -74,6 +74,7 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final cs = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final inactivePillFill = t.video.withValues(alpha: 0.92);
     final inactivePillBorder = t.onYou.withValues(alpha: 0.28);
@@ -88,6 +89,11 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
           final cardColor = cancelling
               ? t.danger
               : (locking ? t.brandInk : t.you);
+          final cardFg = cancelling
+              ? cs.onError
+              : (locking ? cs.onPrimary : t.onYou);
+          final lockFg = locking ? cs.onPrimary : t.onYou;
+          final cancelFg = cancelling ? cs.onError : t.onYou;
           final sendCopy = widget.reviewBeforeCraft
               ? l10n.craftReleaseToReview
               : l10n.craftReleaseToSend;
@@ -118,14 +124,14 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                               borderRadius: BorderRadius.circular(t.radiusFull),
                               child: Container(
                                 height: 8,
-                                color: t.onYou.withValues(alpha: 0.25),
+                                color: cardFg.withValues(alpha: 0.25),
                                 alignment: AlignmentDirectional.centerStart,
                                 child: FractionallySizedBox(
                                   widthFactor: level,
                                   heightFactor: 1,
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
-                                      color: t.onYou,
+                                      color: cardFg,
                                       borderRadius: BorderRadius.circular(
                                         t.radiusFull,
                                       ),
@@ -184,7 +190,7 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                                           weight: FontWeight.w600,
                                           color: highlightNearLimit
                                               ? t.brandInk
-                                              : t.onYou,
+                                              : cardFg,
                                         ),
                                       ),
                                     ),
@@ -195,19 +201,24 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                                           vertical: 2,
                                         ),
                                         decoration: ShapeDecoration(
-                                          color: t.onYou.withValues(alpha: 0.2),
+                                          color: cardFg.withValues(alpha: 0.16),
                                           shape: const StadiumBorder(),
                                         ),
                                         child: Text(
                                           l10n.craftLiveAsrCreditsEstimate(
                                             estimatedCredits.toString(),
                                           ),
-                                          style: enjoyMonoStyle(
-                                            context,
-                                            size: 11,
-                                            weight: FontWeight.w500,
-                                            color: t.onYou,
-                                          ),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall
+                                              ?.copyWith(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w500,
+                                                fontFeatures: const [
+                                                  FontFeature.tabularFigures(),
+                                                ],
+                                                color: cardFg,
+                                              ),
                                         ),
                                       ),
                                   ],
@@ -250,7 +261,7 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(EnjoyIcons.lock, size: 14, color: t.onYou),
+                          Icon(EnjoyIcons.lock, size: 14, color: lockFg),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
@@ -260,7 +271,7 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.labelMedium
                                   ?.copyWith(
-                                    color: t.onYou,
+                                    color: lockFg,
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
@@ -269,6 +280,7 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                       ),
                     ),
                     Container(
+                      key: const ValueKey('craft-hold-cancel-pill'),
                       padding: EdgeInsets.symmetric(
                         horizontal: t.space16,
                         vertical: t.space8,
@@ -287,7 +299,7 @@ class _CraftHoldToTalkHudState extends State<CraftHoldToTalkHud> {
                             : l10n.craftSlideUpToCancel,
                         style: Theme.of(context).textTheme.labelMedium
                             ?.copyWith(
-                              color: t.onYou,
+                              color: cancelFg,
                               fontWeight: FontWeight.w600,
                             ),
                       ),

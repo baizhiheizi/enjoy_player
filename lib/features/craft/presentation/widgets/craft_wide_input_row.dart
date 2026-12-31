@@ -284,7 +284,11 @@ class CraftReviewBeforeTogglePill extends StatelessWidget {
                   ),
                 ),
                 child: enabled
-                    ? Icon(EnjoyIcons.check, size: 10, color: t.onYou)
+                    ? Icon(
+                        EnjoyIcons.check,
+                        size: 10,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      )
                     : null,
               ),
               const SizedBox(width: 6),

@@ -75,7 +75,7 @@ class CraftTopBar extends StatelessWidget {
                 icon: EnjoyIcons.backDirectional,
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 variant: EnjoyButtonVariant.ghost,
-                size: 40,
+                size: t.iconButtonSizePhone,
                 onPressed: onBack,
               ),
               const SizedBox(width: 2),

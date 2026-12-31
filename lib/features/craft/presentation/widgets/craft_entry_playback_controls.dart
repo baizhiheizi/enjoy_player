@@ -3,6 +3,7 @@
 library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -88,7 +89,7 @@ class CraftEntryPlaybackControls extends StatelessWidget {
           message: playTooltip ?? l10n.play,
           child: EnjoyPressable(
             onTap: isLoadingAudio ? null : onTriggerPlay,
-            borderRadius: BorderRadius.circular(primarySize / 2),
+            shape: const CircleBorder(),
             pressedScale: 0.94,
             semanticsLabel: playTooltip ?? l10n.play,
             child: Container(
@@ -100,7 +101,7 @@ class CraftEntryPlaybackControls extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: isLoadingAudio
-                  ? Icon(EnjoyIcons.hourglass, size: 17, color: t.originalInk)
+                  ? LoadingIcon(size: 16, color: t.originalInk)
                   : Icon(
                       isPlaying ? EnjoyIcons.pause : EnjoyIcons.play,
                       size: 18,
@@ -131,11 +132,10 @@ class CraftEntryPlaybackControls extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      isAssessingEcho ? EnjoyIcons.hourglass : EnjoyIcons.mic,
-                      size: 16,
-                      color: t.youInk,
-                    ),
+                    if (isAssessingEcho)
+                      LoadingIcon(size: 15, color: t.youInk)
+                    else
+                      Icon(EnjoyIcons.mic, size: 16, color: t.youInk),
                     const SizedBox(width: 6),
                     Text(
                       l10n.craftTapRecordHint,
@@ -199,27 +199,24 @@ class CraftEntryPlaybackControls extends StatelessWidget {
         if (hasTake)
           Tooltip(
             message: replayTooltip ?? l10n.assessmentPlayMyRecording,
-            child: Semantics(
-              button: true,
-              label: l10n.assessmentPlayMyRecording,
-              child: EnjoyPressable(
-                onTap: onToggleTakePlayback,
-                borderRadius: BorderRadius.circular(primarySize / 2),
-                pressedScale: 0.94,
-                child: Container(
-                  width: isWide ? 36 : 44,
-                  height: isWide ? 36 : 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isPlayingTake ? t.you : t.youSoft,
-                    shape: BoxShape.circle,
-                    border: isPlayingTake ? null : Border.all(color: t.youLine),
-                  ),
-                  child: Icon(
-                    isPlayingTake ? EnjoyIcons.stop : EnjoyIcons.play,
-                    size: 14,
-                    color: isPlayingTake ? t.onYou : t.youInk,
-                  ),
+            child: EnjoyPressable(
+              onTap: onToggleTakePlayback,
+              shape: const CircleBorder(),
+              pressedScale: 0.94,
+              semanticsLabel: replayTooltip ?? l10n.assessmentPlayMyRecording,
+              child: Container(
+                width: isWide ? 36 : 44,
+                height: isWide ? 36 : 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isPlayingTake ? t.you : t.youSoft,
+                  shape: BoxShape.circle,
+                  border: isPlayingTake ? null : Border.all(color: t.youLine),
+                ),
+                child: Icon(
+                  isPlayingTake ? EnjoyIcons.stop : EnjoyIcons.play,
+                  size: 14,
+                  color: isPlayingTake ? t.onYou : t.youInk,
                 ),
               ),
             ),

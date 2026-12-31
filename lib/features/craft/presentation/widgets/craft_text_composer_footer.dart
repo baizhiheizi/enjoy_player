@@ -46,12 +46,7 @@ class CraftComposerDictationNotices extends StatelessWidget {
           SizedBox(height: t.space8),
           Container(
             padding: EdgeInsets.all(t.space12),
-            decoration: ShapeDecoration(
-              color: Theme.of(context).colorScheme.errorContainer,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(t.radiusControl),
-              ),
-            ),
+            decoration: craftFailureSurfaceDecoration(context, failure!),
             child: CraftInlineFailure(failure: failure!, l10n: l10n),
           ),
         ] else if (error != null) ...[
@@ -129,11 +124,11 @@ class CraftComposerDictationNotices extends StatelessWidget {
                     icon: EnjoyIcons.close,
                     tooltip: l10n.craftCaptureCancel,
                     variant: EnjoyButtonVariant.ghost,
-                    size: 28,
+                    size: 36,
                     onPressed: onCancelDictation,
                   ),
                 ] else
-                  SizedBox(width: t.space8, height: 28),
+                  SizedBox(width: t.space8, height: 36),
               ],
             ),
           ),
@@ -145,6 +140,7 @@ class CraftComposerDictationNotices extends StatelessWidget {
 
 class CraftComposerFooter extends StatelessWidget {
   const CraftComposerFooter({
+    this.asSheet = false,
     required this.isLong,
     required this.charCount,
     required this.isDictating,
@@ -157,6 +153,7 @@ class CraftComposerFooter extends StatelessWidget {
     super.key,
   });
 
+  final bool asSheet;
   final bool isLong;
   final int charCount;
   final bool isDictating;
@@ -251,7 +248,7 @@ class CraftComposerFooter extends StatelessWidget {
                       variant: isDictating
                           ? EnjoyButtonVariant.brand
                           : EnjoyButtonVariant.secondary,
-                      size: 34,
+                      size: asSheet ? t.iconButtonSizePhone : 36,
                       onPressed: isPreparing ? null : onToggleDictation,
                     ),
                   ],

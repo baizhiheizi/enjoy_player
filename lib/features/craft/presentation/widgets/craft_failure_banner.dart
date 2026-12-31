@@ -29,9 +29,10 @@ class CraftFailureBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final isFault = isCraftFaultFailure(failure);
     return EnjoyCard(
       elevated: false,
-      color: Theme.of(context).colorScheme.errorContainer,
+      color: isFault ? Theme.of(context).colorScheme.errorContainer : t.sunk,
       padding: EdgeInsets.all(t.space12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

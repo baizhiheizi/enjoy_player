@@ -80,7 +80,7 @@ class _CraftLanguageVoiceSheetBody extends ConsumerWidget {
                 icon: EnjoyIcons.close,
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 variant: EnjoyButtonVariant.ghost,
-                size: 36,
+                size: asSheet ? t.iconButtonSizePhone : 36,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ],

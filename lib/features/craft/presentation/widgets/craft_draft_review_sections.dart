@@ -371,7 +371,10 @@ class CraftDraftReviewFooter extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (action == CraftLongPassageAction.libraryScript) ...[
-            LoadingIcon(size: 14, color: t.onYou),
+            Builder(
+              builder: (context) =>
+                  LoadingIcon(size: 14, color: IconTheme.of(context).color),
+            ),
             const SizedBox(width: 6),
           ],
           Flexible(child: Text(l10n.craftDraftTranslateToLibraryCta)),

@@ -46,7 +46,7 @@ class _CraftRecordingPracticeBarState extends State<CraftRecordingPracticeBar>
             message: l10n.craftCaptureCancel,
             child: EnjoyPressable(
               onTap: widget.onCancel,
-              borderRadius: BorderRadius.circular(20),
+              shape: const CircleBorder(),
               semanticsLabel: l10n.craftCaptureCancel,
               child: Container(
                 width: 40,

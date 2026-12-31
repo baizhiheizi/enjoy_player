@@ -108,7 +108,7 @@ class CraftCompactPeekCard extends StatelessWidget {
             ],
             EnjoyPressable(
               onTap: onPlay,
-              borderRadius: BorderRadius.circular(18),
+              shape: const CircleBorder(),
               pressedScale: 0.94,
               semanticsLabel: l10n.play,
               child: Container(

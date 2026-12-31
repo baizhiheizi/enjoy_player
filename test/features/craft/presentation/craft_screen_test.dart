@@ -228,6 +228,21 @@ void main() {
           "This schedule feels too tight, let's push it back two days.",
         ),
       );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CraftScreen)),
+      );
+      for (var i = 0; i < 40; i++) {
+        await tester.pump();
+        final current = container.read(craftEntriesControllerProvider);
+        if (find.byType(CraftEntryCard).evaluate().isNotEmpty &&
+            current.streamingEntry == null &&
+            current.loadingAudioEntryId == null) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+      }
       await tester.pumpAndSettle();
 
       expect(find.byType(CraftEntryCard), findsOneWidget);

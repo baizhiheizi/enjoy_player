@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -17,7 +18,7 @@ class CraftScoreFourBarMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final filledBars = 4 - assessmentScoreLevel(score).index;
+    final filledBars = score <= 0 ? 0 : 4 - assessmentScoreLevel(score).index;
     const heights = [4.0, 6.0, 8.0, 10.0];
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -73,11 +74,10 @@ class CraftRetryAssessmentStrip extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
-                isAssessing ? EnjoyIcons.hourglass : EnjoyIcons.sparkleFill,
-                size: 14,
-                color: t.brandInk,
-              ),
+              if (isAssessing)
+                LoadingIcon(size: 14, color: t.brandInk)
+              else
+                Icon(EnjoyIcons.sparkleFill, size: 14, color: t.brandInk),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

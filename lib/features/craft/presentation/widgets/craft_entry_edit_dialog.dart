@@ -181,7 +181,7 @@ class _CraftEntryEditSheetState extends State<_CraftEntryEditSheet> {
                       tooltip: MaterialLocalizations.of(context)
                           .closeButtonTooltip,
                       variant: EnjoyButtonVariant.ghost,
-                      size: 36,
+                      size: widget.asSheet ? t.iconButtonSizePhone : 36,
                       onPressed: _isRewriting
                           ? null
                           : () => Navigator.of(context).pop(),
@@ -205,19 +205,10 @@ class _CraftEntryEditSheetState extends State<_CraftEntryEditSheet> {
                           if (_inlineFailure != null) ...[
                             Container(
                               key: const ValueKey('craft-edit-inline-error'),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: t.space12,
-                                vertical: t.space12,
-                              ),
-                              decoration: ShapeDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .errorContainer,
-                                shape: RoundedSuperellipseBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    t.radiusControl,
-                                  ),
-                                ),
+                              padding: EdgeInsets.all(t.space12),
+                              decoration: craftFailureSurfaceDecoration(
+                                context,
+                                _inlineFailure!,
                               ),
                               child: CraftInlineFailure(
                                 failure: _inlineFailure!,
@@ -342,9 +333,11 @@ class _CraftEntryEditSheetState extends State<_CraftEntryEditSheet> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_isRewriting) ...[
-                                const LoadingIcon(
-                                  size: 14,
-                                  color: Colors.white,
+                                Builder(
+                                  builder: (context) => LoadingIcon(
+                                    size: 14,
+                                    color: IconTheme.of(context).color,
+                                  ),
                                 ),
                                 const SizedBox(width: 6),
                               ],

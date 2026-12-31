@@ -1,8 +1,12 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_banner.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/app_localizations_en.dart';
@@ -18,6 +22,7 @@ void main() {
   Widget wrap(Widget child, {GoRouter? router}) {
     if (router == null) {
       return MaterialApp(
+        theme: buildAppTheme(),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -124,4 +129,69 @@ void main() {
 
     expect(find.text('sign-in destination'), findsOneWidget);
   });
+
+  testWidgets(
+    'CraftFailureBanner uses neutral sunk surface for recoverable states and errorContainer only for faults',
+    (tester) async {
+      final l10n = AppLocalizationsEn();
+      final recoverable = <CraftFailure>[
+        const CraftCreditsFailure(
+          CreditsFailure(
+            'HTTP 402',
+            requiredCredits: 1500,
+            usedCredits: 0,
+            limitCredits: 1000,
+          ),
+        ),
+        const CraftProRequiredFailure(),
+        const CraftSignInRequiredFailure(),
+      ];
+
+      for (final failure in recoverable) {
+        expect(isCraftFaultFailure(failure), isFalse);
+        await tester.pumpWidget(
+          wrap(
+            CraftFailureBanner(failure: failure, l10n: l10n, onDismiss: () {}),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final ctx = tester.element(find.byType(CraftFailureBanner));
+        final t = EnjoyThemeTokens.of(ctx);
+        final card = tester.widget<EnjoyCard>(find.byType(EnjoyCard));
+        expect(card.color, t.sunk);
+        final messageText = tester.widget<Text>(
+          find
+              .descendant(
+                of: find.byType(CraftInlineFailure),
+                matching: find.byType(Text),
+              )
+              .first,
+        );
+        expect(messageText.style?.color, t.ink2);
+      }
+
+      const fault = CraftTranslateFailure();
+      expect(isCraftFaultFailure(fault), isTrue);
+      await tester.pumpWidget(
+        wrap(CraftFailureBanner(failure: fault, l10n: l10n, onDismiss: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      final ctx = tester.element(find.byType(CraftFailureBanner));
+      final t = EnjoyThemeTokens.of(ctx);
+      final cs = Theme.of(ctx).colorScheme;
+      final card = tester.widget<EnjoyCard>(find.byType(EnjoyCard));
+      expect(card.color, cs.errorContainer);
+      final messageText = tester.widget<Text>(
+        find
+            .descendant(
+              of: find.byType(CraftInlineFailure),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
+      expect(messageText.style?.color, t.danger);
+    },
+  );
 }

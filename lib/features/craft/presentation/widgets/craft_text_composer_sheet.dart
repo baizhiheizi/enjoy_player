@@ -454,6 +454,7 @@ class _CraftTextComposerSheetBodyState
                         ),
                       ),
                       CraftComposerFooter(
+                        asSheet: widget.asSheet,
                         isLong: isLong,
                         charCount: charCount,
                         isDictating: isDictating,

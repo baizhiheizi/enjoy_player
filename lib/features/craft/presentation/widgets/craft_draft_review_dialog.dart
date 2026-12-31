@@ -263,7 +263,7 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                           tooltip: MaterialLocalizations.of(context)
                               .closeButtonTooltip,
                           variant: EnjoyButtonVariant.ghost,
-                          size: 36,
+                          size: widget.asSheet ? t.iconButtonSizePhone : 36,
                           onPressed: isSubmitting ? null : _popWith,
                         ),
                       ],
@@ -287,15 +287,9 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                             Container(
                               key: const ValueKey('craft-draft-review-error'),
                               padding: EdgeInsets.all(t.space12),
-                              decoration: ShapeDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .errorContainer,
-                                shape: RoundedSuperellipseBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    t.radiusControl,
-                                  ),
-                                ),
+                              decoration: craftFailureSurfaceDecoration(
+                                context,
+                                state.failure!,
                               ),
                               child: CraftInlineFailure(
                                 failure: state.failure!,
@@ -333,7 +327,7 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                                   color: exceedsLong ? t.danger : t.ink3,
                                   weight: exceedsLong
                                       ? FontWeight.w600
-                                      : FontWeight.w400,
+                                      : FontWeight.w500,
                                 ),
                               ),
                             ],

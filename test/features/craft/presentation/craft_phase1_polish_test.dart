@@ -514,6 +514,84 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CraftEmptyFeed), findsOneWidget);
   });
+
+  testWidgets(
+    'dark-mode CraftReviewBeforeTogglePill and CraftHoldToTalkHud use onPrimary and onError foregrounds',
+    (tester) async {
+      final darkTheme = buildAppTheme(Brightness.dark);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          theme: darkTheme,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CraftReviewBeforeTogglePill(enabled: true, onTap: () {}),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final checkIcon = tester.widget<Icon>(find.byIcon(EnjoyIcons.check));
+      expect(checkIcon.color, darkTheme.colorScheme.onPrimary);
+      expect(checkIcon.color, isNot(Colors.white));
+
+      final mode = ValueNotifier<CraftHoldGestureMode>(
+        CraftHoldGestureMode.lock,
+      );
+      final limit = ValueNotifier<bool>(false);
+      final amplitude = ValueNotifier<double>(-25);
+      addTearDown(mode.dispose);
+      addTearDown(limit.dispose);
+      addTearDown(amplitude.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          theme: darkTheme,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: CraftHoldToTalkHud(
+              amplitude: amplitude,
+              gestureMode: mode,
+              limitReached: limit,
+              asrCreditsPerMinute: 640,
+              getElapsedMs: () => 5000,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final lockIcon = tester.widget<Icon>(find.byIcon(EnjoyIcons.lock));
+      expect(lockIcon.color, darkTheme.colorScheme.onPrimary);
+      final lockText = tester.widget<Text>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('craft-hold-lock-pill')),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
+      expect(lockText.style?.color, darkTheme.colorScheme.onPrimary);
+
+      mode.value = CraftHoldGestureMode.cancel;
+      await tester.pump();
+
+      final cancelText = tester.widget<Text>(
+        find
+            .descendant(
+              of: find.byKey(const ValueKey('craft-hold-cancel-pill')),
+              matching: find.byType(Text),
+            )
+            .first,
+      );
+      expect(cancelText.style?.color, darkTheme.colorScheme.onError);
+      expect(cancelText.style?.color, isNot(Colors.white));
+    },
+  );
 }
 
 class _LimitReachedDraftCtrl extends CraftEntriesController {
