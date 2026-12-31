@@ -107,10 +107,7 @@ class UpdateCtrl extends _$UpdateCtrl {
     bool force = false,
   }) async {
     try {
-      final (info, snooze) = await (
-        ref.read(packageInfoProvider.future),
-        _readSnooze(),
-      ).wait;
+      final (info, snooze) = await (loadPackageInfo(), _readSnooze()).wait;
       if (!ref.mounted) return const UpdateCheckResult.upToDate();
       final strategy = ref.read(updateStrategyProvider);
       final result = await strategy.checkForUpdate(

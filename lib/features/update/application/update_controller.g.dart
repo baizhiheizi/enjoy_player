@@ -41,7 +41,7 @@ final class UpdateCtrlProvider
   }
 }
 
-String _$updateCtrlHash() => r'a48fd11deeca34d933136452e2d2dc16a7bf90d9';
+String _$updateCtrlHash() => r'58709d5b688134b1a4a4fc51166113eace40afee';
 
 abstract class _$UpdateCtrl extends $Notifier<UpdateCheckResult?> {
   UpdateCheckResult? build();

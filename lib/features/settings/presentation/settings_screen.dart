@@ -97,8 +97,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 }
 
 /// Thin slot so [EditorialHeader] resolves [AppLocalizations] without adding
-/// a nested [LayoutBuilder]. On desktop two-pane layouts [searchField] rides
-/// the header row so the same keyed field survives breakpoint resizes.
+/// a nested [LayoutBuilder]; [metrics] supplies the width while `padding:`
+/// controls the horizontal insets in column mode. On desktop two-pane layouts
+/// [searchField] rides the header row so the same keyed field survives
+/// breakpoint resizes.
 class _EditorialHeaderSlot extends ConsumerWidget {
   const _EditorialHeaderSlot({required this.metrics, this.searchField});
 

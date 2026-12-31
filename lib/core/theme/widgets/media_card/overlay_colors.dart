@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+/// Intentionally theme-independent fixed black/white overlay colors over artwork.
 abstract final class MediaCardOverlayColors {
   static const Color transparent = Color(0x00000000);
   static const Color foreground = Color(0xFFFFFFFF);
