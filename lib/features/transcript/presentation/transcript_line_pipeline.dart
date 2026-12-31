@@ -156,6 +156,8 @@ Widget constructTranscriptLineTile({
   Set<int>? wavyWordIndexes,
   int? recordingCount,
   double? loopFontSize,
+  bool isHighlighted = false,
+  VoidCallback? onTapOverride,
   Key? tileKey,
 }) {
   final line = scope.lines[lineIndex];
@@ -176,6 +178,7 @@ Widget constructTranscriptLineTile({
     loopFontSize: loopFontSize,
     lensDistance: lensDistance,
     dimWhenInactive: dimWhenInactive,
+    isHighlighted: isHighlighted,
     onLookupRequested: lookupEnabled
         ? (t) => openTranscriptLookup(
             ref: scope.ref,
@@ -192,8 +195,11 @@ Widget constructTranscriptLineTile({
                 .retranslateLine(lineIndex),
           )
         : null,
-    onTap: () =>
-        scope.ref.read(playerInteractionsProvider).seekToLine(line, lineIndex),
+    onTap:
+        onTapOverride ??
+        () => scope.ref
+            .read(playerInteractionsProvider)
+            .seekToLine(line, lineIndex),
   );
 }
 
@@ -212,6 +218,8 @@ TranscriptLineTileResult buildTranscriptLineTile({
   Set<int>? wavyWordIndexes,
   int? recordingCount,
   double? loopFontSize,
+  bool isHighlighted = false,
+  VoidCallback? onTapOverride,
   Key? tileKey,
 }) {
   final display = prepareTranscriptLineTile(scope: scope, lineIndex: lineIndex);
@@ -231,6 +239,8 @@ TranscriptLineTileResult buildTranscriptLineTile({
     wavyWordIndexes: wavyWordIndexes,
     recordingCount: recordingCount,
     loopFontSize: loopFontSize,
+    isHighlighted: isHighlighted,
+    onTapOverride: onTapOverride,
     tileKey: tileKey,
   );
   return (

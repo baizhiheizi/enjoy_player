@@ -20,6 +20,7 @@ import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading_panel.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_display_providers.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/take_assessment_notes_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
@@ -29,6 +30,7 @@ import 'package:enjoy_player/features/transcript/presentation/echo_loop_recordin
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_dictation.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_tile_builder.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_highlight_group_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,6 +100,19 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
 
     final showShadow = echo.startTimeSeconds >= 0 && echo.endTimeSeconds >= 0;
     final blurMode = ref.watch(transcriptBlurModeProvider);
+    final highlightState = ref.watch(
+      mediaHighlightsCtrlProvider(mediaId).select(
+        (s) => s.isFilterActive
+            ? (
+                segment: s.activeSegment,
+                groupIndex: s.activeGroupIndex,
+                groupCount: s.segments.length,
+                noteExpanded: s.noteExpanded,
+              )
+            : null,
+      ),
+    );
+    final highlightFilterActive = highlightState?.segment != null;
     final loopLines = echo.endLineIndex - echo.startLineIndex + 1;
     final metrics = TranscriptLensMetrics.of(context);
     final loopFontSize = metrics.loopFontSize(
@@ -209,6 +224,13 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             startMs: lines[echo.startLineIndex].startMs,
             recording: recording,
             loopLabel: loopLabel,
+            highlightSegment: highlightState?.segment,
+            highlightGroupIndex: highlightState?.groupIndex ?? 0,
+            highlightGroupCount: highlightState?.groupCount ?? 0,
+            noteExpanded: highlightState?.noteExpanded ?? false,
+            onToggleNote: () => ref
+                .read(mediaHighlightsCtrlProvider(mediaId).notifier)
+                .toggleNoteExpanded(),
           ),
           SizedBox(height: metrics.loopLabelBottomGap),
           _EchoLoopBody(
@@ -221,6 +243,10 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             lineWidgets: lineWidgets,
             recording: recording,
             loopSeconds: loopSeconds,
+            highlightInfoSegment:
+                highlightFilterActive && (highlightState?.noteExpanded ?? false)
+                ? highlightState!.segment
+                : null,
           ),
         ],
       ),
@@ -256,7 +282,9 @@ class _EchoRegionMergedCardState extends ConsumerState<EchoRegionMergedCard> {
             ],
           ),
         ),
-        if (!recording && echo.endLineIndex + 1 < lines.length)
+        if (!recording &&
+            !highlightFilterActive &&
+            echo.endLineIndex + 1 < lines.length)
           EchoLoopEdgeRow(
             line: lines[echo.endLineIndex + 1],
             edge: EchoLoopEdge.below,
@@ -293,12 +321,22 @@ class _EchoLoopHeader extends StatelessWidget {
     required this.startMs,
     required this.recording,
     required this.loopLabel,
+    this.highlightSegment,
+    this.highlightGroupIndex = 0,
+    this.highlightGroupCount = 0,
+    this.noteExpanded = false,
+    this.onToggleNote,
   });
 
   final TranscriptLensMetrics metrics;
   final int startMs;
   final bool recording;
   final String loopLabel;
+  final MediaHighlightSegment? highlightSegment;
+  final int highlightGroupIndex;
+  final int highlightGroupCount;
+  final bool noteExpanded;
+  final VoidCallback? onToggleNote;
 
   @override
   Widget build(BuildContext context) {
@@ -315,16 +353,31 @@ class _EchoLoopHeader extends StatelessWidget {
       letterSpacing: 11 * 0.09,
       color: tok.youInk,
     );
+    final seg = highlightSegment;
 
     return Row(
       children: [
         if (metrics.showLoopGutter) ...[
           SizedBox(
             width: metrics.gutterWidth,
-            child: Text(
-              formatTranscriptTimestampMs(startMs),
-              style: gutterStyle,
-              textAlign: TextAlign.end,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (seg != null) ...[
+                    HighlightStarBadge(color: tok.youInk, size: 9),
+                    const SizedBox(width: 2),
+                  ],
+                  Text(
+                    formatTranscriptTimestampMs(startMs),
+                    style: gutterStyle,
+                    maxLines: 1,
+                  ),
+                ],
+              ),
             ),
           ),
           SizedBox(width: metrics.gutterGap),
@@ -332,6 +385,10 @@ class _EchoLoopHeader extends StatelessWidget {
         Expanded(
           child: Row(
             children: [
+              if (!metrics.showLoopGutter && seg != null) ...[
+                HighlightStarBadge(color: tok.youInk),
+                const SizedBox(width: 4),
+              ],
               if (recording) ...[
                 RepaintBoundary(child: EchoRecordingPulseDot(color: tok.you)),
                 SizedBox(width: metrics.loopLabelGap),
@@ -347,6 +404,25 @@ class _EchoLoopHeader extends StatelessWidget {
             ],
           ),
         ),
+        if (seg != null && highlightGroupCount > 0) ...[
+          const SizedBox(width: 6),
+          Text(
+            '${highlightGroupIndex + 1} / $highlightGroupCount',
+            style: enjoyMonoStyle(
+              context,
+              size: 11,
+              color: tok.ink3,
+              height: 1,
+            ),
+          ),
+          if (seg.hasInfo && onToggleNote != null) ...[
+            const SizedBox(width: 2),
+            HighlightInfoIconButton(
+              expanded: noteExpanded,
+              onTap: onToggleNote!,
+            ),
+          ],
+        ],
       ],
     );
   }
@@ -363,6 +439,7 @@ class _EchoLoopBody extends StatelessWidget {
     required this.lineWidgets,
     required this.recording,
     required this.loopSeconds,
+    this.highlightInfoSegment,
   });
 
   final TranscriptLensMetrics metrics;
@@ -374,6 +451,7 @@ class _EchoLoopBody extends StatelessWidget {
   final List<Widget> lineWidgets;
   final bool recording;
   final double loopSeconds;
+  final MediaHighlightSegment? highlightInfoSegment;
 
   @override
   Widget build(BuildContext context) {
@@ -381,6 +459,7 @@ class _EchoLoopBody extends StatelessWidget {
         ? metrics.gutterWidth + metrics.gutterGap
         : 0.0;
     final activeRegion = region;
+    final infoSegment = highlightInfoSegment;
 
     return Padding(
       padding: EdgeInsetsDirectional.only(start: textIndent),
@@ -398,6 +477,8 @@ class _EchoLoopBody extends StatelessWidget {
             )
           else
             ...lineWidgets,
+          if (infoSegment != null && infoSegment.hasInfo)
+            HighlightInfoStrip(segment: infoSegment),
           if (recording && loopSeconds > 0) ...[
             SizedBox(height: metrics.loopRecordingTopGap),
             RepaintBoundary(

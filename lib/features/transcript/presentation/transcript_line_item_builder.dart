@@ -2,16 +2,21 @@
 /// [TranscriptVirtualItem] into exactly one list row.
 library;
 
+import 'dart:async' show unawaited;
+
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_virtual_items.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_auto_scroll_controller.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_merged_card.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_highlight_group_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_pipeline.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +34,12 @@ final class TranscriptListItemScope {
     required this.hasActiveCue,
     required this.readyCueZero,
     required this.recordingTake,
+    required this.blurPractice,
+    required this.highlightFilterActive,
+    required this.highlightGroupCount,
+    required this.activeHighlightGroupIndex,
+    required this.highlightNoteExpanded,
+    required this.highlightedCueIndexes,
     required this.secondaryLines,
     required this.secondaryMatcher,
     required this.tiles,
@@ -44,6 +55,12 @@ final class TranscriptListItemScope {
   final bool hasActiveCue;
   final bool readyCueZero;
   final bool recordingTake;
+  final bool blurPractice;
+  final bool highlightFilterActive;
+  final int highlightGroupCount;
+  final int activeHighlightGroupIndex;
+  final bool highlightNoteExpanded;
+  final Set<int> highlightedCueIndexes;
   final List<TranscriptLine> secondaryLines;
   final TranscriptSecondaryMatcher secondaryMatcher;
   final TranscriptLineTileScope tiles;
@@ -62,10 +79,19 @@ Widget buildTranscriptListItem(
         key: ValueKey<String>('echo-${e.startLineIndex}-${e.endLineIndex}'),
         scope: scope,
       );
+    case final TranscriptVirtualHighlightGroup g:
+      return _TranscriptHighlightGroupListSlot(
+        key: ValueKey<String>('hl-${g.groupIndex}'),
+        scope: scope,
+        group: g,
+      );
     case final TranscriptVirtualLine vl:
       final lineIndex = vl.lineIndex;
       final line = scope.lines[lineIndex];
-      final loopEdge = !scope.echo.active || scope.recordingTake
+      final loopEdge =
+          !scope.echo.active ||
+              scope.recordingTake ||
+              scope.highlightFilterActive
           ? null
           : lineIndex == scope.echo.startLineIndex - 1
           ? EchoLoopEdge.above
@@ -92,6 +118,57 @@ Widget buildTranscriptListItem(
         scope: scope,
         lineIndex: lineIndex,
       );
+  }
+}
+
+class _TranscriptHighlightGroupListSlot extends ConsumerWidget {
+  const _TranscriptHighlightGroupListSlot({
+    required this.scope,
+    required this.group,
+    super.key,
+  });
+
+  final TranscriptListItemScope scope;
+  final TranscriptVirtualHighlightGroup group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final seg = group.segment;
+    final activeCueIndex = ref.watch(
+      activeCueIndexProvider(scope.mediaId)
+          .select((cueIndex) => seg.containsCue(cueIndex) ? cueIndex : -1),
+    );
+    final isActiveGroup = group.groupIndex == scope.activeHighlightGroupIndex;
+    Widget card = TranscriptHighlightGroupCard(
+      tiles: scope.tiles,
+      segment: seg,
+      groupIndex: group.groupIndex,
+      groupCount: scope.highlightGroupCount,
+      isActiveGroup: isActiveGroup,
+      activeCueIndex: activeCueIndex,
+      noteExpanded: isActiveGroup && scope.highlightNoteExpanded,
+      dimWhenInactive: scope.hasActiveCue,
+      lineRecordingCounts: scope.lineRecordingCounts,
+      useYouAccent: scope.blurPractice,
+      onSelectGroup: () => unawaited(
+        ref
+            .read(playerInteractionsProvider)
+            .seekToHighlightGroup(group.groupIndex),
+      ),
+      onToggleNote: () => ref
+          .read(mediaHighlightsCtrlProvider(scope.mediaId).notifier)
+          .toggleNoteExpanded(),
+    );
+    if (isActiveGroup) {
+      card = KeyedSubtree(
+        key: scope.scroll.scrollKeyForActiveLine(seg.startCueIndex),
+        child: card,
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: scope.density.lineInterGap),
+      child: card,
+    );
   }
 }
 
@@ -172,6 +249,7 @@ class _TranscriptLineListSlot extends ConsumerWidget {
       lookupEnabled: isActive,
       retranslateEnabled: isActive || inEcho,
       lensDistance: lensDistance,
+      isHighlighted: scope.highlightedCueIndexes.contains(lineIndex),
       recordingCount: scope.lineRecordingCounts?[lineIndex],
     );
 

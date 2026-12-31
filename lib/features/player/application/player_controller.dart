@@ -228,11 +228,16 @@ class PlayerController extends _$PlayerController {
     final echo = ref.read(echoModeProvider);
     final seconds = secondsFromDuration(target);
     if (decideSeekRouting(echoActive: echo.active)) {
-      await _positionTracker.echoEnforcer.clampAndSeek(
+      final clamped = await _positionTracker.echoEnforcer.clampAndSeek(
         seconds,
         override: echoWindowForSeekClamp,
       );
+      _positionTracker.highlightGapSkipper.onManualSeek(
+        clamped,
+        syncGroup: false,
+      );
     } else {
+      _positionTracker.highlightGapSkipper.onManualSeek(seconds);
       await activeEngine().seek(durationFromSeconds(seconds));
     }
     _completionLoop.arm();

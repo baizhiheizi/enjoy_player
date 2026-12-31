@@ -1,7 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
@@ -24,7 +23,6 @@ import 'package:enjoy_player/features/transcript/application/transcript_lines_pr
 import 'package:enjoy_player/features/transcript/application/transcript_playback_highlight_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/features/transcript/presentation/echo_loop_recording_progress.dart';
-import 'package:enjoy_player/features/transcript/presentation/highlight_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_editor_line_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_empty_state.dart';
@@ -641,43 +639,6 @@ void main() {
 
     final text = tester.widget<Text>(find.text('مرحبا بالعالم'));
     expect(text.textSpan?.style?.letterSpacing, 0);
-  });
-
-  testWidgets('HighlightCard remix pill meets 36px touch height', (
-    tester,
-  ) async {
-    const item = MediaHighlightItem(
-      id: 'h-touch',
-      cueIndex: 0,
-      startMs: 4000,
-      endMs: 6500,
-      text: 'Let me sleep on it.',
-      reusableChunk: 'sleep on it',
-    );
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: _theme(),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: HighlightCard(
-            item: item,
-            selected: false,
-            onToggleSelected: () {},
-            onJump: () {},
-            onRemix: () {},
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    final en = await AppLocalizations.delegate.load(const Locale('en'));
-    final pill = find.ancestor(
-      of: find.text(en.remixAction),
-      matching: find.byType(Container),
-    );
-    expect(tester.getSize(pill.first).height, greaterThanOrEqualTo(36));
   });
 }
 

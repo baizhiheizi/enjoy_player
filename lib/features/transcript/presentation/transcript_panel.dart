@@ -15,20 +15,15 @@ import 'package:enjoy_player/features/auth/application/account_session_provider.
 import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
 import 'package:enjoy_player/features/library/presentation/library_actions.dart';
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
-import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
-import 'package:enjoy_player/features/player/domain/player_lens.dart';
 import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
-import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/tap_reveal_hold_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/features/transcript/presentation/dictate_hint_pill.dart';
-import 'package:enjoy_player/features/transcript/presentation/highlights_panel_view.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_embedded_extract.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_empty_state.dart';
@@ -80,12 +75,6 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
         );
   }
 
-  void _exitHighlightsAndClipMode() {
-    final ctrl = ref.read(mediaHighlightsCtrlProvider(mediaId).notifier);
-    ctrl.close();
-    ctrl.clearSelection();
-  }
-
   void _dismissDictateHint() {
     unawaited(ref.read(dictateHintDismissedProvider.notifier).dismiss());
   }
@@ -95,15 +84,6 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
     final l10n = AppLocalizations.of(context)!;
     ref.listen(karaokeHighlightSettingsProvider, (_, _) {});
     ref.listen(ipaOverlaySettingsProvider, (_, _) {});
-    ref.listen(playerLensProvider, (_, next) {
-      if (next != PlayerLens.listen) _exitHighlightsAndClipMode();
-    });
-    ref.listen(echoModeProvider.select((e) => e.active), (_, active) {
-      if (active) _exitHighlightsAndClipMode();
-    });
-    ref.listen(transcriptBlurModeProvider, (_, blurred) {
-      if (blurred) _exitHighlightsAndClipMode();
-    });
     ref.listen(tapRevealHoldCtrlProvider(mediaId), (prev, next) {
       if (next != null && ref.read(transcriptBlurModeProvider)) {
         _dismissDictateHint();
@@ -251,7 +231,6 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
         }
 
         final blurMode = ref.watch(transcriptBlurModeProvider);
-        final echoActive = ref.watch(echoModeProvider.select((e) => e.active));
         final list = TranscriptTypefaceScope(
           child: TranscriptScrollableList(mediaId: mediaId, lines: lines),
         );
@@ -276,33 +255,7 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
           );
         }
 
-        if (echoActive) {
-          return TranscriptBottomFadeScrimHost(child: list);
-        }
-
-        final highlightsOpen = ref.watch(
-          mediaHighlightsCtrlProvider(mediaId).select((s) => s.isOpen),
-        );
-        final hasClipSelection =
-            !isYoutube &&
-            ref.watch(
-              mediaHighlightsCtrlProvider(mediaId)
-                  .select((s) => s.selectedIds.isNotEmpty),
-            );
-
-        return TranscriptBottomFadeScrimHost(
-          showScrim: !(highlightsOpen && hasClipSelection),
-          child: highlightsOpen
-              ? TranscriptTypefaceScope(
-                  child: HighlightsPanelView(
-                    mediaId: mediaId,
-                    lines: lines,
-                    canSaveClip: !isYoutube,
-                    showHeader: true,
-                  ),
-                )
-              : list,
-        );
+        return TranscriptBottomFadeScrimHost(child: list);
       },
       loading: () => const SkeletonTranscript(),
       error: (e, _) => ErrorState(

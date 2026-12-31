@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_enforcer.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/highlight_gap_skipper.dart';
 import 'package:enjoy_player/features/player/application/playback_session_persister.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/position_buckets.dart';
@@ -55,10 +56,18 @@ class PlayerPositionTracker {
     getSession: getSession,
   );
 
+  late final HighlightGapSkipper _highlightGapSkipper = HighlightGapSkipper(
+    ref: ref,
+    getEngine: getEngine,
+    getSession: getSession,
+  );
+
   /// The single-flight echo enforcement coordinator. [PlayerController.seekTo]
   /// routes the proactive seek clamp through here so it serializes against the
   /// reactive per-tick path.
   EchoEnforcer get echoEnforcer => _echoEnforcer;
+
+  HighlightGapSkipper get highlightGapSkipper => _highlightGapSkipper;
 
   int? _subscribedGeneration;
   String? _subscribedMediaId;
@@ -85,6 +94,7 @@ class PlayerPositionTracker {
     _detachSubscriptions();
     _echoEnforcer.reset();
     _wordLoopEnforcer.reset();
+    _highlightGapSkipper.reset();
     final mediaId = _subscribedMediaId;
     _subscribedMediaId = null;
     if (mediaId != null &&
@@ -118,6 +128,7 @@ class PlayerPositionTracker {
             ref.read(session.exists) &&
             ref.read(session).isLooping;
         if (echoActive || wordLoopActive) {
+          _highlightGapSkipper.reset();
           final wordLoop = wordLoopActive
               ? _wordLoopEnforcer.inspectTick(pos.inMilliseconds)
               : (needsRun: false, skipEcho: false);
@@ -142,6 +153,18 @@ class PlayerPositionTracker {
               }
             }());
           }
+        } else if (_highlightGapSkipper.needsEnforcement(seconds)) {
+          unawaited(() async {
+            try {
+              await _highlightGapSkipper.enforceTick(seconds);
+            } catch (e, st) {
+              _positionLog.warning(
+                'highlight gap-skip enforcement tick failed',
+                e,
+                st,
+              );
+            }
+          }());
         }
 
         final bucket = pos.inMilliseconds ~/ positionBucketMs;

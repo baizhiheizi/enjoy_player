@@ -14,6 +14,7 @@ import 'package:enjoy_player/features/transcript/application/auto_translate_cont
 import 'package:enjoy_player/features/transcript/application/auto_translate_display_providers.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_line_request_policy.dart';
 import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
@@ -65,6 +66,14 @@ class _TranscriptScrollableListState
   List<TranscriptVirtualItem> _cachedVirtualItems = const [];
   List<TranscriptLine>? _cachedLinesRef;
   EchoState? _cachedEchoForItems;
+  bool _cachedHighlightFilter = false;
+  int _cachedActiveGroupIndex = 0;
+  List<MediaHighlightSegment>? _cachedSegmentsForItems;
+
+  List<MediaHighlightSegment>? _cachedRawSegmentsRef;
+  int _cachedSegmentLineCount = -1;
+  List<MediaHighlightSegment> _cachedGroundedSegments = const [];
+  Set<int> _cachedHighlightedCueIndexes = const <int>{};
 
   TranscriptSecondaryMatcher? _secondaryMatcher;
   List<TranscriptLine>? _cachedSecondaryRef;
@@ -83,18 +92,66 @@ class _TranscriptScrollableListState
       _cachedVirtualItems = const [];
       _cachedLinesRef = null;
       _cachedEchoForItems = null;
+      _cachedHighlightFilter = false;
+      _cachedActiveGroupIndex = 0;
+      _cachedSegmentsForItems = null;
+      _cachedRawSegmentsRef = null;
+      _cachedSegmentLineCount = -1;
+      _cachedGroundedSegments = const [];
+      _cachedHighlightedCueIndexes = const <int>{};
       _secondaryMatcher = null;
       _cachedSecondaryRef = null;
     }
   }
 
-  List<TranscriptVirtualItem> _virtualItems(EchoState echo) {
+  ({List<MediaHighlightSegment> segments, Set<int> cueIndexes})
+  _groundedHighlights(List<MediaHighlightSegment> rawSegments) {
+    if (identical(rawSegments, _cachedRawSegmentsRef) &&
+        widget.lines.length == _cachedSegmentLineCount) {
+      return (
+        segments: _cachedGroundedSegments,
+        cueIndexes: _cachedHighlightedCueIndexes,
+      );
+    }
+    final grounded = groundMediaHighlightSegments(
+      rawSegments,
+      widget.lines.length,
+    );
+    final cues = <int>{
+      for (final seg in grounded)
+        for (var i = seg.startCueIndex; i <= seg.endCueIndex; i++) i,
+    };
+    _cachedRawSegmentsRef = rawSegments;
+    _cachedSegmentLineCount = widget.lines.length;
+    _cachedGroundedSegments = grounded;
+    _cachedHighlightedCueIndexes = cues;
+    return (segments: grounded, cueIndexes: cues);
+  }
+
+  List<TranscriptVirtualItem> _virtualItems(
+    EchoState echo, {
+    required List<MediaHighlightSegment> highlightSegments,
+    required bool highlightFilterEnabled,
+    required int activeGroupIndex,
+  }) {
     if (!identical(widget.lines, _cachedLinesRef) ||
         _cachedEchoForItems == null ||
-        _cachedEchoForItems! != echo) {
+        _cachedEchoForItems! != echo ||
+        _cachedHighlightFilter != highlightFilterEnabled ||
+        _cachedActiveGroupIndex != activeGroupIndex ||
+        !identical(highlightSegments, _cachedSegmentsForItems)) {
       _cachedLinesRef = widget.lines;
       _cachedEchoForItems = echo;
-      _cachedVirtualItems = buildTranscriptVirtualItems(widget.lines, echo);
+      _cachedHighlightFilter = highlightFilterEnabled;
+      _cachedActiveGroupIndex = activeGroupIndex;
+      _cachedSegmentsForItems = highlightSegments;
+      _cachedVirtualItems = buildTranscriptVirtualItems(
+        widget.lines,
+        echo,
+        highlightSegments: highlightSegments,
+        highlightFilterEnabled: highlightFilterEnabled,
+        activeGroupIndex: activeGroupIndex,
+      );
     }
     return _cachedVirtualItems;
   }
@@ -162,7 +219,28 @@ class _TranscriptScrollableListState
     final autoTranslateActive = autoTranslate.active;
     final l10n = AppLocalizations.of(context);
     final blurPractice = ref.watch(transcriptBlurModeProvider);
-    final items = _virtualItems(echo);
+    final highlights = ref.watch(
+      mediaHighlightsCtrlProvider(widget.mediaId).select(
+        (s) => (
+          filterEnabled: s.filterEnabled,
+          segments: s.segments,
+          activeGroupIndex: s.activeGroupIndex,
+          noteExpanded: s.noteExpanded,
+        ),
+      ),
+    );
+    final grounded = _groundedHighlights(highlights.segments);
+    final highlightFilterActive =
+        highlights.filterEnabled && grounded.segments.isNotEmpty;
+    final activeGroupIndex = grounded.segments.isEmpty
+        ? 0
+        : highlights.activeGroupIndex.clamp(0, grounded.segments.length - 1);
+    final items = _virtualItems(
+      echo,
+      highlightSegments: grounded.segments,
+      highlightFilterEnabled: highlightFilterActive,
+      activeGroupIndex: activeGroupIndex,
+    );
     final lineRecordingCounts = ref.watch(
       transcriptLineRecordingCountsProvider(widget.mediaId),
     );
@@ -180,6 +258,12 @@ class _TranscriptScrollableListState
       hasActiveCue: hasActiveCue,
       readyCueZero: beforeFirstCue,
       recordingTake: recordingTake,
+      blurPractice: blurPractice,
+      highlightFilterActive: highlightFilterActive,
+      highlightGroupCount: grounded.segments.length,
+      activeHighlightGroupIndex: activeGroupIndex,
+      highlightNoteExpanded: highlights.noteExpanded,
+      highlightedCueIndexes: grounded.cueIndexes,
       secondaryLines: secondaryLines,
       secondaryMatcher: secondaryMatcher,
       tiles: TranscriptLineTileScope(
@@ -209,6 +293,15 @@ class _TranscriptScrollableListState
       if (echoNow.active &&
           (next < echoNow.startLineIndex || next > echoNow.endLineIndex)) {
         return;
+      }
+      if (next >= 0 &&
+          !echoNow.active &&
+          ref
+              .read(mediaHighlightsCtrlProvider(widget.mediaId))
+              .isFilterActive) {
+        ref
+            .read(mediaHighlightsCtrlProvider(widget.mediaId).notifier)
+            .syncGroupForCue(next);
       }
       if (prev == null || (next - prev).abs() > 1) {
         _autoScroll.resumeAutoFollow();
@@ -351,14 +444,25 @@ int? _findTranscriptVirtualItemIndex(
     }
     return null;
   }
+  if (raw.startsWith('hl-')) {
+    final groupIndex = int.tryParse(raw.substring(3));
+    if (groupIndex == null || groupIndex < 0) return null;
+    if (groupIndex < items.length) {
+      final item = items[groupIndex];
+      if (item is TranscriptVirtualHighlightGroup &&
+          item.groupIndex == groupIndex) {
+        return groupIndex;
+      }
+    }
+    return null;
+  }
   if (raw.startsWith('echo-')) {
     if (!echo.active || echo.startLineIndex < 0) return null;
     if (raw != 'echo-${echo.startLineIndex}-${echo.endLineIndex}') {
       return null;
     }
-    final candidate = echo.startLineIndex;
-    if (candidate < items.length && items[candidate] is TranscriptVirtualEcho) {
-      return candidate;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] is TranscriptVirtualEcho) return i;
     }
     return null;
   }

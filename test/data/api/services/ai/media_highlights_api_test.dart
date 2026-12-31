@@ -16,44 +16,38 @@ Map<String, dynamic> _decode(String body) =>
     Map<String, dynamic>.from(jsonDecode(body) as Map);
 
 void main() {
-  group('MediaHighlightsApi', () {
+  group('MediaHighlightsApi v2', () {
     test(
-      'POSTs snake_case wire payload without consent and parses groups',
+      'POSTs version v2 snake_case payload and parses sorted segments',
       () async {
         http.Request? captured;
         final mock = MockClient((request) async {
           captured = request;
           return http.Response(
             jsonEncode({
-              'id': 'hl_1',
+              'id': 'hl_v2',
               'cache_hit': true,
+              'version': 'media_highlights:v2',
               'total_count': 2,
-              'batch_size': 3,
-              'groups': [
-                [
-                  {
-                    'id': 'h1',
-                    'cue_index': 1,
-                    'start_ms': 1000,
-                    'end_ms': 3500,
-                    'text': 'Let me sleep on it.',
-                    'translation': '让我考虑一晚。',
-                    'reusable_chunk': 'sleep on it',
-                    'difficulty': 'intermediate',
-                    'note': 'Natural idiom for delaying a decision.',
-                  },
-                  {
-                    'id': 'h2',
-                    'cue_index': 3,
-                    'start_ms': 5000,
-                    'end_ms': 7200,
-                    'text': 'Fair enough.',
-                    'translation': null,
-                    'reusable_chunk': 'Fair enough',
-                    'difficulty': 'beginner',
-                    'note': null,
-                  },
-                ],
+              'segments': [
+                {
+                  'id': 'hl-4-5',
+                  'start_cue_index': 4,
+                  'end_cue_index': 5,
+                  'start_ms': 13000,
+                  'end_ms': 20500,
+                  'reusable_chunk': ' attention capture ',
+                  'note': ' Common phrase for media competition. ',
+                },
+                {
+                  'id': 'hl-1-1',
+                  'start_cue_index': 1,
+                  'end_cue_index': 1,
+                  'start_ms': 2000,
+                  'end_ms': 5000,
+                  'reusable_chunk': '   ',
+                  'note': '',
+                },
               ],
             }),
             200,
@@ -74,10 +68,10 @@ void main() {
             ),
             MediaHighlightLineInput(
               index: 1,
-              startMs: 1000,
-              endMs: 3500,
-              text: 'Let me sleep on it.',
-              translation: '让我考虑一晚。',
+              startMs: 2000,
+              endMs: 5000,
+              text: 'Fair enough.',
+              translation: '有道理。',
             ),
           ],
         );
@@ -85,26 +79,113 @@ void main() {
         expect(captured!.method, 'POST');
         expect(captured!.url.path, '/api/v1/ai/media_highlights');
         final body = _decode(captured!.body);
-        expect(body.containsKey('consent'), isFalse);
+        expect(body['version'], 'v2');
         expect(body['language'], 'en-US');
         expect(body['native_language'], 'zh-CN');
-        final lines = (body['lines'] as List).cast<Map<String, dynamic>>();
-        expect(lines, hasLength(2));
-        expect(lines.first.containsKey('translation'), isFalse);
-        expect(lines[1]['start_ms'], 1000);
-        expect(lines[1]['end_ms'], 3500);
-        expect(lines[1]['translation'], '让我考虑一晚。');
+        expect(body.containsKey('consent'), isFalse);
 
-        expect(result.id, 'hl_1');
+        expect(result.id, 'hl_v2');
         expect(result.cacheHit, isTrue);
+        expect(result.version, 'media_highlights:v2');
         expect(result.totalCount, 2);
-        expect(result.batchSize, 3);
-        expect(result.groups, hasLength(1));
-        expect(result.groups.first.first.reusableChunk, 'sleep on it');
-        expect(result.groups.first.first.cueIndex, 1);
-        expect(result.groups.first[1].translation, isNull);
+        expect(result.segments, hasLength(2));
+        expect(result.segments[0].id, 'hl-1-1');
+        expect(result.segments[0].reusableChunk, isNull);
+        expect(result.segments[0].note, isNull);
+        expect(result.segments[0].hasInfo, isFalse);
+        expect(result.segments[1].id, 'hl-4-5');
+        expect(result.segments[1].startCueIndex, 4);
+        expect(result.segments[1].endCueIndex, 5);
+        expect(result.segments[1].lineCount, 2);
+        expect(result.segments[1].isMultiLine, isTrue);
+        expect(result.segments[1].reusableChunk, 'attention capture');
+        expect(result.segments[1].note, 'Common phrase for media competition.');
+        expect(result.segments[1].hasInfo, isTrue);
       },
     );
+
+    test('drops invalid, reversed, and overlapping segments safely', () {
+      final response = MediaHighlightsResponse.fromJson({
+        'id': 'hl_bad',
+        'cache_hit': false,
+        'version': 'media_highlights:v2',
+        'segments': [
+          {
+            'id': '',
+            'start_cue_index': 0,
+            'end_cue_index': 0,
+            'start_ms': 0,
+            'end_ms': 1000,
+          },
+          {
+            'id': 'hl-neg',
+            'start_cue_index': -1,
+            'end_cue_index': 0,
+            'start_ms': 0,
+            'end_ms': 1000,
+          },
+          {
+            'id': 'hl-rev-cue',
+            'start_cue_index': 3,
+            'end_cue_index': 2,
+            'start_ms': 1000,
+            'end_ms': 2000,
+          },
+          {
+            'id': 'hl-rev-time',
+            'start_cue_index': 0,
+            'end_cue_index': 0,
+            'start_ms': 2000,
+            'end_ms': 1999,
+          },
+          {
+            'id': 'hl-1-2',
+            'start_cue_index': 1,
+            'end_cue_index': 2,
+            'start_ms': 1000,
+            'end_ms': 4000,
+          },
+          {
+            'id': 'hl-2-3-overlap-cue',
+            'start_cue_index': 2,
+            'end_cue_index': 3,
+            'start_ms': 4000,
+            'end_ms': 6000,
+          },
+          {
+            'id': 'hl-3-4-overlap-time',
+            'start_cue_index': 3,
+            'end_cue_index': 4,
+            'start_ms': 3500,
+            'end_ms': 7000,
+          },
+          {
+            'id': 'hl-5-6',
+            'start_cue_index': 5,
+            'end_cue_index': 6,
+            'start_ms': 7000,
+            'end_ms': 10000,
+          },
+          {
+            'id': 'hl-7-7-zero-dur',
+            'start_cue_index': 7,
+            'end_cue_index': 7,
+            'start_ms': 11000,
+            'end_ms': 11000,
+          },
+        ],
+      });
+
+      expect(response.segments.map((s) => s.id).toList(), [
+        'hl-1-2',
+        'hl-5-6',
+        'hl-7-7-zero-dur',
+      ]);
+      expect(response.segments.last.containsMs(11000), isTrue);
+      expect(response.segments.last.containsMs(11001), isFalse);
+      final grounded = groundMediaHighlightSegments(response.segments, 6);
+      expect(grounded.map((s) => s.id).toList(), ['hl-1-2']);
+    });
 
     test('DELETEs /api/v1/ai/media_highlights/:id', () async {
       http.Request? captured;
@@ -160,6 +241,7 @@ void main() {
       final encodedBytes = utf8
           .encode(
             jsonEncode({
+              'version': 'v2',
               'language': 'zh-CN',
               'native_language': 'en-US',
               'lines': [

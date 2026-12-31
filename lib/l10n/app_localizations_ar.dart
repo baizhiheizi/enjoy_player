@@ -4618,21 +4618,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get highlightsToggleLabel => 'أبرز العبارات';
 
   @override
-  String get highlightsTitle => 'أبرز العبارات';
-
-  @override
-  String highlightsBatchCounter(int current, int total) {
-    return '$current / $total';
-  }
-
-  @override
-  String get highlightsNextBatch => 'التالي';
-
-  @override
   String get highlightsBackToTranscript => 'النص';
-
-  @override
-  String get highlightsLoading => 'جارٍ اختيار أبرز العبارات…';
 
   @override
   String get highlightsEmpty => 'لا توجد عبارات بارزة لهذا النص بعد.';
@@ -4641,82 +4627,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get highlightsErrorTitle => 'تعذّر تحميل أبرز العبارات';
 
   @override
-  String get highlightsErrorHint => 'حاول مرة أخرى بعد قليل.';
-
-  @override
   String get highlightsSignInHint => 'سجّل الدخول لعرض أبرز عبارات هذا النص.';
-
-  @override
-  String get highlightsSelectTooltip => 'اختيار للمقطع';
-
-  @override
-  String clipSelectedCount(int count) {
-    return 'تم تحديد $count';
-  }
-
-  @override
-  String get clipClearSelection => 'مسح';
-
-  @override
-  String get clipSaveAction => 'حفظ المقطع';
-
-  @override
-  String get clipSaving => 'جارٍ الحفظ…';
-
-  @override
-  String get clipSavedSuccess => 'تم حفظ المقطع في مكتبتك.';
-
-  @override
-  String get clipSaveFailed => 'تعذّر حفظ المقطع. حاول مرة أخرى.';
-
-  @override
-  String get clipSaveFfmpegMissing => 'أداة الصوت غير متوفرة على هذا الجهاز.';
-
-  @override
-  String get clipSaveSourceUnavailable =>
-      'يمكن حفظ المقاطع من الوسائط المحلية أو السحابية فقط.';
-
-  @override
-  String get clipSaveSignInRequired => 'سجّل الدخول لحفظ المقاطع في مكتبتك.';
-
-  @override
-  String get remixAction => 'أقولها بأسلوبي';
-
-  @override
-  String get remixSheetTitle => 'أقولها بأسلوبي';
-
-  @override
-  String get remixInputHint => 'أعد صياغة هذه الفكرة بكلماتك الخاصة…';
-
-  @override
-  String get remixSubmitAction => 'إعادة الصياغة';
-
-  @override
-  String get remixStreaming => 'جارٍ التحسين…';
-
-  @override
-  String get remixVariantNatural => 'طبيعي';
-
-  @override
-  String get remixVariantConcise => 'موجز';
-
-  @override
-  String get remixVariantFormal => 'رسمي';
-
-  @override
-  String get remixPlayAudio => 'تشغيل';
-
-  @override
-  String get remixStopAudio => 'إيقاف';
-
-  @override
-  String get remixSignInRequired => 'سجّل الدخول لاستخدام «أقولها بأسلوبي».';
-
-  @override
-  String get remixFailed => 'تعذّر إنشاء الصياغة. حاول مرة أخرى.';
-
-  @override
-  String get remixAudioUnavailable => 'الصوت غير جاهز بعد.';
 
   @override
   String get todayFiveBlindRecallPromptHint =>
@@ -5086,13 +4997,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'بلغ التسجيل الحد الأقصى للمدة وتوقف تلقائيًا.';
 
   @override
-  String get highlightsClipModeAction => 'مقطع';
-
-  @override
   String get transcriptJumpToCurrentLine => 'العودة للجملة الحالية';
-
-  @override
-  String get remixAudioGenerating => 'جارٍ إنشاء الصوت…';
 
   @override
   String get practicePosterPreviewSubtitle =>
@@ -5396,4 +5301,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsDiagnosticsLoggingOff => 'متوقف';
+
+  @override
+  String highlightsGroupLineCount(int count) {
+    return '$count أسطر';
+  }
+
+  @override
+  String get highlightsNoteToggleTooltip => 'ملاحظة التعبير';
 }

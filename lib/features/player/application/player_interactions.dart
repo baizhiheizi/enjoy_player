@@ -7,11 +7,13 @@ import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/playback_session_persister.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/player/application/player_highlight_interactions.dart';
 import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
 import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/domain/player_lens.dart';
 import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
@@ -100,11 +102,48 @@ class PlayerInteractions {
     return ref.read(transcriptRepositoryProvider).linesForRow(row);
   }
 
+  Future<void> seekToHighlightGroup(int groupIndex) async {
+    final lines = await _lines();
+    if (lines.isEmpty) return;
+    final highlights = activeHighlightsForSession(ref);
+    if (highlights == null) return;
+    final clamped = groupIndex.clamp(0, highlights.segments.length - 1);
+    await seekToHighlightSegment(
+      ref: ref,
+      segment: highlights.segments[clamped],
+      groupIndex: clamped,
+      lines: lines,
+      clearWordLoop: _clearWordLoop,
+    );
+  }
+
+  Future<HighlightToggleOutcome> toggleHighlightFilter({
+    required List<TranscriptLine> primaryLines,
+    List<TranscriptLine> secondaryLines = const [],
+  }) => toggleHighlightFilterForSession(
+    ref: ref,
+    primaryLines: primaryLines,
+    secondaryLines: secondaryLines,
+  );
+
   Future<void> prevLine() async {
     final lines = await _lines();
     if (lines.isEmpty) return;
     final session = ref.read(playerControllerProvider);
     if (session == null) return;
+    final highlights = activeHighlightsForSession(ref);
+    if (highlights != null) {
+      if (highlights.atFirstGroup) return;
+      final prevGroup = highlights.activeGroupIndex - 1;
+      await seekToHighlightSegment(
+        ref: ref,
+        segment: highlights.segments[prevGroup],
+        groupIndex: prevGroup,
+        lines: lines,
+        clearWordLoop: _clearWordLoop,
+      );
+      return;
+    }
     final echo = ref.read(echoModeProvider);
     final prev = prevLineNavigationIndex(
       echo: echo,
@@ -119,6 +158,19 @@ class PlayerInteractions {
     if (lines.isEmpty) return;
     final session = ref.read(playerControllerProvider);
     if (session == null) return;
+    final highlights = activeHighlightsForSession(ref);
+    if (highlights != null) {
+      if (highlights.atLastGroup) return;
+      final nextGroup = highlights.activeGroupIndex + 1;
+      await seekToHighlightSegment(
+        ref: ref,
+        segment: highlights.segments[nextGroup],
+        groupIndex: nextGroup,
+        lines: lines,
+        clearWordLoop: _clearWordLoop,
+      );
+      return;
+    }
     final echo = ref.read(echoModeProvider);
     final next = nextLineNavigationIndex(
       echo: echo,
@@ -132,6 +184,7 @@ class PlayerInteractions {
     final lines = await _lines();
     final session = ref.read(playerControllerProvider);
     if (session == null || lines.isEmpty) return;
+    if (await replayActiveHighlightIfFiltered(ref: ref, lines: lines)) return;
     final echo = ref.read(echoModeProvider);
     final idx = indexOfActiveLine(lines, session.currentTimeSeconds);
     final activeLineStart = idx >= 0
@@ -177,8 +230,27 @@ class PlayerInteractions {
     return (line: lines[idx], index: idx);
   }
 
-  /// Anchors Echo to a single line.
-  void _activateEchoOnLine({required TranscriptLine line, required int index}) {
+  Future<void> _activateEchoOnLineOrGroup({
+    required TranscriptLine line,
+    required int index,
+    List<TranscriptLine>? lines,
+  }) async {
+    final highlights = activeHighlightsForSession(ref);
+    final seg = highlights?.activeSegment;
+    if (highlights != null && seg != null) {
+      final resolvedLines = lines ?? await _lines();
+      if (seg.startCueIndex >= 0 && seg.endCueIndex < resolvedLines.length) {
+        ref
+            .read(echoModeProvider.notifier)
+            .activate(
+              startLineIndex: seg.startCueIndex,
+              endLineIndex: seg.endCueIndex,
+              startTimeSeconds: resolvedLines[seg.startCueIndex].startSeconds,
+              endTimeSeconds: resolvedLines[seg.endCueIndex].endSeconds,
+            );
+        return;
+      }
+    }
     ref.read(echoModeProvider.notifier).activateAtLine(line, index);
   }
 
@@ -194,13 +266,13 @@ class PlayerInteractions {
       fallbackToFirstLine: fallbackToFirstLine,
     );
     if (anchor != null && !ref.read(echoModeProvider).active) {
-      _activateEchoOnLine(line: anchor.line, index: anchor.index);
+      await _activateEchoOnLineOrGroup(line: anchor.line, index: anchor.index);
     }
     return anchor;
   }
 
   /// Seeks to [seconds] and resumes playback, retargeting Echo onto [line]
-  /// when Echo is already active.
+  /// (or its enclosing highlight segment when filtered) when Echo is active.
   Future<void> _seekWithEchoRetarget({
     required double seconds,
     required TranscriptLine line,
@@ -208,7 +280,22 @@ class PlayerInteractions {
   }) async {
     final echo = ref.read(echoModeProvider);
     if (echo.active) {
-      _activateEchoOnLine(line: line, index: lineIndex);
+      final highlights = activeHighlightsForSession(ref);
+      if (highlights != null) {
+        final segIdx = highlights.segmentIndexForCue(lineIndex);
+        if (segIdx >= 0) {
+          final lines = await _lines();
+          await seekToHighlightSegment(
+            ref: ref,
+            segment: highlights.segments[segIdx],
+            groupIndex: segIdx,
+            lines: lines,
+            clearWordLoop: _clearWordLoop,
+          );
+          return;
+        }
+      }
+      ref.read(echoModeProvider.notifier).activateAtLine(line, lineIndex);
       await ref
           .read(playerControllerProvider.notifier)
           .seekToSeconds(
@@ -257,7 +344,7 @@ class PlayerInteractions {
       fallbackToFirstLine: false,
     );
     if (anchor == null) return;
-    _activateEchoOnLine(line: anchor.line, index: anchor.index);
+    await _activateEchoOnLineOrGroup(line: anchor.line, index: anchor.index);
     await _persistSession(session);
   }
 
@@ -319,10 +406,12 @@ class PlayerInteractions {
         session: session,
       );
 
-  /// Applies [resize] to the Echo region once Echo is active and lines exist.
+  /// Applies [resize] to the Echo region once Echo is active, lines exist,
+  /// and highlights group locking is off.
   Future<void> _resizeEcho(
     void Function(List<TranscriptLine> lines) resize,
   ) async {
+    if (activeHighlightsForSession(ref) != null) return;
     final echo = ref.read(echoModeProvider);
     if (!echo.active) return;
     final lines = await _lines();

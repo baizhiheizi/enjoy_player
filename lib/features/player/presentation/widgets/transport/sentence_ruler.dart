@@ -19,6 +19,7 @@ import 'package:enjoy_player/features/player/application/position_buckets.dart';
 import 'package:enjoy_player/features/player/application/ruler_geometry.dart';
 import 'package:enjoy_player/features/player/application/transport_slider_position_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
@@ -66,6 +67,7 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
   List<TranscriptLine>? _geometryLines;
   EchoState? _geometryEcho;
   Map<int, int>? _geometryPracticed;
+  List<MediaHighlightSegment>? _geometryHighlightSegments;
 
   bool get _hapticScrub => isMobilePlatform;
 
@@ -196,25 +198,38 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
     required EchoState echo,
     required Map<int, int> practicedCounts,
     required double durationSec,
+    required List<MediaHighlightSegment> highlightSegments,
   }) {
     final cached = _geometry;
     if (cached != null &&
         cached.durationSec == durationSec &&
         identical(lines, _geometryLines) &&
         echo == _geometryEcho &&
-        identical(practicedCounts, _geometryPracticed)) {
+        identical(practicedCounts, _geometryPracticed) &&
+        identical(highlightSegments, _geometryHighlightSegments)) {
       return cached;
     }
+    final highlightSpans = durationSec <= 0 || highlightSegments.isEmpty
+        ? const <RulerHighlightSpan>[]
+        : [
+            for (final seg in highlightSegments)
+              (
+                start: (seg.startSeconds / durationSec).clamp(0.0, 1.0),
+                end: (seg.endSeconds / durationSec).clamp(0.0, 1.0),
+              ),
+          ];
     final geometry = RulerGeometry.from(
       lines: lines,
       echo: echo,
       practicedCounts: practicedCounts,
       durationSec: durationSec,
+      highlightSpans: highlightSpans,
     );
     _geometry = geometry;
     _geometryLines = lines;
     _geometryEcho = echo;
     _geometryPracticed = practicedCounts;
+    _geometryHighlightSegments = highlightSegments;
     return geometry;
   }
 
@@ -264,11 +279,16 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
           transcriptLineRecordingCountsProvider(widget.chrome.mediaId),
         ) ??
         const <int, int>{};
+    final highlightSegments = ref.watch(
+      mediaHighlightsCtrlProvider(widget.chrome.mediaId)
+          .select((s) => s.segments),
+    );
     final geometry = _geometryFor(
       lines: lines,
       echo: echo,
       practicedCounts: practicedCounts,
       durationSec: _durationSec,
+      highlightSegments: highlightSegments,
     );
 
     final timeStyle = enjoyMonoStyle(context, size: 12.5, color: t.ink3);

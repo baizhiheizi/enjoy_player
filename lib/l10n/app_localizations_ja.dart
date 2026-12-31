@@ -4486,21 +4486,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get highlightsToggleLabel => 'ハイライト';
 
   @override
-  String get highlightsTitle => 'ハイライト';
-
-  @override
-  String highlightsBatchCounter(int current, int total) {
-    return '$current / $total';
-  }
-
-  @override
-  String get highlightsNextBatch => '次へ';
-
-  @override
   String get highlightsBackToTranscript => '字幕';
-
-  @override
-  String get highlightsLoading => 'ハイライトを抽出中…';
 
   @override
   String get highlightsEmpty => 'この字幕のハイライトはまだありません。';
@@ -4509,81 +4495,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get highlightsErrorTitle => 'ハイライトを読み込めませんでした';
 
   @override
-  String get highlightsErrorHint => 'しばらくしてから再試行してください。';
-
-  @override
   String get highlightsSignInHint => 'サインインするとハイライトを表示できます。';
-
-  @override
-  String get highlightsSelectTooltip => 'クリップ用に選択';
-
-  @override
-  String clipSelectedCount(int count) {
-    return '$count件選択中';
-  }
-
-  @override
-  String get clipClearSelection => 'クリア';
-
-  @override
-  String get clipSaveAction => 'クリップを保存';
-
-  @override
-  String get clipSaving => '保存中…';
-
-  @override
-  String get clipSavedSuccess => 'クリップをライブラリに保存しました。';
-
-  @override
-  String get clipSaveFailed => 'クリップを保存できませんでした。もう一度お試しください。';
-
-  @override
-  String get clipSaveFfmpegMissing => 'この端末では音声ツールを利用できません。';
-
-  @override
-  String get clipSaveSourceUnavailable => 'クリップはローカルまたはクラウドのライブラリ音声から保存できます。';
-
-  @override
-  String get clipSaveSignInRequired => 'クリップを保存するにはサインインしてください。';
-
-  @override
-  String get remixAction => '自分の言葉で言う';
-
-  @override
-  String get remixSheetTitle => '自分の言葉で言う';
-
-  @override
-  String get remixInputHint => 'この内容を自分の言葉で言い換えてみましょう…';
-
-  @override
-  String get remixSubmitAction => 'リミックス';
-
-  @override
-  String get remixStreaming => '作成中…';
-
-  @override
-  String get remixVariantNatural => '自然';
-
-  @override
-  String get remixVariantConcise => '簡潔';
-
-  @override
-  String get remixVariantFormal => '丁寧';
-
-  @override
-  String get remixPlayAudio => '再生';
-
-  @override
-  String get remixStopAudio => '停止';
-
-  @override
-  String get remixSignInRequired => 'サインインすると「自分の言葉で言う」を使えます。';
-
-  @override
-  String get remixFailed => 'リミックスを作成できませんでした。もう一度お試しください。';
-
-  @override
-  String get remixAudioUnavailable => '音声の準備がまだできていません。';
 
   @override
   String get todayFiveBlindRecallPromptHint => '記憶から声に出してみて、表示して確認しましょう。';
@@ -4931,13 +4843,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftDraftLimitReachedNotice => '録音時間の上限に達したため、自動的に停止しました。';
 
   @override
-  String get highlightsClipModeAction => 'クリップ';
-
-  @override
   String get transcriptJumpToCurrentLine => '現在の文へ';
-
-  @override
-  String get remixAudioGenerating => '音声を生成中…';
 
   @override
   String get practicePosterPreviewSubtitle =>
@@ -5230,4 +5136,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsDiagnosticsLoggingOff => 'オフ';
+
+  @override
+  String highlightsGroupLineCount(int count) {
+    return '$count 行';
+  }
+
+  @override
+  String get highlightsNoteToggleTooltip => '表現メモ';
 }
