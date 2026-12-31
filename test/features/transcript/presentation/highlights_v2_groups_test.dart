@@ -67,16 +67,14 @@ const _lines = [
   TranscriptLine(text: 'Trailing filler', startMs: 10000, durationMs: 2000),
 ];
 
-MediaHighlightsApi _v2Api() => MediaHighlightsApi(
+MediaHighlightsApi _v2Api({
+  List<Map<String, dynamic>> Function()? segmentsFactory,
+}) => MediaHighlightsApi(
   ApiClient(
-    httpClient: MockClient(
-      (_) async => http.Response(
-        jsonEncode({
-          'id': 'hl-v2-w',
-          'cache_hit': true,
-          'version': 'media_highlights:v2',
-          'total_count': 2,
-          'segments': [
+    httpClient: MockClient((_) async {
+      final segments =
+          segmentsFactory?.call() ??
+          [
             {
               'id': 'hl-1-2',
               'start_cue_index': 1,
@@ -93,12 +91,19 @@ MediaHighlightsApi _v2Api() => MediaHighlightsApi(
               'start_ms': 8000,
               'end_ms': 10000,
             },
-          ],
+          ];
+      return http.Response(
+        jsonEncode({
+          'id': 'hl-v2-w',
+          'cache_hit': true,
+          'version': 'media_highlights:v2',
+          'total_count': segments.length,
+          'segments': segments,
         }),
         200,
         headers: {'content-type': 'application/json; charset=utf-8'},
-      ),
-    ),
+      );
+    }),
     getBaseUrl: () async => 'https://api.example.com',
     getAccessToken: () async => 'tok',
   ),
@@ -127,6 +132,7 @@ Future<ProviderContainer> _pumpScene(
   bool echoActive = false,
   int activeGroupIndex = 0,
   int activeCueIndex = 1,
+  MediaHighlightsApi? api,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -142,7 +148,7 @@ Future<ProviderContainer> _pumpScene(
       appDatabaseProvider.overrideWithValue(db),
       deviceGlobalAppDatabaseProvider.overrideWithValue(db),
       authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-      mediaHighlightsApiProvider.overrideWithValue(_v2Api()),
+      mediaHighlightsApiProvider.overrideWithValue(api ?? _v2Api()),
       playerEngineTestDoubleProvider.overrideWithValue(engine),
       playerControllerProvider.overrideWith(_SessionPlayerController.new),
       transcriptHasLinesForMediaProvider('m1')
@@ -347,4 +353,55 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'replacing highlight segments in place updates filtered virtual items',
+    (tester) async {
+      var call = 0;
+      final api = _v2Api(
+        segmentsFactory: () {
+          call++;
+          if (call == 1) {
+            return [
+              {
+                'id': 'hl-1-2',
+                'start_cue_index': 1,
+                'end_cue_index': 2,
+                'start_ms': 2000,
+                'end_ms': 6000,
+              },
+            ];
+          }
+          return [
+            {
+              'id': 'hl-3-3',
+              'start_cue_index': 3,
+              'end_cue_index': 3,
+              'start_ms': 6000,
+              'end_ms': 8000,
+            },
+          ];
+        },
+      );
+      final container = await _pumpScene(
+        tester,
+        size: const Size(360, 800),
+        filterEnabled: true,
+        activeGroupIndex: 0,
+        api: api,
+      );
+
+      expect(find.text('First chunk line'), findsOneWidget);
+      expect(find.text('Middle filler'), findsNothing);
+
+      await container
+          .read(mediaHighlightsCtrlProvider('m1').notifier)
+          .load(primaryLines: _lines);
+      await tester.pumpAndSettle();
+
+      expect(find.text('First chunk line'), findsNothing);
+      expect(find.text('Middle filler'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

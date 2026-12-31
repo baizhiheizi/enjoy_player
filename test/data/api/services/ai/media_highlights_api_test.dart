@@ -136,7 +136,7 @@ void main() {
             'start_cue_index': 0,
             'end_cue_index': 0,
             'start_ms': 2000,
-            'end_ms': 2000,
+            'end_ms': 1999,
           },
           {
             'id': 'hl-1-2',
@@ -166,10 +166,23 @@ void main() {
             'start_ms': 7000,
             'end_ms': 10000,
           },
+          {
+            'id': 'hl-7-7-zero-dur',
+            'start_cue_index': 7,
+            'end_cue_index': 7,
+            'start_ms': 11000,
+            'end_ms': 11000,
+          },
         ],
       });
 
-      expect(response.segments.map((s) => s.id).toList(), ['hl-1-2', 'hl-5-6']);
+      expect(response.segments.map((s) => s.id).toList(), [
+        'hl-1-2',
+        'hl-5-6',
+        'hl-7-7-zero-dur',
+      ]);
+      expect(response.segments.last.containsMs(11000), isTrue);
+      expect(response.segments.last.containsMs(11001), isFalse);
       final grounded = groundMediaHighlightSegments(response.segments, 6);
       expect(grounded.map((s) => s.id).toList(), ['hl-1-2']);
     });

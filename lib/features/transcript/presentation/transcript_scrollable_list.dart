@@ -68,6 +68,7 @@ class _TranscriptScrollableListState
   EchoState? _cachedEchoForItems;
   bool _cachedHighlightFilter = false;
   int _cachedActiveGroupIndex = 0;
+  List<MediaHighlightSegment>? _cachedSegmentsForItems;
 
   List<MediaHighlightSegment>? _cachedRawSegmentsRef;
   int _cachedSegmentLineCount = -1;
@@ -93,6 +94,7 @@ class _TranscriptScrollableListState
       _cachedEchoForItems = null;
       _cachedHighlightFilter = false;
       _cachedActiveGroupIndex = 0;
+      _cachedSegmentsForItems = null;
       _cachedRawSegmentsRef = null;
       _cachedSegmentLineCount = -1;
       _cachedGroundedSegments = const [];
@@ -137,12 +139,12 @@ class _TranscriptScrollableListState
         _cachedEchoForItems! != echo ||
         _cachedHighlightFilter != highlightFilterEnabled ||
         _cachedActiveGroupIndex != activeGroupIndex ||
-        !identical(highlightSegments, _cachedRawSegmentsRef) &&
-            !identical(highlightSegments, _cachedGroundedSegments)) {
+        !identical(highlightSegments, _cachedSegmentsForItems)) {
       _cachedLinesRef = widget.lines;
       _cachedEchoForItems = echo;
       _cachedHighlightFilter = highlightFilterEnabled;
       _cachedActiveGroupIndex = activeGroupIndex;
+      _cachedSegmentsForItems = highlightSegments;
       _cachedVirtualItems = buildTranscriptVirtualItems(
         widget.lines,
         echo,

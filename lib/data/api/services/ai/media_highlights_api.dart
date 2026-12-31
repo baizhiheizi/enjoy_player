@@ -69,7 +69,7 @@ final class MediaHighlightSegment {
         startCueIndex < 0 ||
         endCueIndex < startCueIndex ||
         startMs < 0 ||
-        endMs <= startMs) {
+        endMs < startMs) {
       return null;
     }
     final chunkRaw = (json['reusableChunk'] ?? json['reusable_chunk'])
@@ -112,7 +112,8 @@ final class MediaHighlightSegment {
   bool containsCue(int cueIndex) =>
       cueIndex >= startCueIndex && cueIndex <= endCueIndex;
 
-  bool containsMs(int ms) => ms >= startMs && ms < endMs;
+  bool containsMs(int ms) =>
+      endMs == startMs ? ms == startMs : (ms >= startMs && ms < endMs);
 
   @override
   bool operator ==(Object other) =>
@@ -148,7 +149,7 @@ List<MediaHighlightSegment> normalizeMediaHighlightSegments(
         seg.startCueIndex < 0 ||
         seg.endCueIndex < seg.startCueIndex ||
         seg.startMs < 0 ||
-        seg.endMs <= seg.startMs) {
+        seg.endMs < seg.startMs) {
       continue;
     }
     if (lineCount != null && seg.endCueIndex >= lineCount) {
