@@ -1,8 +1,10 @@
-import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/lookup_markdown_style.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_media.dart';
@@ -41,7 +43,6 @@ class FlashcardContextTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
     final tt = theme.textTheme;
     final ctx = primaryContext;
     if (ctx == null || ctx.text.isEmpty) {
@@ -59,113 +60,140 @@ class FlashcardContextTab extends ConsumerWidget {
     final sourceTitle = manual
         ? l10n.vocabularyManualSource
         : titleAsync?.asData?.value;
-    final contextBase = tt.bodyLarge?.copyWith(
-      height: 1.55,
-      color: cs.onSurface.withValues(alpha: 0.92),
-    );
-    final contextHighlight = contextBase?.copyWith(
-      fontWeight: FontWeight.w700,
-      color: cs.onSurface,
-      backgroundColor: cs.primary.withValues(alpha: 0.18),
-    );
-
     final fallbackBase = tt.bodyLarge ?? DefaultTextStyle.of(context).style;
-    final resolvedContextBase = contextBase ?? fallbackBase;
-    final resolvedContextHighlight =
-        contextHighlight ??
-        resolvedContextBase.copyWith(
-          fontWeight: FontWeight.w700,
-          color: cs.onSurface,
-          backgroundColor: cs.primary.withValues(alpha: 0.18),
-        );
+    final resolvedContextBase =
+        tt.bodyLarge?.copyWith(fontSize: 16.5, height: 1.55, color: t.ink) ??
+        fallbackBase;
+    final resolvedContextHighlight = resolvedContextBase.copyWith(
+      fontWeight: FontWeight.w600,
+      color: t.ink,
+      decoration: TextDecoration.underline,
+      decorationColor: t.original.withValues(alpha: 0.6),
+      decorationThickness: 2,
+    );
+    final metaParts = <String>[
+      if (titleAsync?.isLoading == true && sourceTitle == null)
+        '…'
+      else
+        sourceTitle ?? l10n.vocabularyUnknownSource,
+      if (locator != null)
+        l10n.vocabularyLocatorLabel(
+          formatVocabularyMmSs(locator.start),
+          formatVocabularyDurationSec(locator.duration),
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        VocabularyEchoReadingText(
-          text: ctx.text,
-          word: word,
-          baseStyle: resolvedContextBase,
-          highlightStyle: resolvedContextHighlight,
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            color: t.sunk,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(t.radiusTile),
+              side: BorderSide(color: t.line),
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(t.space16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                VocabularyEchoReadingText(
+                  text: ctx.text,
+                  word: word,
+                  baseStyle: resolvedContextBase,
+                  highlightStyle: resolvedContextHighlight,
+                ),
+                SizedBox(height: t.space12),
+                Text(
+                  metaParts.join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.bodySmall?.copyWith(
+                    fontSize: 12.5,
+                    color: t.ink3,
+                    height: 1.4,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (canMedia) ...[
+                  SizedBox(height: t.space12),
+                  Wrap(
+                    spacing: t.space8,
+                    runSpacing: t.space8,
+                    children: [
+                      _ContextActionPill(
+                        key: const ValueKey('flashcard-play-clip'),
+                        tooltip: fetchState.clipPlayInFlight
+                            ? l10n.vocabularyFetching
+                            : l10n.vocabularyPlaySegment,
+                        label: l10n.vocabularyPlaySegment,
+                        background: t.originalSoft,
+                        foreground: t.originalInk,
+                        icon: fetchState.clipPlayInFlight
+                            ? LoadingIcon(
+                                size: 14,
+                                strokeWidth: 2,
+                                color: t.originalInk,
+                              )
+                            : Icon(
+                                EnjoyIcons.play,
+                                size: 15,
+                                color: t.originalInk,
+                              ),
+                        onTap: (!actions.enabled || fetchState.clipPlayInFlight)
+                            ? null
+                            : actions.onPlayClip,
+                      ),
+                      _ContextActionPill(
+                        key: const ValueKey('flashcard-echo-reading'),
+                        tooltip: l10n.vocabularyEchoReading,
+                        label: l10n.vocabularyEchoReading,
+                        background: t.youSoft,
+                        foreground: t.youInk,
+                        icon: Icon(EnjoyIcons.speak, size: 15, color: t.youInk),
+                        onTap: actions.enabled ? actions.onShadowReading : null,
+                      ),
+                      _ContextActionPill(
+                        key: const ValueKey('flashcard-open-player'),
+                        tooltip: l10n.vocabularyOpenInPlayer,
+                        label: l10n.vocabularyOpenInPlayer,
+                        background: t.paper,
+                        foreground: t.ink,
+                        border: BorderSide(color: t.line),
+                        icon: Icon(
+                          EnjoyIcons.openExternal,
+                          size: 14,
+                          color: t.ink2,
+                        ),
+                        onTap: actions.enabled ? actions.onOpenInPlayer : null,
+                      ),
+                    ],
+                  ),
+                ] else if (!manual) ...[
+                  SizedBox(height: t.space12),
+                  Text(
+                    l10n.vocabularyMediaUnavailable,
+                    style: tt.bodySmall?.copyWith(color: t.ink3),
+                  ),
+                ],
+                if (fetchState.mediaError != null) ...[
+                  SizedBox(height: t.space8),
+                  FlashcardSoftError(message: l10n.vocabularyMediaPlayFailed),
+                ],
+              ],
+            ),
+          ),
         ),
         if (contextState.hasMultiple) ...[
-          SizedBox(height: t.space16),
+          SizedBox(height: t.space12),
           VocabularyContextPager(
             index: contextState.index,
             total: contextState.count,
             onPrevious: actions.enabled ? actions.onPreviousContext : null,
             onNext: actions.enabled ? actions.onNextContext : null,
           ),
-        ],
-        SizedBox(height: t.space16),
-        if (titleAsync?.isLoading == true && sourceTitle == null)
-          Text('…', style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant))
-        else
-          Text(
-            sourceTitle ?? l10n.vocabularyUnknownSource,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: tt.bodySmall?.copyWith(
-              color: cs.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-        if (locator != null) ...[
-          SizedBox(height: t.space4),
-          Text(
-            l10n.vocabularyLocatorLabel(
-              (locator.start / 1000).toStringAsFixed(1),
-              (locator.duration / 1000).toStringAsFixed(1),
-            ),
-            style: tt.labelSmall?.copyWith(
-              color: cs.onSurfaceVariant.withValues(alpha: 0.75),
-              letterSpacing: 0.1,
-            ),
-          ),
-        ],
-        if (canMedia) ...[
-          SizedBox(height: t.space8),
-          Row(
-            children: [
-              EnjoyTappableIcon(
-                icon: EnjoyIcons.play,
-                tooltip: fetchState.clipPlayInFlight
-                    ? l10n.vocabularyFetching
-                    : l10n.vocabularyPlaySegment,
-                semanticLabel: fetchState.clipPlayInFlight
-                    ? l10n.vocabularyFetching
-                    : l10n.vocabularyPlaySegment,
-                color: cs.primary,
-                onPressed: (!actions.enabled || fetchState.clipPlayInFlight)
-                    ? null
-                    : actions.onPlayClip,
-              ),
-              EnjoyTappableIcon(
-                icon: EnjoyIcons.openExternal,
-                tooltip: l10n.vocabularyOpenInPlayer,
-                semanticLabel: l10n.vocabularyOpenInPlayer,
-                color: cs.primary,
-                onPressed: actions.enabled ? actions.onOpenInPlayer : null,
-              ),
-              EnjoyTappableIcon(
-                icon: EnjoyIcons.speak,
-                tooltip: l10n.vocabularyEchoReading,
-                semanticLabel: l10n.vocabularyEchoReading,
-                color: cs.primary,
-                onPressed: actions.enabled ? actions.onShadowReading : null,
-              ),
-            ],
-          ),
-        ] else ...[
-          SizedBox(height: t.space12),
-          Text(
-            l10n.vocabularyMediaUnavailable,
-            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-          ),
-        ],
-        if (fetchState.mediaError != null) ...[
-          SizedBox(height: t.space8),
-          FlashcardSoftError(message: l10n.vocabularyMediaPlayFailed),
         ],
         SizedBox(height: t.space20),
         _DetailLabel(l10n.vocabularyContextualTranslation),
@@ -182,15 +210,11 @@ class FlashcardContextTab extends ConsumerWidget {
             padding: EdgeInsets.symmetric(vertical: t.space8),
             child: Row(
               children: [
-                LoadingIcon(
-                  size: 16,
-                  strokeWidth: 2,
-                  color: cs.primary.withValues(alpha: 0.85),
-                ),
+                LoadingIcon(size: 16, strokeWidth: 2, color: t.brandInk),
                 SizedBox(width: t.space12),
                 Text(
                   l10n.vocabularyFetching,
-                  style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  style: tt.bodyMedium?.copyWith(color: t.ink2),
                 ),
               ],
             ),
@@ -207,6 +231,70 @@ class FlashcardContextTab extends ConsumerWidget {
   }
 }
 
+class _ContextActionPill extends StatelessWidget {
+  const _ContextActionPill({
+    super.key,
+    required this.tooltip,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.icon,
+    required this.onTap,
+    this.border = BorderSide.none,
+  });
+
+  final String tooltip;
+  final String label;
+  final Color background;
+  final Color foreground;
+  final Widget icon;
+  final VoidCallback? onTap;
+  final BorderSide border;
+
+  @override
+  Widget build(BuildContext context) {
+    final minHeight = isMobilePlatform ? 44.0 : 34.0;
+    return Tooltip(
+      message: tooltip,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: background,
+          shape: StadiumBorder(side: border),
+        ),
+        child: EnjoyPressable(
+          shape: const StadiumBorder(),
+          semanticsLabel: tooltip,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  icon,
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: foreground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DetailLabel extends StatelessWidget {
   const _DetailLabel(this.text);
 
@@ -214,13 +302,13 @@ class _DetailLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     return Text(
       text,
       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: cs.onSurfaceVariant.withValues(alpha: 0.75),
+        color: t.ink3,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.35,
+        letterSpacing: enjoyLetterSpacing(context, 0.35),
         height: 1.2,
       ),
     );
@@ -236,13 +324,9 @@ class _StructuredContextualMarkdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final theme = Theme.of(context);
-    final cs = theme.colorScheme;
     final doc = parseContextualMarkdownDocument(markdown);
     final bodyStyle = buildLookupMarkdownStyleSheet(context, t).copyWith(
-      p: theme.textTheme.bodyMedium?.copyWith(
-        height: 1.55,
-        color: cs.onSurface.withValues(alpha: 0.92),
-      ),
+      p: theme.textTheme.bodyMedium?.copyWith(height: 1.55, color: t.ink2),
       blockSpacing: t.space8,
       h1: theme.textTheme.bodyMedium,
       h2: theme.textTheme.bodyMedium,
@@ -256,7 +340,7 @@ class _StructuredContextualMarkdown extends StatelessWidget {
     final translationStyle = bodyStyle.copyWith(
       p: theme.textTheme.bodyLarge?.copyWith(
         height: 1.5,
-        color: cs.onSurface,
+        color: t.ink,
         fontWeight: FontWeight.w500,
       ),
     );

@@ -5126,7 +5126,7 @@ abstract class AppLocalizations {
   /// No description provided for @vocabularyLocatorLabel.
   ///
   /// In en, this message translates to:
-  /// **'{start}s · {duration}s'**
+  /// **'{start} · {duration}s'**
   String vocabularyLocatorLabel(String start, String duration);
 
   /// No description provided for @vocabularyExportToAnki.
@@ -9112,6 +9112,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today\'s goal, {percent}%, {done} of {goal} {unit}'**
   String homeGoalSemantics(int percent, int done, int goal, String unit);
+
+  /// No description provided for @vocabularyClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get vocabularyClearFilters;
+
+  /// No description provided for @vocabularyFlipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip back'**
+  String get vocabularyFlipBack;
+
+  /// No description provided for @vocabularyShowAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show answer'**
+  String get vocabularyShowAnswer;
+
+  /// Remaining cards count in the flashcard review header.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} remaining'**
+  String vocabularyRemainingCount(int count);
+
+  /// No description provided for @vocabularyWordColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Word'**
+  String get vocabularyWordColumn;
+
+  /// No description provided for @vocabularyNextReviewColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next review'**
+  String get vocabularyNextReviewColumn;
+
+  /// No description provided for @vocabularyAllCaughtUp.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get vocabularyAllCaughtUp;
+
+  /// Count of vocabulary items matching the current Anki export filters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} word ready to export} other{{count} words ready to export}}'**
+  String vocabularyExportWordCount(int count);
+
+  /// Short next-review interval shown on flashcard rating buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String vocabularyIntervalDays(int days);
+
+  /// No description provided for @vocabularyDueReviewBodyTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'Words scheduled for today or earlier. Tap a card to flip and rate how well you know it.'**
+  String get vocabularyDueReviewBodyTouch;
+
+  /// No description provided for @vocabularySyncRequiresSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync your vocabulary.'**
+  String get vocabularySyncRequiresSignIn;
 }
 
 class _AppLocalizationsDelegate

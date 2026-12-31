@@ -1,14 +1,49 @@
-/// Shared text helpers for vocabulary flashcard presentation.
+/// Shared text and timestamp helpers for vocabulary presentation.
 library;
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:material_ui/material_ui.dart';
 
-final L1Store<String, RegExp> _highlightPatternCache = L1Store<String, RegExp>(
+final L1Store<String, RegExp> _boundaryHighlightCache = L1Store<String, RegExp>(
   capacity: 64,
 );
+final L1Store<String, RegExp> _substringHighlightCache =
+    L1Store<String, RegExp>(capacity: 64);
+
+final RegExp _latinOrDigitPattern = RegExp(r'[A-Za-z0-9]');
+
+/// Formats [milliseconds] as `m:ss` (or `h:mm:ss` when >= 1 hour).
+String formatVocabularyMmSs(int milliseconds) {
+  final totalSeconds = milliseconds <= 0 ? 0 : (milliseconds / 1000).floor();
+  final hours = totalSeconds ~/ 3600;
+  final minutes = (totalSeconds % 3600) ~/ 60;
+  final seconds = totalSeconds % 60;
+  final ss = seconds.toString().padLeft(2, '0');
+  if (hours > 0) {
+    final mm = minutes.toString().padLeft(2, '0');
+    return '$hours:$mm:$ss';
+  }
+  return '$minutes:$ss';
+}
+
+/// Formats a clip duration in milliseconds as a concise seconds string
+/// (whole seconds like `2`, or 1 decimal like `2.5` when fractional).
+String formatVocabularyDurationSec(int milliseconds) {
+  if (milliseconds <= 0) return '0';
+  final secs = milliseconds / 1000;
+  final rounded = secs.round();
+  if ((secs - rounded).abs() < 0.05) {
+    return '$rounded';
+  }
+  return secs.toStringAsFixed(1);
+}
 
 /// Case-insensitive highlight of [word] within [text].
+///
+/// Uses Unicode word boundaries for ASCII/Latin words so short tokens like
+/// `in` do not highlight inside `inside`, with a substring fallback for
+/// unspaced scripts (CJK, Thai) or inflected substrings when no whole-word
+/// match exists.
 List<InlineSpan> highlightVocabularyWord({
   required String text,
   required String word,
@@ -19,14 +54,30 @@ List<InlineSpan> highlightVocabularyWord({
   if (needle.isEmpty || text.isEmpty) {
     return [TextSpan(text: text, style: base)];
   }
-  var pattern = _highlightPatternCache.peek(needle);
-  if (pattern == null) {
-    pattern = RegExp(RegExp.escape(needle), caseSensitive: false);
-    _highlightPatternCache.put(needle, pattern);
+  Iterable<RegExpMatch> matches = const [];
+  if (_latinOrDigitPattern.hasMatch(needle)) {
+    var boundary = _boundaryHighlightCache.peek(needle);
+    if (boundary == null) {
+      boundary = RegExp(
+        '(?<!\\p{L})${RegExp.escape(needle)}(?!\\p{L})',
+        caseSensitive: false,
+        unicode: true,
+      );
+      _boundaryHighlightCache.put(needle, boundary);
+    }
+    matches = boundary.allMatches(text);
+  }
+  if (matches.isEmpty) {
+    var sub = _substringHighlightCache.peek(needle);
+    if (sub == null) {
+      sub = RegExp(RegExp.escape(needle), caseSensitive: false);
+      _substringHighlightCache.put(needle, sub);
+    }
+    matches = sub.allMatches(text);
   }
   final spans = <InlineSpan>[];
   var start = 0;
-  for (final match in pattern.allMatches(text)) {
+  for (final match in matches) {
     if (match.start > start) {
       spans.add(
         TextSpan(text: text.substring(start, match.start), style: base),

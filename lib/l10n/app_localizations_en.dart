@@ -2780,7 +2780,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '${start}s · ${duration}s';
+    return '$start · ${duration}s';
   }
 
   @override
@@ -5172,4 +5172,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeGoalSemantics(int percent, int done, int goal, String unit) {
     return 'Today\'s goal, $percent%, $done of $goal $unit';
   }
+
+  @override
+  String get vocabularyClearFilters => 'Clear filters';
+
+  @override
+  String get vocabularyFlipBack => 'Flip back';
+
+  @override
+  String get vocabularyShowAnswer => 'Show answer';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return '$count remaining';
+  }
+
+  @override
+  String get vocabularyWordColumn => 'Word';
+
+  @override
+  String get vocabularyNextReviewColumn => 'Next review';
+
+  @override
+  String get vocabularyAllCaughtUp => 'All caught up';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count words ready to export',
+      one: '$count word ready to export',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '${days}d';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch =>
+      'Words scheduled for today or earlier. Tap a card to flip and rate how well you know it.';
+
+  @override
+  String get vocabularySyncRequiresSignIn => 'Sign in to sync your vocabulary.';
 }

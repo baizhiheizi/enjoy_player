@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
@@ -76,7 +77,15 @@ void main() {
 
     expect(find.text('Export'), findsOneWidget);
     expect(find.textContaining('richer'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('2 words ready to export'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'nomatch');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('No items to export'), findsOneWidget);
+    final exportBtn = tester.widget<EnjoyButton>(
+      find.widgetWithText(EnjoyButton, 'Export'),
+    );
+    expect(exportBtn.onPressed, isNull);
   });
 
   testWidgets(

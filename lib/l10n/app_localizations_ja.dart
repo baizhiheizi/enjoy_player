@@ -2690,7 +2690,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '$start · $duration';
+    return '$start · $duration秒';
   }
 
   @override
@@ -5002,4 +5002,44 @@ class AppLocalizationsJa extends AppLocalizations {
   String homeGoalSemantics(int percent, int done, int goal, String unit) {
     return '今日の目標、$percent%、$goal$unit中$done$unit';
   }
+
+  @override
+  String get vocabularyClearFilters => 'フィルターをクリア';
+
+  @override
+  String get vocabularyFlipBack => '表に戻す';
+
+  @override
+  String get vocabularyShowAnswer => '答えを見る';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return '残り $count';
+  }
+
+  @override
+  String get vocabularyWordColumn => '単語';
+
+  @override
+  String get vocabularyNextReviewColumn => '次回の復習';
+
+  @override
+  String get vocabularyAllCaughtUp => 'すべて完了';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    return '$count語をエクスポート';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '$days日';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch =>
+      '今日以前に復習予定の単語です。カードをタップして裏返し、定着度を選択しましょう。';
+
+  @override
+  String get vocabularySyncRequiresSignIn => '単語帳を同期するにはサインインしてください。';
 }

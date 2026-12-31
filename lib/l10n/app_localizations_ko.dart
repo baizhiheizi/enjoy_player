@@ -2685,7 +2685,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '${start}s · ${duration}s';
+    return '$start · $duration초';
   }
 
   @override
@@ -5001,4 +5001,44 @@ class AppLocalizationsKo extends AppLocalizations {
   String homeGoalSemantics(int percent, int done, int goal, String unit) {
     return '오늘의 목표, $percent%, $goal$unit 중 $done$unit';
   }
+
+  @override
+  String get vocabularyClearFilters => '필터 초기화';
+
+  @override
+  String get vocabularyFlipBack => '앞면 보기';
+
+  @override
+  String get vocabularyShowAnswer => '정답 보기';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return '$count개 남음';
+  }
+
+  @override
+  String get vocabularyWordColumn => '단어';
+
+  @override
+  String get vocabularyNextReviewColumn => '다음 복습';
+
+  @override
+  String get vocabularyAllCaughtUp => '모두 복습 완료';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    return '$count개 단어 내보내기';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '$days일';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch =>
+      '오늘 이전까지 복습 예정인 단어입니다. 카드를 탭해 뒤집고 숙지 정도를 선택하세요.';
+
+  @override
+  String get vocabularySyncRequiresSignIn => '단어장을 동기화하려면 로그인하세요.';
 }

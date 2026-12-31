@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
 import 'package:enjoy_player/data/api/services/recording_api.dart';
@@ -20,6 +22,7 @@ import 'package:enjoy_player/features/sync/data/sync_download_service.dart';
 import 'package:enjoy_player/features/sync/data/sync_queue_repository.dart';
 import 'package:enjoy_player/features/sync/data/sync_upload_service.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_add_word_sheet.dart';
@@ -279,7 +282,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Nothing due right now'), findsOneWidget);
+    expect(
+      find.textContaining('All caught up', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Nothing due right now'), findsWidgets);
     expect(find.text('Custom review'), findsOneWidget);
 
     await disposeHarness(tester);
@@ -381,41 +388,237 @@ void main() {
     await disposeHarness(tester);
   });
 
-  testWidgets('phone puts a small Add word in the segmented-control row', (
+  testWidgets(
+    'phone exposes compact Add, overflow Anki/Sync, and concise due CTA',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await addHello(DateTime.utc(2000));
+      await pumpScreen(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Review 1 due'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('vocabulary-mobile-add')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('vocabulary-mobile-more')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('vocabulary-mobile-more')));
+      await pumpFrame(tester);
+      expect(find.text('Export to Anki'), findsOneWidget);
+      expect(find.text('Refresh'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await pumpFrame(tester);
+
+      await tester.tap(find.byKey(const ValueKey('vocabulary-mobile-add')));
+      await pumpFrame(tester);
+      expect(find.byType(VocabularyAddWordSheet), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+
+      await disposeHarness(tester);
+    },
+  );
+
+  testWidgets(
+    'initial stream error renders ErrorState instead of empty state',
+    (tester) async {
+      tester.view.physicalSize = const Size(1400, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            vocabularyItemsProvider.overrideWith(
+              (ref) =>
+                  Stream<List<VocabularyItem>>.error(StateError('db error')),
+            ),
+            authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(Brightness.light),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const VocabularyScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.text('No words yet'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+
+      await disposeHarness(tester);
+    },
+  );
+
+  testWidgets(
+    'medium 720px desktop header wraps actions cleanly without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(720, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await addHello(DateTime.utc(2000));
+      await pumpScreen(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Review 1 due'), findsOneWidget);
+      expect(find.text('Add word'), findsOneWidget);
+      expect(find.text('Export to Anki'), findsOneWidget);
+
+      await disposeHarness(tester);
+    },
+  );
+
+  testWidgets('pushed phone route renders back button above header', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await addHello(DateTime.utc(2099));
-    await pumpScreen(tester);
 
-    expect(addWordButtons, findsOneWidget);
-    expect(
-      tester.widget<EnjoyButton>(addWordButtons).size,
-      EnjoyButtonSize.small,
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+          syncEngineProvider.overrideWith((ref) => engine),
+        ],
+        child: MaterialApp(
+          theme: buildAppTheme(Brightness.light),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: EnjoyButton.brand(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const VocabularyScreen(),
+                    ),
+                  ),
+                  child: const Text('Open vocab'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
-    expect(
-      tester.getTopLeft(addWordButtons).dy,
-      greaterThan(tester.getBottomLeft(find.text('Vocabulary')).dy),
-    );
-    expect(
-      tester.getTopLeft(addWordButtons).dy,
-      lessThan(tester.getTopLeft(find.byType(TextField)).dy),
-    );
-
-    await tester.tap(find.text('Review'));
+    await tester.tap(find.text('Open vocab'));
     await pumpFrame(tester);
-    expect(addWordButtons, findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
 
-    await tester.tap(addWordButtons);
-    await pumpFrame(tester);
-    expect(find.byType(VocabularyAddWordSheet), findsOneWidget);
-    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('vocabulary-back-button')),
+      findsOneWidget,
+    );
+    expect(find.byIcon(EnjoyIcons.back), findsOneWidget);
 
     await disposeHarness(tester);
   });
+
+  testWidgets(
+    '360px zh-CN phone layout renders header and 2x2 stats without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await addHello(DateTime.utc(2000));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+            syncEngineProvider.overrideWith((ref) => engine),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(Brightness.light),
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const VocabularyScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey('vocabulary-mobile-add')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('vocabulary-mobile-more')),
+        findsOneWidget,
+      );
+
+      await disposeHarness(tester);
+    },
+  );
+
+  for (final locale in [const Locale('en'), const Locale('ko')]) {
+    testWidgets(
+      '360px phone header renders uncrushed title and separate due CTA in ${locale.languageCode}',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        for (var i = 0; i < 24; i++) {
+          await addWord('due$i', nextReviewAt: DateTime.utc(2000));
+        }
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
+              syncEngineProvider.overrideWith((ref) => engine),
+            ],
+            child: MaterialApp(
+              theme: buildAppTheme(Brightness.light),
+              locale: locale,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const VocabularyScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(tester.takeException(), isNull);
+        final addRect = tester.getRect(
+          find.byKey(const ValueKey('vocabulary-mobile-add')),
+        );
+        final moreRect = tester.getRect(
+          find.byKey(const ValueKey('vocabulary-mobile-more')),
+        );
+        expect(addRect.width, 44);
+        expect(addRect.height, 44);
+        expect(moreRect.width, 44);
+        expect(moreRect.height, 44);
+
+        final dueButton = find.byKey(
+          const ValueKey('vocabulary-mobile-review-due'),
+        );
+        expect(dueButton, findsOneWidget);
+        expect(tester.getTopLeft(dueButton).dy, greaterThan(addRect.bottom));
+
+        await disposeHarness(tester);
+      },
+    );
+  }
 
   testWidgets(
     'the empty book offers Add word and the first word lands in the list',

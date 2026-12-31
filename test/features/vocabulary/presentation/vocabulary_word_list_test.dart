@@ -1,10 +1,14 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_screen.dart';
+import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_word_detail_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,6 +85,75 @@ void main() {
 
     expect(find.text('relic'), findsNothing);
     expect(find.text('No matching words'), findsOneWidget);
+    expect(find.text('Clear filters'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Clear filters'));
+    await tester.pump();
+    await tester.tap(find.text('Clear filters'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('relic'), findsOneWidget);
+
+    await tester.tap(find.text('relic'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(VocabularyWordDetailSheet), findsOneWidget);
+
+    final deleteIcon = tester.widget<Icon>(
+      find.descendant(
+        of: find.byType(VocabularyWordDetailSheet),
+        matching: find.byIcon(EnjoyIcons.delete),
+      ),
+    );
+    final deleteText = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(VocabularyWordDetailSheet),
+        matching: find.text('Delete'),
+      ),
+    );
+    final tokens = EnjoyThemeTokens.of(
+      tester.element(find.byType(VocabularyWordDetailSheet)),
+    );
+    expect(deleteIcon.color, tokens.danger);
+    expect(deleteText.style?.color, tokens.danger);
+
+    await disposeHarness(tester);
+  });
+
+  testWidgets('phone search clear button uses 44x44 EnjoyIconButton', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final repo = VocabularyRepository(db);
+    await repo.addWithContext(
+      word: 'relic',
+      language: 'en-US',
+      targetLanguage: 'zh',
+      text: 'an ancient relic',
+      sourceType: VocabularySourceType.video,
+      sourceId: 'v1',
+      mediaLocator: const MediaLocator(start: 0, duration: 1000),
+    );
+    await pumpScreen(tester);
+
+    await tester.enterText(find.byType(TextField), 'rel');
+    await tester.pump();
+
+    final clearFinder = find.ancestor(
+      of: find.byIcon(EnjoyIcons.close),
+      matching: find.byType(EnjoyIconButton),
+    );
+    expect(clearFinder, findsOneWidget);
+    final size = tester.getSize(clearFinder);
+    expect(size.width, 44);
+    expect(size.height, 44);
+
+    await tester.tap(clearFinder);
+    await tester.pump();
+    expect(find.text('relic'), findsOneWidget);
 
     await disposeHarness(tester);
   });

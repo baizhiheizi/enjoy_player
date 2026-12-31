@@ -3,6 +3,7 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_session_selection.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
@@ -24,6 +25,9 @@ class VocabularyReviewTab extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
         child: VocabularyCustomReview(
+          initialMode: stats.due > 0
+              ? VocabularyReviewMode.all
+              : VocabularyReviewMode.due,
           onStart: (options) => startVocabularyReview(context, ref, options),
         ),
       ),
@@ -64,19 +68,19 @@ class _DueReviewCard extends ConsumerWidget {
     final hasDue = preview.count > 0;
 
     Widget chip(String text) => Container(
-      height: 30,
-      padding: const EdgeInsets.symmetric(horizontal: 11),
-      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: ShapeDecoration(color: t.sunk, shape: const StadiumBorder()),
       child: Text(
         text,
-        style: enjoyDisplayStyle(context, size: 15, color: t.ink, height: 1),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: enjoyDisplayStyle(context, size: 15, color: t.ink, height: 1.1),
       ),
     );
 
     return EnjoyCard(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -89,15 +93,17 @@ class _DueReviewCard extends ConsumerWidget {
                   : l10n.vocabularyNoDueItems,
               style: enjoyDisplayStyle(
                 context,
-                size: 34,
+                size: 32,
                 color: t.ink,
                 height: 1.15,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Text(
               hasDue
-                  ? l10n.vocabularyDueReviewBody
+                  ? (isDesktop
+                        ? l10n.vocabularyDueReviewBody
+                        : l10n.vocabularyDueReviewBodyTouch)
                   : l10n.vocabularyNoDueItemsDescription,
               style: tt.bodyMedium?.copyWith(
                 fontSize: 14,

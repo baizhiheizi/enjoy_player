@@ -2764,7 +2764,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '$startث · $durationث';
+    return '$start · $durationث';
   }
 
   @override
@@ -5161,4 +5161,44 @@ class AppLocalizationsAr extends AppLocalizations {
   String homeGoalSemantics(int percent, int done, int goal, String unit) {
     return 'هدف اليوم، $percent%، $done من $goal $unit';
   }
+
+  @override
+  String get vocabularyClearFilters => 'مسح عوامل التصفية';
+
+  @override
+  String get vocabularyFlipBack => 'العودة للوجه';
+
+  @override
+  String get vocabularyShowAnswer => 'إظهار الإجابة';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return 'المتبقي $count';
+  }
+
+  @override
+  String get vocabularyWordColumn => 'الكلمة';
+
+  @override
+  String get vocabularyNextReviewColumn => 'المراجعة التالية';
+
+  @override
+  String get vocabularyAllCaughtUp => 'تمت مراجعة الكل';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    return '$count كلمة جاهزة للتصدير';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '$days يوم';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch =>
+      'الكلمات المجدولة لليوم أو قبله. اضغط على البطاقة لقلبها وتقييم مدى معرفتك بها.';
+
+  @override
+  String get vocabularySyncRequiresSignIn => 'سجّل الدخول لمزامنة مفرداتك.';
 }

@@ -1151,7 +1151,7 @@
   "vocabularyMediaOpenFailed": "无法打开该媒体",
   "vocabularyConfirmContinue": "继续",
   "vocabularyUnknownSource": "未知来源",
-  "vocabularyLocatorLabel": "{start}秒 · {duration}秒",
+  "vocabularyLocatorLabel": "{start} · {duration}秒",
   "@vocabularyLocatorLabel": {
     "placeholders": {
       "start": {
@@ -2017,5 +2017,16 @@
   "todayFiveDurationMinutesSeconds": "{minutes} 分 {seconds} 秒",
   "todayFiveDurationSeconds": "{seconds} 秒",
   "homeEmptyHintMobile": "先试听精选片段、用随口练造句，或导入你自己的音视频。",
-  "homeGoalSemantics": "今日目标，{percent}%，已完成 {done} / {goal} {unit}"
+  "homeGoalSemantics": "今日目标，{percent}%，已完成 {done} / {goal} {unit}",
+  "vocabularyClearFilters": "清除筛选",
+  "vocabularyFlipBack": "翻回正面",
+  "vocabularyShowAnswer": "显示答案",
+  "vocabularyRemainingCount": "剩余 {count}",
+  "vocabularyWordColumn": "词汇",
+  "vocabularyNextReviewColumn": "下次复习",
+  "vocabularyAllCaughtUp": "已全部复习完",
+  "vocabularyExportWordCount": "将导出 {count} 个词汇",
+  "vocabularyIntervalDays": "{days}天",
+  "vocabularyDueReviewBodyTouch": "今天及之前待复习的词汇。轻点卡片翻面并评估掌握程度。",
+  "vocabularySyncRequiresSignIn": "登录后即可同步生词本。"
 }

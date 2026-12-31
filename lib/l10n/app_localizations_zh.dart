@@ -2644,7 +2644,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '$start秒 · $duration秒';
+    return '$start · $duration秒';
   }
 
   @override
@@ -4918,4 +4918,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String homeGoalSemantics(int percent, int done, int goal, String unit) {
     return '今日目标，$percent%，已完成 $done / $goal $unit';
   }
+
+  @override
+  String get vocabularyClearFilters => '清除筛选';
+
+  @override
+  String get vocabularyFlipBack => '翻回正面';
+
+  @override
+  String get vocabularyShowAnswer => '显示答案';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return '剩余 $count';
+  }
+
+  @override
+  String get vocabularyWordColumn => '词汇';
+
+  @override
+  String get vocabularyNextReviewColumn => '下次复习';
+
+  @override
+  String get vocabularyAllCaughtUp => '已全部复习完';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    return '将导出 $count 个词汇';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '$days天';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch => '今天及之前待复习的词汇。轻点卡片翻面并评估掌握程度。';
+
+  @override
+  String get vocabularySyncRequiresSignIn => '登录后即可同步生词本。';
 }

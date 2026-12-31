@@ -2,7 +2,11 @@
 /// mode — due / all / status / language / random — then start.
 library;
 
+import 'dart:math' as math;
+
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/platform/mobile_platform.dart';
+import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -15,14 +19,23 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'vocabulary_review_random_controls.dart';
+
 const int _kMinRandomCount = 1;
 const int _kMaxRandomCount = 200;
+const int _kRandomStep = 5;
+const List<int> _kRandomPresets = [10, 20, 30, 50];
 
 class VocabularyCustomReview extends ConsumerStatefulWidget {
-  const VocabularyCustomReview({super.key, required this.onStart});
+  const VocabularyCustomReview({
+    super.key,
+    required this.onStart,
+    this.initialMode = VocabularyReviewMode.due,
+  });
 
   /// Called with a selection whose queue is non-empty.
   final ValueChanged<ReviewSelectionOptions> onStart;
+  final VocabularyReviewMode initialMode;
 
   @override
   ConsumerState<VocabularyCustomReview> createState() =>
@@ -31,20 +44,31 @@ class VocabularyCustomReview extends ConsumerStatefulWidget {
 
 class _VocabularyCustomReviewState
     extends ConsumerState<VocabularyCustomReview> {
-  VocabularyReviewMode _mode = VocabularyReviewMode.due;
+  late VocabularyReviewMode _mode = widget.initialMode;
   VocabularyStatus _status = VocabularyStatus.new_;
   String? _language;
   int _randomCount = 20;
   String? _error;
 
+  int _effectiveMaxRandom(int itemCount) {
+    if (itemCount <= 0) return _kMaxRandomCount;
+    return math.min(_kMaxRandomCount, itemCount);
+  }
+
+  int _clampedRandom(int itemCount) {
+    final maxCount = _effectiveMaxRandom(itemCount);
+    return _randomCount.clamp(_kMinRandomCount, maxCount);
+  }
+
   ReviewSelectionOptions _options(
     VocabularyReviewMode mode,
     String? language,
+    int itemCount,
   ) => ReviewSelectionOptions(
     mode: mode,
     status: mode == VocabularyReviewMode.byStatus ? _status : null,
     language: mode == VocabularyReviewMode.byLanguage ? language : null,
-    randomCount: _randomCount,
+    randomCount: _clampedRandom(itemCount),
   );
 
   @override
@@ -59,30 +83,36 @@ class _VocabularyCustomReviewState
     );
     final selectedLanguage =
         _language ?? (languages.isEmpty ? null : languages.first);
+    final statusCount = items.where((i) => i.status == _status).length;
+    final languageCount = selectedLanguage == null
+        ? 0
+        : items.where((i) => i.language == selectedLanguage).length;
+    final maxRandom = _effectiveMaxRandom(items.length);
+    final clampedRandom = _clampedRandom(items.length);
+    final randomEffectiveCount = items.isEmpty
+        ? 0
+        : math.min(clampedRandom, items.length);
+
     int queueLength(VocabularyReviewMode mode) => switch (mode) {
       VocabularyReviewMode.due => dueCount,
       VocabularyReviewMode.all => items.length,
-      _ => 0,
+      VocabularyReviewMode.byStatus => statusCount,
+      VocabularyReviewMode.byLanguage => languageCount,
+      VocabularyReviewMode.random => randomEffectiveCount,
     };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Text(
-                l10n.vocabularyCustomReview,
-                style: enjoyDisplayStyle(context, size: 21, color: t.ink),
-              ),
-            ),
-            Text(
-              l10n.vocabularySelectReviewItems,
-              style: tt.bodySmall?.copyWith(fontSize: 12.5, color: t.ink3),
-            ),
-          ],
+        Text(
+          l10n.vocabularyCustomReview,
+          style: enjoyDisplayStyle(context, size: 21, color: t.ink),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.vocabularySelectReviewItems,
+          style: tt.bodySmall?.copyWith(fontSize: 12.5, color: t.ink3),
         ),
         const SizedBox(height: 16),
         for (final mode in VocabularyReviewMode.values) ...[
@@ -90,11 +120,7 @@ class _VocabularyCustomReviewState
             selected: _mode == mode,
             title: _titleFor(l10n, mode),
             subtitle: _hintFor(l10n, mode),
-            count: switch (mode) {
-              VocabularyReviewMode.due ||
-              VocabularyReviewMode.all => queueLength(mode),
-              _ => null,
-            },
+            count: queueLength(mode),
             onTap: () => setState(() {
               _mode = mode;
               _error = null;
@@ -110,52 +136,86 @@ class _VocabularyCustomReviewState
               for (final s in VocabularyStatus.values)
                 (s, vocabularyStatusLabel(l10n, s)),
             ],
-            onChanged: (v) => setState(() => _status = v),
+            onChanged: (v) => setState(() {
+              _status = v;
+              _error = null;
+            }),
           ),
         if (_mode == VocabularyReviewMode.byLanguage &&
             selectedLanguage != null)
           _ChoiceRow<String>(
             label: l10n.vocabularyFilterLanguage,
             value: selectedLanguage,
-            entries: [for (final lang in languages) (lang, lang)],
-            onChanged: (v) => setState(() => _language = v),
+            entries: [
+              for (final lang in languages)
+                (lang, focusLanguageLabel(l10n, lang)),
+            ],
+            onChanged: (v) => setState(() {
+              _language = v;
+              _error = null;
+            }),
           ),
+        if (_mode == VocabularyReviewMode.random) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.vocabularyNumberOfWords,
+            style: tt.labelMedium?.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: t.ink2,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final preset in _kRandomPresets)
+                _PresetChip(
+                  value: preset,
+                  selected: clampedRandom == preset,
+                  enabled: items.isEmpty || preset <= maxRandom,
+                  onTap: () => setState(() {
+                    _randomCount = preset.clamp(_kMinRandomCount, maxRandom);
+                    _error = null;
+                  }),
+                ),
+              _CountStepper(
+                value: clampedRandom,
+                maxValue: maxRandom,
+                onChanged: (v) => setState(() {
+                  _randomCount = v;
+                  _error = null;
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
         if (_error != null) ...[
           const SizedBox(height: 4),
           Text(_error!, style: tt.bodySmall?.copyWith(color: t.danger)),
         ],
         const SizedBox(height: 10),
-        Row(
-          children: [
-            if (_mode == VocabularyReviewMode.random) ...[
-              Text(
-                l10n.vocabularyNumberOfWords,
-                style: tt.bodyMedium?.copyWith(fontSize: 13.5, color: t.ink2),
-              ),
-              const SizedBox(width: 10),
-              _CountStepper(
-                value: _randomCount,
-                onChanged: (v) => setState(() => _randomCount = v),
-              ),
-            ],
-            const Spacer(),
-            EnjoyButton.secondary(
-              onPressed: () {
-                final options = _options(_mode, selectedLanguage);
-                final queue = buildVocabularySessionQueue(
-                  items: items,
-                  options: options,
-                  now: DateTime.now(),
-                );
-                if (queue.isEmpty) {
-                  setState(() => _error = l10n.vocabularyEmptyQueue);
-                  return;
-                }
-                widget.onStart(options);
-              },
-              child: Text(l10n.vocabularyStartReview),
-            ),
-          ],
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: EnjoyButton.secondary(
+            onPressed: () {
+              final options = _options(_mode, selectedLanguage, items.length);
+              final queue = buildVocabularySessionQueue(
+                items: items,
+                options: options,
+                now: DateTime.now(),
+              );
+              if (queue.isEmpty) {
+                setState(() => _error = l10n.vocabularyEmptyQueue);
+                return;
+              }
+              widget.onStart(options);
+            },
+            child: Text(l10n.vocabularyStartReview),
+          ),
         ),
       ],
     );
@@ -192,7 +252,7 @@ class _ModeTile extends StatelessWidget {
   final bool selected;
   final String title;
   final String subtitle;
-  final int? count;
+  final int count;
   final VoidCallback onTap;
 
   @override
@@ -225,7 +285,9 @@ class _ModeTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: selected ? t.brandInk : t.line,
+                      color: selected
+                          ? t.brandInk
+                          : t.ink3.withValues(alpha: 0.55),
                       width: 2,
                     ),
                   ),
@@ -264,11 +326,15 @@ class _ModeTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (count != null)
-                  Text(
-                    '$count',
-                    style: enjoyMonoStyle(context, size: 12.5, color: t.ink3),
+                const SizedBox(width: 10),
+                Text(
+                  '$count',
+                  style: enjoyMonoStyle(
+                    context,
+                    size: 12.5,
+                    color: selected ? t.brandInk : t.ink3,
                   ),
+                ),
               ],
             ),
           ),
@@ -301,66 +367,6 @@ class _ChoiceRow<T> extends StatelessWidget {
         compact: true,
         items: entries,
         onChanged: onChanged,
-      ),
-    );
-  }
-}
-
-class _CountStepper extends StatelessWidget {
-  const _CountStepper({required this.value, required this.onChanged});
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final t = EnjoyThemeTokens.of(context);
-    Widget step(String label, String glyph, int next) {
-      final enabled = next >= _kMinRandomCount && next <= _kMaxRandomCount;
-      return Semantics(
-        button: true,
-        label: label,
-        enabled: enabled,
-        excludeSemantics: true,
-        child: EnjoyPressable(
-          onTap: enabled ? () => onChanged(next) : null,
-          child: SizedBox(
-            width: 34,
-            height: 34,
-            child: Center(
-              child: Text(
-                glyph,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(fontSize: 16, color: enabled ? t.ink2 : t.ink3),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(11),
-          side: BorderSide(color: t.line),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          step(l10n.vocabularyFewer, '−', value - 1),
-          SizedBox(
-            width: 40,
-            child: Text(
-              '$value',
-              textAlign: TextAlign.center,
-              style: enjoyMonoStyle(context, size: 13.5, color: t.ink),
-            ),
-          ),
-          step(l10n.vocabularyMore, '+', value + 1),
-        ],
       ),
     );
   }

@@ -60,14 +60,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('3 words ready to export'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'alp');
       await tester.pump(const Duration(milliseconds: 50));
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('3 words ready to export'), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 120));
-      expect(find.text('2'), findsOneWidget);
+      expect(find.text('2 words ready to export'), findsOneWidget);
     },
   );
 

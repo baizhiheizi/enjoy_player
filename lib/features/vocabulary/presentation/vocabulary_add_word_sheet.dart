@@ -7,6 +7,7 @@ import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -79,7 +80,6 @@ class _VocabularyAddWordSheetState
 
   bool get _canSubmit => !_submitting && hasWordContent(_wordController.text);
 
-  /// Learning → native, the pair a transcript lookup resolves to.
   void _applyProfileLanguages(AppPreferencesState? prefs) {
     _learningTag =
         prefs?.effectiveLearningLanguage ?? kDefaultLearningLanguageTag;
@@ -164,25 +164,26 @@ class _VocabularyAddWordSheetState
     final keyboardInset = isSheet
         ? MediaQuery.viewInsetsOf(context).bottom
         : 0.0;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
 
-    return PopScope(
-      canPop: !_submitting,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: keyboardInset),
-        child: SafeArea(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _kContentMaxWidth),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(t.space20, 0, t.space20, t.space24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (isSheet)
-                    SheetHeader(title: l10n.vocabularyAddWord)
-                  else ...[
-                    Padding(
-                      padding: EdgeInsets.only(top: t.space20),
+    final header = isSheet
+        ? SheetHeader(
+            title: l10n.vocabularyAddWord,
+            subtitle: l10n.vocabularyAddWordDescription,
+          )
+        : Padding(
+            padding: EdgeInsets.fromLTRB(
+              t.space20,
+              t.space20,
+              t.space12,
+              t.space12,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
                       child: Text(
                         l10n.vocabularyAddWord,
                         style:
@@ -190,89 +191,148 @@ class _VocabularyAddWordSheetState
                             theme.textTheme.titleLarge,
                       ),
                     ),
-                    SizedBox(height: t.space4),
+                    EnjoyIconButton(
+                      icon: EnjoyIcons.close,
+                      variant: EnjoyButtonVariant.ghost,
+                      size: 36,
+                      tooltip: l10n.lookupClose,
+                      onPressed: _submitting
+                          ? null
+                          : () => Navigator.pop(context),
+                    ),
                   ],
-                  Text(
+                ),
+                SizedBox(height: t.space4),
+                Padding(
+                  padding: EdgeInsetsDirectional.only(end: t.space8),
+                  child: Text(
                     l10n.vocabularyAddWordDescription,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(color: t.ink2),
                   ),
-                  SizedBox(height: t.space16),
-                  TextField(
-                    key: const ValueKey('vocabulary-add-word-field'),
-                    controller: _wordController,
-                    autofocus: true,
-                    enabled: !_submitting,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => unawaited(_submit()),
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: l10n.vocabularyAddWordPlaceholder,
+                ),
+              ],
+            ),
+          );
+
+    return PopScope(
+      canPop: !_submitting,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboardInset),
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: _kContentMaxWidth,
+              maxHeight: maxHeight,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      t.space20,
+                      t.space4,
+                      t.space20,
+                      t.space20,
                     ),
-                  ),
-                  SizedBox(height: t.space12),
-                  Listener(
-                    onPointerDown: (_) => _releaseKeyboard(),
-                    child: LookupLanguagePickerRow(
-                      sourceLanguage: _sourceLanguage,
-                      targetLanguage: _targetLanguage,
-                      learningTag: _learningTag,
-                      onSourceChanged: _changeSource,
-                      onTargetChanged: _changeTarget,
-                      onSwap: _swapLanguages,
-                    ),
-                  ),
-                  SizedBox(height: t.space12),
-                  if (_showSentence)
-                    TextField(
-                      key: const ValueKey('vocabulary-add-sentence-field'),
-                      controller: _sentenceController,
-                      focusNode: _sentenceFocus,
-                      enabled: !_submitting,
-                      minLines: 2,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        labelText: l10n.vocabularyAddSentence,
-                      ),
-                    )
-                  else
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: EnjoyButton.ghost(
-                        onPressed: _submitting
-                            ? null
-                            : () {
-                                setState(() => _showSentence = true);
-                                _sentenceFocus.requestFocus();
-                              },
-                        child: Text(l10n.vocabularyAddSentence),
-                      ),
-                    ),
-                  SizedBox(height: t.space20),
-                  Row(
-                    children: [
-                      EnjoyButton.secondary(
-                        onPressed: _submitting
-                            ? null
-                            : () => Navigator.pop(context),
-                        child: Text(l10n.vocabularyCancel),
-                      ),
-                      const Spacer(),
-                      EnjoyButton.brand(
-                        onPressed: _canSubmit
-                            ? () => unawaited(_submit())
-                            : null,
-                        child: Text(
-                          _submitting
-                              ? l10n.vocabularyAdding
-                              : l10n.vocabularyAddWord,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          key: const ValueKey('vocabulary-add-word-field'),
+                          controller: _wordController,
+                          autofocus: true,
+                          enabled: !_submitting,
+                          textInputAction: _showSentence
+                              ? TextInputAction.next
+                              : TextInputAction.done,
+                          onSubmitted: (_) {
+                            if (_showSentence) {
+                              _sentenceFocus.requestFocus();
+                            } else {
+                              unawaited(_submit());
+                            }
+                          },
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: l10n.vocabularyWordColumn,
+                            hintText: l10n.vocabularyAddWordPlaceholder,
+                          ),
                         ),
-                      ),
-                    ],
+                        SizedBox(height: t.space12),
+                        Listener(
+                          onPointerDown: (_) => _releaseKeyboard(),
+                          child: LookupLanguagePickerRow(
+                            sourceLanguage: _sourceLanguage,
+                            targetLanguage: _targetLanguage,
+                            learningTag: _learningTag,
+                            onSourceChanged: _changeSource,
+                            onTargetChanged: _changeTarget,
+                            onSwap: _swapLanguages,
+                          ),
+                        ),
+                        SizedBox(height: t.space12),
+                        if (_showSentence)
+                          TextField(
+                            key: const ValueKey(
+                              'vocabulary-add-sentence-field',
+                            ),
+                            controller: _sentenceController,
+                            focusNode: _sentenceFocus,
+                            enabled: !_submitting,
+                            minLines: 2,
+                            maxLines: 4,
+                            decoration: InputDecoration(
+                              labelText: l10n.vocabularyAddSentence,
+                            ),
+                          )
+                        else
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: EnjoyButton.ghost(
+                              onPressed: _submitting
+                                  ? null
+                                  : () {
+                                      setState(() => _showSentence = true);
+                                      _sentenceFocus.requestFocus();
+                                    },
+                              child: Text(l10n.vocabularyAddSentence),
+                            ),
+                          ),
+                        SizedBox(height: t.space20),
+                        Row(
+                          mainAxisAlignment: isSheet
+                              ? MainAxisAlignment.spaceBetween
+                              : MainAxisAlignment.end,
+                          children: [
+                            EnjoyButton.secondary(
+                              onPressed: _submitting
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              child: Text(l10n.vocabularyCancel),
+                            ),
+                            if (!isSheet) SizedBox(width: t.space8),
+                            EnjoyButton.brand(
+                              onPressed: _canSubmit
+                                  ? () => unawaited(_submit())
+                                  : null,
+                              child: Text(
+                                _submitting
+                                    ? l10n.vocabularyAdding
+                                    : l10n.vocabularyAddWord,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

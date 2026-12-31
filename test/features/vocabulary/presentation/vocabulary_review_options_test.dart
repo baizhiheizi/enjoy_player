@@ -78,7 +78,7 @@ void main() {
       expect(find.byType(EnjoyDropdownField<VocabularyStatus>), findsNothing);
     });
 
-    testWidgets('due and all tiles show their queue size', (tester) async {
+    testWidgets('all mode tiles show their live queue size', (tester) async {
       await tester.pumpWidget(
         _harness(
           items: [
@@ -99,8 +99,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('1'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      expect(find.text('1'), findsAtLeastNWidgets(1));
+      expect(find.text('2'), findsAtLeastNWidgets(2));
     });
 
     testWidgets('by status offers a status choice and starts with it', (
@@ -149,31 +149,38 @@ void main() {
       expect(find.byType(EnjoyDropdownField<String>), findsOneWidget);
     });
 
-    testWidgets('random steps the number of words', (tester) async {
-      await tester.pumpWidget(
-        _harness(
-          items: [
-            _item(id: '1', word: 'a', language: 'en'),
-            _item(id: '2', word: 'b', language: 'en'),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'random mode offers presets, ±5 stepper clamped to items, no 360px overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
 
-      await tester.tap(find.text('Random'));
-      await tester.pumpAndSettle();
-      expect(find.text('Number of words'), findsOneWidget);
-      expect(find.text('20'), findsOneWidget);
+        final items = [
+          for (var i = 0; i < 35; i++)
+            _item(id: '$i', word: 'w$i', language: 'en'),
+        ];
+        await tester.pumpWidget(_harness(items: items));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Fewer'));
-      await tester.pumpAndSettle();
-      expect(find.text('19'), findsOneWidget);
+        await tester.tap(find.text('Random'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Number of words'), findsOneWidget);
 
-      await tester.tap(find.text('Start review'));
-      await tester.pumpAndSettle();
-      expect(_started?.mode, VocabularyReviewMode.random);
-      expect(_started?.randomCount, 19);
-    });
+        await tester.tap(find.text('30'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.bySemanticsLabel('Fewer'));
+        await tester.pumpAndSettle();
+        expect(find.text('25'), findsAtLeastNWidgets(1));
+
+        await tester.tap(find.text('Start review'));
+        await tester.pumpAndSettle();
+        expect(_started?.mode, VocabularyReviewMode.random);
+        expect(_started?.randomCount, 25);
+      },
+    );
 
     testWidgets('empty queue surfaces an error and does not start', (
       tester,

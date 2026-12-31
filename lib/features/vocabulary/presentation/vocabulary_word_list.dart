@@ -1,29 +1,36 @@
 /// All Words (the `Vocabulary` board): search + status / language filters
-/// and the word table — word, its first context, status chip, next review,
-/// language, delete.
+/// and the word table — word, IPA, first context, status chip, next review,
+/// language, hover delete, and detail sheet on tap.
 library;
 
 import 'dart:async';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_filter_pill.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/utils/ipa_formatter.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_list_controller.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_explanation_codec.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_relative_review.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_l10n.dart';
+import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_word_detail_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _kSearchWidth = 280;
-const double _kToolbarHeight = 36;
-const double _kCompactRowBelow = 600;
+part 'vocabulary_word_toolbar.dart';
+
+const double _kSearchWidthDesktop = 260;
+const double _kToolbarHeightDesktop = 36;
+const double _kToolbarHeightPhone = 44;
 
 Color vocabularyStatusColor(EnjoyThemeTokens t, VocabularyStatus status) =>
     switch (status) {
@@ -33,117 +40,104 @@ Color vocabularyStatusColor(EnjoyThemeTokens t, VocabularyStatus status) =>
       VocabularyStatus.mastered => t.vocabMastered,
     };
 
-/// Search field and the Status / Language filter buttons.
-class VocabularyWordToolbar extends ConsumerWidget {
-  const VocabularyWordToolbar({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final t = EnjoyThemeTokens.of(context);
-    final tt = Theme.of(context).textTheme;
-    final filters = ref.watch(vocabularyListFiltersProvider);
-    final languages = ref.watch(vocabularyListLanguagesProvider);
-    final ctrl = ref.read(vocabularyListFiltersProvider.notifier);
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        SizedBox(
-          width: _kSearchWidth,
-          height: _kToolbarHeight,
-          child: TextField(
-            expands: true,
-            maxLines: null,
-            style: tt.bodyMedium?.copyWith(fontSize: 14, color: t.ink),
-            textInputAction: TextInputAction.search,
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(
-              hintText: l10n.vocabularySearchPlaceholder,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              prefixIcon: Icon(EnjoyIcons.search, size: 16, color: t.ink3),
-              prefixIconConstraints: const BoxConstraints(minWidth: 36),
-            ),
-            onChanged: ctrl.setQuery,
-          ),
-        ),
-        EnjoyFilterMenu<VocabularyStatus?>(
-          label: l10n.vocabularyFilterStatus,
-          value: filters.status,
-          entries: [
-            (null, l10n.vocabularyFilterAll),
-            for (final s in VocabularyStatus.values)
-              (s, vocabularyStatusLabel(l10n, s)),
-          ],
-          formatLabel: l10n.vocabularyFilterValue,
-          height: _kToolbarHeight,
-          onChanged: ctrl.setStatus,
-        ),
-        EnjoyFilterMenu<String?>(
-          label: l10n.vocabularyFilterLanguage,
-          value: filters.language,
-          entries: [
-            (null, l10n.vocabularyFilterAll),
-            for (final lang in languages) (lang, languageCodeLabel(lang)),
-          ],
-          formatLabel: l10n.vocabularyFilterValue,
-          height: _kToolbarHeight,
-          onChanged: ctrl.setLanguage,
-        ),
-      ],
-    );
-  }
-}
-
-class VocabularyWordRow extends ConsumerWidget {
+class VocabularyWordRow extends ConsumerStatefulWidget {
   const VocabularyWordRow({
     super.key,
     required this.item,
     this.compact,
+    this.first = false,
     this.last = false,
     this.now,
   });
 
   final VocabularyItem item;
   final bool? compact;
+  final bool first;
   final bool last;
   final DateTime? now;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VocabularyWordRow> createState() => _VocabularyWordRowState();
+}
+
+class _VocabularyWordRowState extends ConsumerState<VocabularyWordRow> {
+  bool _hovered = false;
+  bool _deleteFocused = false;
+
+  void _setHovered(bool value) {
+    runOutsideMouseTrackerIfMounted(() => mounted, () {
+      if (_hovered == value) return;
+      setState(() => _hovered = value);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final item = widget.item;
     final context0 = ref.watch(
       vocabularyFirstContextsProvider.select((v) => v.value?[item.id]),
     );
+    final dictionary = decodeDictionaryExplanation(item.explanation);
+    final ipa = dictionary?.ipa == null
+        ? ''
+        : formatIpaWithSlashes(dictionary!.ipa!);
     final relative = relativeNextReviewLabel(
       nextReviewAt: item.nextReviewAt,
-      now: now ?? DateTime.now(),
+      now: widget.now ?? DateTime.now(),
     );
     final urgent =
         relative is RelativeNextReviewOverdue ||
         relative is RelativeNextReviewToday;
+    final dueColor = relative is RelativeNextReviewOverdue
+        ? t.danger
+        : urgent
+        ? t.ink
+        : t.ink3;
 
-    final word = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final isCompact =
+        widget.compact ??
+        (MediaQuery.sizeOf(context).width < t.breakpointMedium);
+
+    final headwordRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       children: [
-        Text(
-          item.word,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: enjoyDisplayStyle(
-            context,
-            size: 20,
-            color: t.ink,
-            height: 1.2,
+        Flexible(
+          child: Text(
+            item.word,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: enjoyDisplayStyle(
+              context,
+              size: isCompact ? 19 : 20,
+              color: t.ink,
+              height: 1.2,
+            ),
           ),
         ),
+        if (ipa.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              ipa,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: enjoyIpaStyle(context, size: 13, color: t.ink3),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final wordColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        headwordRow,
         if (context0 != null && context0.isNotEmpty) ...[
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             context0,
             maxLines: 1,
@@ -151,85 +145,173 @@ class VocabularyWordRow extends ConsumerWidget {
             style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink3),
           ),
         ],
+        if (isCompact) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: vocabularyStatusColor(t, item.status),
+                  borderRadius: BorderRadius.circular(2.5),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  vocabularyStatusLabel(l10n, item.status),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.labelSmall?.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: t.ink2,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text('·', style: tt.labelSmall?.copyWith(color: t.ink3)),
+              ),
+              Text(
+                languageCodeLabel(item.language),
+                style: enjoyMonoStyle(
+                  context,
+                  size: 11,
+                  weight: FontWeight.w600,
+                  color: t.ink3,
+                ),
+              ),
+            ],
+          ),
+        ],
       ],
     );
+
     final due = Text(
       vocabularyRelativeLabel(l10n, relative),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: tt.bodySmall?.copyWith(
         fontSize: 13,
-        color: relative is RelativeNextReviewOverdue
-            ? t.youInk
-            : urgent
-            ? t.ink
-            : t.ink3,
+        color: dueColor,
         fontWeight: urgent ? FontWeight.w600 : FontWeight.w400,
       ),
     );
-    final delete = Tooltip(
-      message: l10n.vocabularyDelete,
-      child: EnjoyPressable(
-        onTap: () => unawaited(_confirmDelete(context, ref)),
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(EnjoyIcons.delete, size: 17, color: t.ink3),
+
+    final deleteVisible = _hovered || _deleteFocused;
+    final delete = Focus(
+      onFocusChange: (focused) {
+        if (mounted) setState(() => _deleteFocused = focused);
+      },
+      child: AnimatedOpacity(
+        duration: enjoyMotionDuration(context, t.motionFast),
+        opacity: deleteVisible ? 1.0 : 0.0,
+        child: Tooltip(
+          message: l10n.vocabularyDelete,
+          child: EnjoyPressable(
+            onTap: () => unawaited(_confirmDelete(context)),
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: Icon(EnjoyIcons.delete, size: 17, color: t.ink3),
+            ),
+          ),
         ),
       ),
     );
 
-    final isCompact =
-        compact ?? (MediaQuery.sizeOf(context).width < _kCompactRowBelow);
+    final rowRadius = BorderRadius.vertical(
+      top: widget.first ? Radius.circular(t.radiusCard) : Radius.zero,
+      bottom: widget.last ? Radius.circular(t.radiusCard) : Radius.zero,
+    );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: last ? null : Border(bottom: BorderSide(color: t.line)),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(22, 14, 16, 14),
-        child: isCompact
-            ? Row(
-                children: [
-                  Expanded(child: word),
-                  const SizedBox(width: 16),
-                  due,
-                  delete,
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(child: word),
-                  const SizedBox(width: 16),
-                  SizedBox(
-                    width: 120,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: _StatusChip(status: item.status),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  SizedBox(width: 110, child: due),
-                  const SizedBox(width: 16),
-                  SizedBox(
-                    width: 54,
-                    child: Text(
-                      languageCodeLabel(item.language),
-                      style: enjoyMonoStyle(
-                        context,
-                        size: 11,
-                        weight: FontWeight.w600,
-                        color: t.ink3,
-                      ),
-                    ),
-                  ),
-                  delete,
-                ],
+    return MouseRegion(
+      onEnter: (_) => _setHovered(true),
+      onExit: (_) => _setHovered(false),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: widget.last
+              ? null
+              : Border(bottom: BorderSide(color: t.line)),
+        ),
+        child: ClipRSuperellipse(
+          borderRadius: rowRadius,
+          child: EnjoyPressable(
+            onTap: () => unawaited(
+              showVocabularyWordDetailSheet(
+                context,
+                item: item,
+                now: widget.now,
               ),
+            ),
+            borderRadius: rowRadius,
+            pressedScale: 1,
+            child: Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                isCompact ? 16 : 22,
+                14,
+                isCompact ? 12 : 16,
+                14,
+              ),
+              child: isCompact
+                  ? Row(
+                      children: [
+                        Expanded(child: wordColumn),
+                        const SizedBox(width: 12),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 96),
+                          child: due,
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          EnjoyIcons.chevronRightDirectional,
+                          size: 16,
+                          color: t.ink3,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: wordColumn),
+                        const SizedBox(width: 16),
+                        SizedBox(
+                          width: 120,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: _StatusChip(status: item.status),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        SizedBox(width: 110, child: due),
+                        const SizedBox(width: 16),
+                        SizedBox(
+                          width: 54,
+                          child: Text(
+                            languageCodeLabel(item.language),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: enjoyMonoStyle(
+                              context,
+                              size: 11,
+                              weight: FontWeight.w600,
+                              color: t.ink3,
+                            ),
+                          ),
+                        ),
+                        delete,
+                      ],
+                    ),
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmDelete(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showEnjoyConfirmDialog(
       context: context,
@@ -240,7 +322,7 @@ class VocabularyWordRow extends ConsumerWidget {
       destructive: true,
     );
     if (confirmed != true) return;
-    await ref.read(vocabularyRepositoryProvider).deleteItem(item.id);
+    await ref.read(vocabularyRepositoryProvider).deleteItem(widget.item.id);
   }
 }
 
@@ -269,12 +351,16 @@ class _StatusChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            vocabularyStatusLabel(l10n, status),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: t.ink2,
+          Flexible(
+            child: Text(
+              vocabularyStatusLabel(l10n, status),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: t.ink2,
+              ),
             ),
           ),
         ],

@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 /// tabs.
 ///
 /// [error] is one of the `kVocabularyAiError*` sentinels: a credits
-/// rejection shows the credits message plus the plans-and-packages CTA, any
-/// other failure shows the generic AI-fetch message, and a null [error] shows
+/// rejection shows a calm notice plus the plans-and-packages CTA, any
+/// other failure shows the generic AI-fetch error, and a null [error] shows
 /// neither. The retry button always follows, so a failed fetch can be
 /// re-attempted in place.
 class FlashcardAiErrorRetry extends StatelessWidget {
@@ -37,6 +37,7 @@ class FlashcardAiErrorRetry extends StatelessWidget {
       children: [
         if (error != null) ...[
           FlashcardSoftError(
+            isNotice: isCredits,
             message: isCredits
                 ? l10n.subscriptionCreditsLimitMessageWithPackages
                 : l10n.vocabularyAiFetchFailed,

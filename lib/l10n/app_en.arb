@@ -1584,7 +1584,7 @@
   "vocabularyMediaOpenFailed": "Could not open this media",
   "vocabularyConfirmContinue": "Continue",
   "vocabularyUnknownSource": "Unknown source",
-  "vocabularyLocatorLabel": "{start}s · {duration}s",
+  "vocabularyLocatorLabel": "{start} · {duration}s",
   "@vocabularyLocatorLabel": {
     "placeholders": {
       "start": {
@@ -3535,5 +3535,40 @@
         "type": "String"
       }
     }
-  }
+  },
+  "vocabularyClearFilters": "Clear filters",
+  "vocabularyFlipBack": "Flip back",
+  "vocabularyShowAnswer": "Show answer",
+  "vocabularyRemainingCount": "{count} remaining",
+  "@vocabularyRemainingCount": {
+    "description": "Remaining cards count in the flashcard review header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabularyWordColumn": "Word",
+  "vocabularyNextReviewColumn": "Next review",
+  "vocabularyAllCaughtUp": "All caught up",
+  "vocabularyExportWordCount": "{count, plural, one{{count} word ready to export} other{{count} words ready to export}}",
+  "@vocabularyExportWordCount": {
+    "description": "Count of vocabulary items matching the current Anki export filters.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabularyIntervalDays": "{days}d",
+  "@vocabularyIntervalDays": {
+    "description": "Short next-review interval shown on flashcard rating buttons.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabularyDueReviewBodyTouch": "Words scheduled for today or earlier. Tap a card to flip and rate how well you know it.",
+  "vocabularySyncRequiresSignIn": "Sign in to sync your vocabulary."
 }

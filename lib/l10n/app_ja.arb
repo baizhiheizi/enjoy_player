@@ -862,7 +862,7 @@
   "vocabularyMediaOpenFailed": "このメディアを開けませんでした",
   "vocabularyConfirmContinue": "続く",
   "vocabularyUnknownSource": "出典不明",
-  "vocabularyLocatorLabel": "{start} · {duration}",
+  "vocabularyLocatorLabel": "{start} · {duration}秒",
   "vocabularyExportToAnki": "Ankiへのエクスポート",
   "vocabularyExportDialogTitle": "Ankiへのエクスポート",
   "vocabularyExport": "輸出",
@@ -1558,5 +1558,16 @@
   "todayFiveDurationMinutesSeconds": "{minutes}分{seconds}秒",
   "todayFiveDurationSeconds": "{seconds}秒",
   "homeEmptyHintMobile": "サンプルを聴くか、クラフトで表現を作るか、メディアをインポートして始めましょう。",
-  "homeGoalSemantics": "今日の目標、{percent}%、{goal}{unit}中{done}{unit}"
+  "homeGoalSemantics": "今日の目標、{percent}%、{goal}{unit}中{done}{unit}",
+  "vocabularyClearFilters": "フィルターをクリア",
+  "vocabularyFlipBack": "表に戻す",
+  "vocabularyShowAnswer": "答えを見る",
+  "vocabularyRemainingCount": "残り {count}",
+  "vocabularyWordColumn": "単語",
+  "vocabularyNextReviewColumn": "次回の復習",
+  "vocabularyAllCaughtUp": "すべて完了",
+  "vocabularyExportWordCount": "{count}語をエクスポート",
+  "vocabularyIntervalDays": "{days}日",
+  "vocabularyDueReviewBodyTouch": "今日以前に復習予定の単語です。カードをタップして裏返し、定着度を選択しましょう。",
+  "vocabularySyncRequiresSignIn": "単語帳を同期するにはサインインしてください。"
 }
