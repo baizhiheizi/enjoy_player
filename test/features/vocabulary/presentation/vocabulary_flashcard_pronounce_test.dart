@@ -129,7 +129,7 @@ void main() {
 
     expect(find.byType(PronounceIconButton), findsOneWidget);
 
-    await tester.tap(find.text('hello'));
+    await tester.tap(find.text('Flip back'));
     await tester.pump();
     expect(unflipped, isTrue);
     expect(playback.stopCount(), greaterThan(0));

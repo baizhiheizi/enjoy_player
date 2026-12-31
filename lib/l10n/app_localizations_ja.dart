@@ -62,16 +62,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get libraryTabVideo => 'ビデオ';
 
   @override
-  String get libraryEmptyAudioTitle => '音声が見つかりませんでした';
+  String get libraryEmptyAudioTitle => '音声はまだありません';
 
   @override
-  String get libraryEmptyAudioHint => 'ライブラリにはオーディオ コンテンツが含まれていません。';
+  String get libraryEmptyAudioHint => '音声ファイルやポッドキャストをインポートして練習を始めましょう。';
 
   @override
-  String get libraryEmptyVideoTitle => '動画が見つかりませんでした';
+  String get libraryEmptyVideoTitle => '動画はまだありません';
 
   @override
-  String get libraryEmptyVideoHint => 'ライブラリにはビデオ コンテンツが含まれていません。';
+  String get libraryEmptyVideoHint => '動画ファイルや YouTube リンクをインポートして練習を始めましょう。';
 
   @override
   String get librarySearchNoMatchesTitle => '一致しません';
@@ -211,9 +211,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => 'しばらく時間がかかる場合があります';
-
-  @override
-  String get asrLongMediaConfirmContinue => '続く';
 
   @override
   String get asrLongMediaConfirmCancel => 'キャンセル';
@@ -2127,7 +2124,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get discoverLanguageFilterAll => 'すべての言語';
 
   @override
-  String get discoverLanguageFilterLabel => '言語';
+  String get discoverLanguageFilterLabel => 'あなたの言語';
+
+  @override
+  String get discoverAddShort => '追加';
+
+  @override
+  String get discoverSubscribeInvalidUrl =>
+      '有効な YouTube チャンネルURL、再生リストURL、または @ハンドルを入力してください。';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return '「$name」のフォローを解除しますか？ライブラリに追加済みの動画は残ります。';
+  }
 
   @override
   String get settingsNativeMustDifferHint => '学習言語とは異なる必要があります。';
@@ -2678,7 +2687,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '$start · $duration';
+    return '$start · $duration秒';
   }
 
   @override
@@ -4305,16 +4314,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get asrPreflightTitle => 'AI 字幕を生成しますか？';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return '推定時間: $eta · 推定クレジット: $credits。クラウド文字起こしのクレジットを消費します。';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return '$minutes 分の音声の字幕生成には数分（推定 $eta）かかり、約 $credits クレジットを消費する場合があります。続行しますか？';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4969,4 +4968,101 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get practicePosterPreviewSubtitle =>
       'シャドーイングのフレーズと練習記録をまとめたポスターを保存・共有できます。';
+
+  @override
+  String get todayFivePlayOriginalAction => 'お手本を再生';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '$minutes分$seconds秒';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get homeEmptyHintMobile => 'サンプルを聴くか、クラフトで表現を作るか、メディアをインポートして始めましょう。';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return '今日の目標、$percent%、$goal$unit中$done$unit';
+  }
+
+  @override
+  String get vocabularyClearFilters => 'フィルターをクリア';
+
+  @override
+  String get vocabularyFlipBack => '表に戻す';
+
+  @override
+  String get vocabularyShowAnswer => '答えを見る';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return '残り $count';
+  }
+
+  @override
+  String get vocabularyWordColumn => '単語';
+
+  @override
+  String get vocabularyNextReviewColumn => '次回の復習';
+
+  @override
+  String get vocabularyAllCaughtUp => 'すべて完了';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    return '$count語をエクスポート';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '$days日';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch =>
+      '今日以前に復習予定の単語です。カードをタップして裏返し、定着度を選択しましょう。';
+
+  @override
+  String get vocabularySyncRequiresSignIn => '単語帳を同期するにはサインインしてください。';
+
+  @override
+  String get asrGenerateCta => '字幕を生成';
+
+  @override
+  String get asrPreflightEtaLabel => '推定時間';
+
+  @override
+  String get asrPreflightCreditsLabel => '推定クレジット';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return '現在の残高：$credits クレジット';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return 'この $minutes 分のメディアは文字起こしに数分かかる場合があります。';
+  }
+
+  @override
+  String get cloudLoadFailed => 'クラウドライブラリを読み込めませんでした。接続を確認して再試行してください。';
+
+  @override
+  String get cloudLoadMoreFailed => 'さらに読み込めませんでした。';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return 'キャンセル前に $total 件中 $imported 件をインポートしました。';
+  }
+
+  @override
+  String get importBatchCancelling => '現在のファイル完了後にキャンセルします…';
+
+  @override
+  String get mediaMoreActionsTooltip => 'その他のオプション';
 }

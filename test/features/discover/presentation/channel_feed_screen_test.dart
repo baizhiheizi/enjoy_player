@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -145,7 +146,7 @@ void main() {
       },
     );
 
-    testWidgets('shows loading skeleton while channel feed is pending', (
+    testWidgets('shows loading skeleton grid while channel feed is pending', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -156,7 +157,8 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(SkeletonMediaList), findsOneWidget);
+      expect(find.byType(SkeletonMediaGrid), findsOneWidget);
+      expect(find.byType(EnjoyRefreshIndicator), findsOneWidget);
     });
 
     testWidgets('shows empty state when channel feed stream emits nothing', (
@@ -177,7 +179,7 @@ void main() {
       );
     });
 
-    testWidgets('renders error state when channel feed stream errors', (
+    testWidgets('renders error state with Retry when channel feed errors', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -190,6 +192,7 @@ void main() {
 
       expect(find.text('Could not load feed'), findsOneWidget);
       expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
     });
 
     testWidgets(
@@ -307,6 +310,23 @@ void main() {
         expect(unsubscribe, findsOneWidget);
 
         await tester.tap(unsubscribe);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(_repo.unsubscribeCalls, before);
+
+        await tester.tap(unsubscribe);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.text('Unsubscribe'),
+              )
+              .last,
+        );
         await tester.pumpAndSettle();
 
         expect(_repo.unsubscribeCalls, before + 1);

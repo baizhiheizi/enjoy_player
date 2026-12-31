@@ -21,21 +21,26 @@ class DiscoverChannelAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = generativeAccentForSeed(seed);
-    final initial = displayName.trim().isNotEmpty
-        ? displayName.trim()[0].toUpperCase()
+    final palette = coverPaletteForSeed(seed);
+    final bg =
+        Color.lerp(palette.background, palette.gradientStart, 0.28) ??
+        palette.background;
+    final trimmed = displayName.trim();
+    final initial = trimmed.isNotEmpty
+        ? trimmed.characters.first.toUpperCase()
         : '?';
 
     Widget fallback() {
       return ColoredBox(
-        color: accent.withValues(alpha: 0.22),
+        color: bg,
         child: Center(
           child: Text(
             initial,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w700,
-              fontSize: size * 0.38,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: size * 0.4,
+              height: 1,
             ),
           ),
         ),

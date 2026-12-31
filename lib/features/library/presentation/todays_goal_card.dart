@@ -7,8 +7,10 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_progress_ring.dart';
+import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/library/application/goal_progress.dart';
@@ -19,10 +21,6 @@ import 'package:material_ui/material_ui.dart';
 
 const double _kRingSize = 88;
 const double _kRingStroke = 8;
-const EdgeInsets _kCardPadding = EdgeInsets.symmetric(
-  horizontal: 22,
-  vertical: 20,
-);
 
 String _encouragementText(AppLocalizations l10n, GoalEncouragementTier tier) =>
     switch (tier) {
@@ -58,8 +56,12 @@ class TodaysGoalCard extends ConsumerWidget {
           goalMinutes: profileGoal,
         );
         return _GoalCardChrome(
-          semanticsLabel:
-              '${l10n.homeTodaysGoal}, ${progress.percent}%, ${progress.completedMinutes} of ${progress.goalMinutes} ${l10n.homeMinutes}',
+          semanticsLabel: l10n.homeGoalSemantics(
+            progress.percent,
+            progress.completedMinutes,
+            progress.goalMinutes,
+            l10n.homeMinutes,
+          ),
           child: _GoalBody(progress: progress),
         );
       },
@@ -85,10 +87,15 @@ class _GoalCardChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     return EnjoyCard(
       child: Semantics(
         label: semanticsLabel,
-        child: Padding(padding: _kCardPadding, child: child),
+        child: Padding(
+          padding: EdgeInsets.all(compact ? t.space16 : t.space20),
+          child: child,
+        ),
       ),
     );
   }
@@ -185,7 +192,7 @@ class _GoalBody extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 summary,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: tt.bodySmall?.copyWith(
                   fontSize: 13,
@@ -206,28 +213,26 @@ class _GoalLoadingBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-    Widget bar(double width, double height) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: t.sunk,
-        borderRadius: BorderRadius.circular(4),
+    return SkeletonTickerHost(
+      child: Row(
+        children: [
+          Skeleton.circle(diameter: _kRingSize),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Skeleton.line(width: 90, height: 11),
+                const SizedBox(height: 10),
+                Skeleton.line(width: double.infinity, height: 15),
+                const SizedBox(height: 8),
+                Skeleton.line(width: 116, height: 12),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
-    return Row(
-      children: [
-        Container(
-          width: _kRingSize,
-          height: _kRingSize,
-          decoration: BoxDecoration(color: t.sunk, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 18),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [bar(90, 11), const SizedBox(height: 10), bar(160, 15)],
-        ),
-      ],
     );
   }
 }
@@ -253,7 +258,11 @@ class _GoalErrorBody extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
-        TextButton(onPressed: onRetry, child: Text(l10n.retry)),
+        EnjoyButton.ghost(
+          size: EnjoyButtonSize.small,
+          onPressed: onRetry,
+          child: Text(l10n.retry),
+        ),
       ],
     );
   }

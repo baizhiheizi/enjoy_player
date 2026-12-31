@@ -495,21 +495,27 @@ class BoardReviewSession extends VocabularyReviewSession {
 }
 
 /// Board data for every app screen; one override per provider.
-List<Override> boardOverrides(AppDatabase db, {AuthCtrl Function()? auth}) => [
+List<Override> boardOverrides(
+  AppDatabase db, {
+  AuthCtrl Function()? auth,
+  bool firstRun = false,
+}) => [
   ...baseOverrides(
     db,
-    recents: boardRecents(),
+    recents: firstRun ? const [] : boardRecents(),
     subscription: false,
     auth: auth ?? BoardAuthCtrl.new,
     statistics: _boardStatistics,
     reviewSession: BoardReviewSession.new,
-    resume: PracticeResume(
-      media: boardAudios[0],
-      positionMs: 22600,
-      echoActive: true,
-      lastActiveAt: _now,
-      sessionId: 's1',
-    ),
+    resume: firstRun
+        ? null
+        : PracticeResume(
+            media: boardAudios[0],
+            positionMs: 22600,
+            echoActive: true,
+            lastActiveAt: _now,
+            sessionId: 's1',
+          ),
   ),
   ...discoverOverrides(
     db,

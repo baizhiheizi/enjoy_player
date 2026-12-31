@@ -8,15 +8,42 @@ import 'package:enjoy_player/features/asr/application/asr_generation_controller.
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/application/asr_generation_preflight.dart';
 import 'package:enjoy_player/features/asr/presentation/asr_long_media_dialog.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
+import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
-import 'package:enjoy_player/features/transcript/presentation/import_subtitle_language_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+int _availableCreditsFromSummary(CreditsSummary summary) {
+  final daily = summary.dailyLimit > 0
+      ? summary.dailyRemaining.clamp(0, summary.dailyLimit)
+      : summary.dailyRemaining;
+  return daily + summary.permanentAvailable;
+}
+
+int? _readLoadedRemainingCredits(WidgetRef ref) {
+  if (ref.read(authCtrlProvider).value is! AuthSignedIn) return null;
+  final summary = ref.read(creditsSummaryProvider).value;
+  if (summary == null) return null;
+  return _availableCreditsFromSummary(summary);
+}
+
+Future<int?> _loadRemainingCreditsIfSignedIn(WidgetRef ref) async {
+  if (ref.read(authCtrlProvider).value is! AuthSignedIn) return null;
+  try {
+    final summary = await ref.read(creditsSummaryProvider.future);
+    return _availableCreditsFromSummary(summary);
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Starts ASR only for a local library file and surfaces the terminal outcome.
 Future<void> launchAsrGeneration(
@@ -59,15 +86,8 @@ Future<void> launchAsrGeneration(
     return;
   }
 
-  if (!context.mounted) return;
-  final language = await showAsrLanguageDialog(
-    context,
-    initialLanguage: source.language,
-  );
-  if (language == null) return;
-  if (!context.mounted) return;
-  final durationSeconds = await preflight.lookupDurationSeconds(mediaId);
-  if (durationSeconds == null) {
+  final initialDurationSeconds = await preflight.lookupDurationSeconds(mediaId);
+  if (initialDurationSeconds == null) {
     if (context.mounted) {
       AppNotice.error(
         context,
@@ -80,19 +100,42 @@ Future<void> launchAsrGeneration(
     return;
   }
   if (!context.mounted) return;
-  final confirmed = await showAsrPreflightDialog(
+  final cachedCredits = _readLoadedRemainingCredits(ref);
+  final selection = await showAsrPreflightDialog(
     context,
-    mediaDurationSeconds: durationSeconds,
+    mediaDurationSeconds: initialDurationSeconds,
+    initialLanguage: source.language,
+    remainingCredits: cachedCredits,
+    loadRemainingCredits: cachedCredits == null
+        ? () => _loadRemainingCreditsIfSignedIn(ref)
+        : null,
   );
-  if (confirmed != true) return;
+  if (selection == null) return;
+  if (!context.mounted) return;
+  final confirmedDurationSeconds = await preflight.lookupDurationSeconds(
+    mediaId,
+  );
+  if (confirmedDurationSeconds == null) {
+    if (context.mounted) {
+      AppNotice.error(
+        context,
+        asrMessageForKey(
+          AppLocalizations.of(context)!,
+          'asrErrorUnsupportedSource',
+        ),
+      );
+    }
+    return;
+  }
+  if (!context.mounted) return;
 
   await ref
       .read(asrGenerationControllerProvider(mediaId).notifier)
       .generateTranscript(
         mediaSourceUri: source.uri,
         kind: source.kind,
-        language: language.language,
-        autoDetect: language.language == null,
+        language: selection.language,
+        autoDetect: selection.autoDetect,
       );
   if (!context.mounted) return;
 

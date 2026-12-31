@@ -11,6 +11,7 @@ class _HomeHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
     final now = DateTime.now();
     final greeting = now.hour < 12
         ? l10n.homeGreetingMorning
@@ -29,17 +30,41 @@ class _HomeHeader extends ConsumerWidget {
         ? null
         : name.split(_homeNameWhitespaceRegExp).first;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    return EditorialHeader(
+    final narrow = metrics.paneWidth < t.breakpointCompact;
+    final scaleNamedGreeting = metrics.paneWidth < 400 && firstName != null;
+
+    final header = EditorialHeader(
       metrics: metrics,
       widthMode: EditorialHeaderWidthMode.browse,
+      compact: scaleNamedGreeting,
+      padding: scaleNamedGreeting
+          ? EdgeInsets.fromLTRB(
+              metrics.horizontalInset,
+              t.space20,
+              metrics.horizontalInset,
+              t.space20,
+            )
+          : null,
       overline: cachedDateFormat('MMMMEEEEd', locale).format(now),
       title: firstName == null
           ? greeting
           : l10n.homeGreetingNamed(greeting, firstName),
       trailing: _HomeHeaderActions(
+        narrow: narrow,
         onCraft: () => context.push('/craft'),
         onImport: (anchor) => showImportChooser(context, ref, anchor: anchor),
       ),
+    );
+
+    if (!scaleNamedGreeting) return header;
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        textTheme: theme.textTheme.copyWith(
+          headlineMedium: enjoyDisplayStyle(context, size: 28, height: 1.12),
+        ),
+      ),
+      child: header,
     );
   }
 }
@@ -48,8 +73,13 @@ final RegExp _homeNameWhitespaceRegExp = RegExp(r'\s+');
 
 /// Home header trailing actions — Craft entry + Import.
 class _HomeHeaderActions extends ConsumerWidget {
-  const _HomeHeaderActions({required this.onCraft, required this.onImport});
+  const _HomeHeaderActions({
+    required this.narrow,
+    required this.onCraft,
+    required this.onImport,
+  });
 
+  final bool narrow;
   final VoidCallback onCraft;
   final void Function(BuildContext? anchor) onImport;
 
@@ -64,7 +94,6 @@ class _HomeHeaderActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final narrow = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     void craft() => _act(ref, OnboardingTipId.homeCraft, onCraft);
     void import(BuildContext anchor) =>
         _act(ref, OnboardingTipId.homeImport, () => onImport(anchor));
@@ -95,10 +124,10 @@ class _HomeHeaderActions extends ConsumerWidget {
                 ? EnjoyIconButton(
                     icon: EnjoyIcons.add,
                     tooltip: l10n.actionImport,
-                    variant: EnjoyButtonVariant.brand,
+                    variant: EnjoyButtonVariant.primary,
                     onPressed: () => import(anchor),
                   )
-                : EnjoyButton.brand(
+                : EnjoyButton.primary(
                     icon: EnjoyIcons.add,
                     onPressed: () => import(anchor),
                     child: Text(l10n.actionImport),

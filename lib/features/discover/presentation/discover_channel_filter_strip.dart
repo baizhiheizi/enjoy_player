@@ -20,16 +20,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class DiscoverChannelFilterStrip extends ConsumerWidget {
-  const DiscoverChannelFilterStrip({super.key});
+  const DiscoverChannelFilterStrip({this.inset, super.key});
 
   static const avatarSize = 60.0;
-  static const rowHeight = 96.0;
+  static const rowHeight = 98.0;
+  static const columnWidth = 78.0;
+
+  final double? inset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final selectedId = ref.watch(discoverSelectedChannelProvider);
     final subsAsync = ref.watch(discoverSubscriptionsProvider);
+    final horizontalInset =
+        inset ?? pageGutterOf(context, MediaQuery.sizeOf(context).width);
 
     return subsAsync.when(
       loading: () => const SizedBox(
@@ -38,47 +43,42 @@ class DiscoverChannelFilterStrip extends ConsumerWidget {
       ),
       error: (_, _) => const SizedBox.shrink(),
       data: (subs) {
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final gutter = pageGutterOf(context, constraints.maxWidth);
-            return DiscoverHorizontalStrip(
-              height: rowHeight,
-              padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 6),
-              separatorBuilder: (_, _) => const SizedBox(width: 18),
-              itemCount: 2 + subs.length,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _AllFilterChip(
-                    label: l10n.discoverFilterAll,
-                    selected: selectedId == null,
-                    onTap: () {
-                      Haptics.selection(context);
-                      ref
-                          .read(discoverSelectedChannelProvider.notifier)
-                          .select(null);
-                    },
-                  );
-                }
-                if (index == 1 + subs.length) {
-                  return _ManageFilterChip(
-                    tooltip: l10n.discoverStripSubscribe,
-                    onTap: () {
-                      Haptics.selection(context);
-                      unawaited(showDiscoverManageChannels(context, ref));
-                    },
-                  );
-                }
-                final channel = subs[index - 1];
-                return _ChannelFilterChip(
-                  channel: channel,
-                  selected: selectedId == channel.channelId,
-                  onTap: () {
-                    Haptics.selection(context);
-                    ref
-                        .read(discoverSelectedChannelProvider.notifier)
-                        .select(channel.channelId);
-                  },
-                );
+        return DiscoverHorizontalStrip(
+          height: rowHeight,
+          padding: EdgeInsets.fromLTRB(horizontalInset, 4, horizontalInset, 6),
+          separatorBuilder: (_, _) => const SizedBox(width: 14),
+          itemCount: 2 + subs.length,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return _AllFilterChip(
+                label: l10n.discoverFilterAll,
+                selected: selectedId == null,
+                onTap: () {
+                  Haptics.selection(context);
+                  ref
+                      .read(discoverSelectedChannelProvider.notifier)
+                      .select(null);
+                },
+              );
+            }
+            if (index == 1 + subs.length) {
+              return _ManageFilterChip(
+                tooltip: l10n.discoverStripSubscribe,
+                onTap: () {
+                  Haptics.selection(context);
+                  unawaited(showDiscoverManageChannels(context, ref));
+                },
+              );
+            }
+            final channel = subs[index - 1];
+            return _ChannelFilterChip(
+              channel: channel,
+              selected: selectedId == channel.channelId,
+              onTap: () {
+                Haptics.selection(context);
+                ref
+                    .read(discoverSelectedChannelProvider.notifier)
+                    .select(channel.channelId);
               },
             );
           },
@@ -88,48 +88,54 @@ class DiscoverChannelFilterStrip extends ConsumerWidget {
   }
 }
 
-/// One avatar column in the strip: a 60px circle over its label.
 class _StripColumn extends StatelessWidget {
   const _StripColumn({
     required this.label,
     required this.onTap,
     required this.circle,
-    this.labelStyle,
+    this.selected = false,
   });
 
   final String label;
   final VoidCallback onTap;
   final Widget circle;
-  final TextStyle? labelStyle;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    return EnjoyPressable(
-      onTap: onTap,
-      haptic: false,
-      pressedScale: 0.95,
-      borderRadius: BorderRadius.circular(t.radiusControl),
-      child: SizedBox(
-        width: 72,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: DiscoverChannelFilterStrip.avatarSize,
-              child: circle,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style:
-                  labelStyle ??
-                  tt.bodySmall?.copyWith(fontSize: 12.5, color: t.ink2),
-            ),
-          ],
+    return Semantics(
+      selected: selected,
+      child: EnjoyPressable(
+        onTap: onTap,
+        haptic: false,
+        pressedScale: 0.95,
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        semanticsLabel: label,
+        child: SizedBox(
+          width: DiscoverChannelFilterStrip.columnWidth,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: DiscoverChannelFilterStrip.avatarSize,
+                child: circle,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: tt.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  color: selected ? t.ink : t.ink2,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -150,17 +156,10 @@ class _AllFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final tt = Theme.of(context).textTheme;
     return _StripColumn(
       label: label,
+      selected: selected,
       onTap: onTap,
-      labelStyle: selected
-          ? tt.bodySmall?.copyWith(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: t.ink,
-            )
-          : null,
       circle: Container(
         width: DiscoverChannelFilterStrip.avatarSize,
         height: DiscoverChannelFilterStrip.avatarSize,
@@ -168,10 +167,12 @@ class _AllFilterChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? t.ink : t.sunk,
           shape: BoxShape.circle,
+          border: selected ? null : Border.all(color: t.line),
         ),
-        child: Text(
-          label.characters.first.toUpperCase(),
-          style: tt.titleMedium?.copyWith(color: t.paper),
+        child: Icon(
+          selected ? EnjoyIcons.compassFill : EnjoyIcons.compass,
+          size: 24,
+          color: selected ? t.paper : t.ink2,
         ),
       ),
     );
@@ -200,6 +201,7 @@ class _ChannelFilterChip extends ConsumerWidget {
     );
     return _StripColumn(
       label: channel.displayName,
+      selected: selected,
       onTap: onTap,
       circle: Container(
         width: DiscoverChannelFilterStrip.avatarSize,
@@ -241,7 +243,11 @@ class _ManageFilterChip extends StatelessWidget {
       circle: Container(
         width: DiscoverChannelFilterStrip.avatarSize,
         height: DiscoverChannelFilterStrip.avatarSize,
-        decoration: BoxDecoration(color: t.sunk, shape: BoxShape.circle),
+        decoration: BoxDecoration(
+          color: t.sunk,
+          shape: BoxShape.circle,
+          border: Border.all(color: t.line),
+        ),
         child: Icon(EnjoyIcons.add, size: 20, color: t.ink2),
       ),
     );

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
@@ -8,7 +10,9 @@ import 'package:enjoy_player/features/onboarding/application/onboarding_progress
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_progress.dart';
+import 'package:enjoy_player/features/onboarding/presentation/onboarding_showcase_host.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
+import 'package:enjoy_player/features/onboarding/presentation/onboarding_tooltip_theme.dart';
 import 'package:enjoy_player/features/onboarding/presentation/showcase_view_onboarding_driver.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -231,4 +235,95 @@ void main() {
     expect(find.text(l10n.onboardingTipHomeImportTitle), findsNothing);
     expect(find.text(l10n.onboardingTipHomeCraftTitle), findsNothing);
   });
+
+  testWidgets(
+    'OnboardingTooltipTheme uses opaque raised surface, ink/ink2, scrim, and radiusControl in light and dark',
+    (tester) async {
+      for (final brightness in Brightness.values) {
+        final scheme = ColorScheme.fromSeed(
+          seedColor: const Color(0xFF7B61FF),
+          brightness: brightness,
+        );
+        final tokens = EnjoyThemeTokens.build(scheme);
+        late BuildContext captured;
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey<Brightness>(brightness),
+            theme: ThemeData(colorScheme: scheme, extensions: [tokens]),
+            home: Builder(
+              builder: (context) {
+                captured = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+        expect(
+          OnboardingTooltipTheme.tooltipBackground(captured),
+          tokens.raised,
+        );
+        expect(OnboardingTooltipTheme.tooltipBackground(captured).a, 1.0);
+        expect(OnboardingTooltipTheme.titleStyle(captured)?.color, tokens.ink);
+        expect(
+          OnboardingTooltipTheme.descriptionStyle(captured)?.color,
+          tokens.ink2,
+        );
+        expect(OnboardingTooltipTheme.overlayColor(captured), tokens.scrim);
+        expect(
+          OnboardingTooltipTheme.targetBorderRadius(captured),
+          BorderRadius.circular(tokens.radiusControl),
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'OnboardingShowcaseHost renders solid EnjoyButton.secondary Skip pill with directional alignment',
+    (tester) async {
+      final scheme = ColorScheme.fromSeed(
+        seedColor: const Color(0xFF7B61FF),
+        brightness: Brightness.dark,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+            appDatabaseProvider.overrideWithValue(db),
+          ],
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: scheme,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('ar'),
+            home: const MediaQuery(
+              data: MediaQueryData(
+                size: Size(400, 800),
+                padding: EdgeInsets.only(bottom: 34),
+                disableAnimations: true,
+              ),
+              child: OnboardingShowcaseHost(
+                child: Scaffold(body: Center(child: _HomeTipSurface())),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _pumpTips(tester);
+
+      final skipFinder = find.byKey(
+        const ValueKey<String>('onboarding-skip-button'),
+      );
+      expect(skipFinder, findsOneWidget);
+      final skipButton = tester.widget<EnjoyButton>(skipFinder);
+      expect(skipButton.variant, EnjoyButtonVariant.secondary);
+      expect(skipButton.size, EnjoyButtonSize.small);
+
+      final skipRect = tester.getRect(skipFinder);
+      expect(skipRect.left, lessThan(100));
+      expect(800 - skipRect.bottom, greaterThanOrEqualTo(58));
+    },
+  );
 }

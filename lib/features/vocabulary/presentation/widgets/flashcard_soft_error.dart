@@ -1,19 +1,34 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// High-contrast error or recoverable-notice banner inside a flashcard tab.
 class FlashcardSoftError extends StatelessWidget {
-  const FlashcardSoftError({super.key, required this.message});
+  const FlashcardSoftError({
+    super.key,
+    required this.message,
+    this.isNotice = false,
+  });
 
   final String message;
+
+  /// True for recoverable business states (such as credits exhaustion), which
+  /// render on calm neutral chrome rather than red fault chrome.
+  final bool isNotice;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
+    final bg = isNotice ? t.sunk : t.paper;
+    final fg = isNotice ? t.ink2 : t.danger;
+    final border = isNotice ? t.line : t.danger.withValues(alpha: 0.35);
+
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.errorContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(t.radiusSm),
+      decoration: ShapeDecoration(
+        color: bg,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(t.radiusControl),
+          side: BorderSide(color: border),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -23,7 +38,7 @@ class FlashcardSoftError extends StatelessWidget {
         child: Text(
           message,
           style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: cs.onErrorContainer, height: 1.35),
+              ?.copyWith(color: fg, height: 1.4),
         ),
       ),
     );

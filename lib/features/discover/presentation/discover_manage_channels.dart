@@ -6,12 +6,14 @@ import 'dart:async';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_header.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
-import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
-import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_actions.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_recommended_avatar_strip.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_subscribe_sheet.dart';
@@ -23,45 +25,18 @@ import 'package:material_ui/material_ui.dart';
 enum DiscoverManageChannelsPresentation { sheet, dialog }
 
 Future<void> showDiscoverManageChannels(BuildContext context, WidgetRef ref) {
-  final w = MediaQuery.sizeOf(context).width;
-  final tokens = EnjoyThemeTokens.of(context);
-  if (w >= tokens.breakpointRail) {
-    return showEnjoyDialog<void>(
-      context: context,
-      builder: (ctx) {
-        final cs = Theme.of(ctx).colorScheme;
-        final t = EnjoyThemeTokens.of(ctx);
-        return Dialog(
-          backgroundColor: cs.surfaceContainerHigh,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(t.radiusXl),
-          ),
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 32,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: t.modalMaxWidthLarge,
-              maxHeight: MediaQuery.sizeOf(ctx).height * 0.88,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(t.radiusXl),
-              child: const DiscoverManageChannelsView(
-                presentation: DiscoverManageChannelsPresentation.dialog,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-  return showEnjoySheet<void>(
+  return showEnjoyAdaptiveSheet<void>(
     context: context,
-    isScrollControlled: true,
-    builder: (_) => const DiscoverManageChannelsView(
-      presentation: DiscoverManageChannelsPresentation.sheet,
-    ),
+    builder: (ctx) {
+      final compact =
+          MediaQuery.sizeOf(ctx).width <
+          EnjoyThemeTokens.of(ctx).breakpointCompact;
+      return DiscoverManageChannelsView(
+        presentation: compact
+            ? DiscoverManageChannelsPresentation.sheet
+            : DiscoverManageChannelsPresentation.dialog,
+      );
+    },
   );
 }
 
@@ -75,10 +50,13 @@ class DiscoverManageChannelsView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
     final recommendedAsync = ref.watch(filteredRecommendedChannelsProvider);
     final subscriptionsAsync = ref.watch(discoverSubscriptionsProvider);
+    final showAllLanguages = ref.watch(
+      discoverRecommendedShowAllLanguagesProvider,
+    );
     final isDialog = presentation == DiscoverManageChannelsPresentation.dialog;
+    final bottomInset = isDialog ? 0.0 : MediaQuery.paddingOf(context).bottom;
 
     final subscriptionsWidget = subscriptionsAsync.when<Widget>(
       loading: () =>
@@ -86,7 +64,7 @@ class DiscoverManageChannelsView extends ConsumerWidget {
       error: (_, _) => SliverToBoxAdapter(
         child: Text(
           l10n.discoverSubscriptionsLoadFailed,
-          style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+          style: tt.bodyMedium?.copyWith(color: t.ink2),
         ),
       ),
       data: (subs) {
@@ -94,65 +72,49 @@ class DiscoverManageChannelsView extends ConsumerWidget {
           return SliverToBoxAdapter(
             child: Text(
               l10n.discoverNoSubscriptionsHint,
-              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              style: tt.bodyMedium?.copyWith(color: t.ink2),
             ),
           );
         }
-        return SliverList(
-          delegate: SliverChildBuilderDelegate(
-            (_, index) {
-              if (index.isOdd) {
-                return ColoredBox(
-                  color: cs.surfaceContainerLow,
-                  child: Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent:
-                        t.space16 +
-                        DiscoverSubscriptionRow.avatarSize +
-                        t.space12,
-                    endIndent: t.space16,
-                    color: cs.outlineVariant.withValues(alpha: 0.25),
-                  ),
-                );
-              }
-              final i = index ~/ 2;
-              final channel = subs[i];
-              final topRadius = i == 0
-                  ? Radius.circular(t.radiusLg)
-                  : Radius.zero;
-              final bottomRadius = i == subs.length - 1
-                  ? Radius.circular(t.radiusLg)
-                  : Radius.zero;
-              return ClipRSuperellipse(
-                key: ValueKey<String>('discover-sub-${channel.channelId}'),
-                borderRadius: BorderRadius.vertical(
-                  top: topRadius,
-                  bottom: bottomRadius,
-                ),
-                child: ColoredBox(
-                  color: cs.surfaceContainerLow,
-                  child: DiscoverSubscriptionRow(
-                    channel: channel,
-                    navigateToFeed: false,
-                    embeddedInList: true,
-                    onUnsubscribe: () => unawaited(
-                      unsubscribeDiscoverChannel(
-                        context,
-                        ref,
-                        channel.channelId,
+        return SliverToBoxAdapter(
+          child: EnjoyCard(
+            color: t.paper,
+            radius: t.radiusLg,
+            elevated: false,
+            clip: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < subs.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent:
+                          t.space16 +
+                          DiscoverSubscriptionRow.avatarSize +
+                          t.space12,
+                      endIndent: t.space16,
+                      color: t.line,
+                    ),
+                  KeyedSubtree(
+                    key: ValueKey<String>('discover-sub-${subs[i].channelId}'),
+                    child: DiscoverSubscriptionRow(
+                      channel: subs[i],
+                      navigateToFeed: false,
+                      embeddedInList: true,
+                      onUnsubscribe: () => unawaited(
+                        unsubscribeDiscoverChannel(
+                          context,
+                          ref,
+                          subs[i].channelId,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
-            childCount: subs.length * 2 - 1,
-            findChildIndexCallback: sliverPrefixedIdLookup<DiscoverChannel>(
-              items: subs,
-              prefix: 'discover-sub-',
-              idOf: (c) => c.channelId,
-              indexMapper: (itemIndex) => itemIndex * 2,
+                ],
+              ],
             ),
           ),
         );
@@ -166,7 +128,7 @@ class DiscoverManageChannelsView extends ConsumerWidget {
             t.space24,
             t.space8,
             t.space24,
-            t.space24,
+            t.space24 + bottomInset,
           ),
           sliver: SliverMainAxisGroup(
             slivers: [
@@ -178,31 +140,35 @@ class DiscoverManageChannelsView extends ConsumerWidget {
                       l10n.discoverRecommendedHeading,
                       style: tt.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
+                        color: t.ink,
                       ),
                     ),
-                    SizedBox(height: t.space8),
+                    SizedBox(height: t.space12),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: TextButton(
-                        onPressed: () {
-                          final cur = ref.read(
-                            discoverRecommendedShowAllLanguagesProvider,
-                          );
-                          ref
-                              .read(
-                                discoverRecommendedShowAllLanguagesProvider
-                                    .notifier,
-                              )
-                              .setShowAll(!cur);
-                        },
-                        child: Text(
-                          ref.watch(discoverRecommendedShowAllLanguagesProvider)
-                              ? l10n.discoverLanguageFilterLabel
-                              : l10n.discoverLanguageFilterAll,
-                        ),
+                      child: EnjoySegmentedControl<bool>(
+                        key: const ValueKey('discover-language-segmented'),
+                        compact: true,
+                        value: showAllLanguages,
+                        segments: [
+                          EnjoySegment<bool>(
+                            value: false,
+                            label: l10n.discoverLanguageFilterLabel,
+                          ),
+                          EnjoySegment<bool>(
+                            value: true,
+                            label: l10n.discoverLanguageFilterAll,
+                          ),
+                        ],
+                        onChanged: (showAll) => ref
+                            .read(
+                              discoverRecommendedShowAllLanguagesProvider
+                                  .notifier,
+                            )
+                            .setShowAll(showAll),
                       ),
                     ),
-                    SizedBox(height: t.space4),
+                    SizedBox(height: t.space12),
                     recommendedAsync.when(
                       loading: () => const SizedBox(
                         height: DiscoverRecommendedAvatarStrip.rowHeight,
@@ -210,9 +176,7 @@ class DiscoverManageChannelsView extends ConsumerWidget {
                       ),
                       error: (_, _) => Text(
                         l10n.discoverRecommendedLoadFailed,
-                        style: tt.bodyMedium?.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
+                        style: tt.bodyMedium?.copyWith(color: t.ink2),
                       ),
                       data: (recommended) => subscriptionsAsync.when(
                         loading: () => const SizedBox(
@@ -228,18 +192,20 @@ class DiscoverManageChannelsView extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    SizedBox(height: t.space24),
-                    OutlinedButton.icon(
+                    SizedBox(height: t.space20),
+                    EnjoyButton.secondary(
+                      icon: EnjoyIcons.addLink,
+                      expand: true,
                       onPressed: () =>
                           unawaited(showDiscoverSubscribeSheet(context)),
-                      icon: const Icon(EnjoyIcons.addLink, size: 18),
-                      label: Text(l10n.discoverSubscribeAction),
+                      child: Text(l10n.discoverSubscribeAction),
                     ),
                     SizedBox(height: t.space24),
                     Text(
                       l10n.discoverYourChannelsHeading,
                       style: tt.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
+                        color: t.ink,
                       ),
                     ),
                     SizedBox(height: t.space12),
@@ -258,19 +224,26 @@ class DiscoverManageChannelsView extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(t.space16, t.space8, t.space8, 0),
+            padding: EdgeInsets.fromLTRB(
+              t.space24,
+              t.space20,
+              t.space16,
+              t.space8,
+            ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     l10n.discoverManageChannels,
-                    style: tt.titleLarge,
+                    style: enjoyDisplayStyle(context, size: 22, color: t.ink),
                   ),
                 ),
-                IconButton(
+                EnjoyIconButton(
+                  icon: EnjoyIcons.close,
+                  variant: EnjoyButtonVariant.ghost,
+                  size: 36,
                   tooltip: MaterialLocalizations.of(context).closeButtonLabel,
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(EnjoyIcons.close),
                 ),
               ],
             ),
@@ -281,19 +254,17 @@ class DiscoverManageChannelsView extends ConsumerWidget {
     }
 
     final sheetHeight = MediaQuery.sizeOf(context).height * 0.88;
-    return SafeArea(
-      child: SizedBox(
-        height: sheetHeight,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetHeader(
-              title: l10n.discoverManageChannels,
-              style: SheetHeaderStyle.large,
-            ),
-            Expanded(child: scrollBody),
-          ],
-        ),
+    return SizedBox(
+      height: sheetHeight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetHeader(
+            title: l10n.discoverManageChannels,
+            style: SheetHeaderStyle.large,
+          ),
+          Expanded(child: scrollBody),
+        ],
       ),
     );
   }

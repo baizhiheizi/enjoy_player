@@ -1,3 +1,4 @@
+import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
 import 'package:enjoy_player/features/asr/presentation/asr_long_media_dialog.dart';
@@ -6,30 +7,25 @@ import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-ThemeData _theme() {
-  final scheme = ColorScheme.fromSeed(seedColor: Colors.teal);
-  return ThemeData(
-    colorScheme: scheme,
-    extensions: [EnjoyThemeTokens.build(scheme)],
-  );
-}
-
 void main() {
   testWidgets(
-    'showAsrPreflightDialog displays ETA and credits for short clips',
+    'showAsrPreflightDialog merges language, ETA, formatted credits, and balance in one dialog',
     (tester) async {
-      bool? confirmed;
+      AsrPreflightSelection? result;
       await tester.pumpWidget(
         MaterialApp(
-          theme: _theme(),
+          theme: buildAppTheme(Brightness.light),
+          locale: const Locale('en'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () async {
-                confirmed = await showAsrPreflightDialog(
+                result = await showAsrPreflightDialog(
                   context,
                   mediaDurationSeconds: 120,
+                  initialLanguage: 'en-US',
+                  remainingCredits: 5000,
                 );
               },
               child: const Text('open'),
@@ -42,42 +38,67 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Generate AI transcript?'), findsOneWidget);
-      expect(find.textContaining('~30s'), findsOneWidget);
-      expect(find.textContaining('1280'), findsOneWidget);
+      expect(find.text('~30s'), findsOneWidget);
+      expect(find.text('1,280'), findsOneWidget);
+      expect(find.text('Current balance: 5,000 credits'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('asr-language-dropdown')),
+        findsOneWidget,
+      );
+      expect(find.text('Generate transcript'), findsOneWidget);
 
-      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Generate transcript'));
       await tester.pumpAndSettle();
-      expect(confirmed, isTrue);
+      expect(result, isNotNull);
+      expect(result!.autoDetect, isFalse);
+      expect(result!.language, 'en-US');
     },
   );
 
-  testWidgets('showAsrPreflightDialog keeps long-media title at >= 900s', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: _theme(),
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () async {
-              await showAsrPreflightDialog(
-                context,
-                mediaDurationSeconds: kLongFormMinDurationSeconds,
-              );
-            },
-            child: const Text('open'),
+  testWidgets(
+    'showAsrPreflightDialog shows long-media title, warning balance color, and zh localization',
+    (tester) async {
+      AsrPreflightSelection? result;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(Brightness.dark),
+          locale: const Locale('zh'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                result = await showAsrPreflightDialog(
+                  context,
+                  mediaDurationSeconds: kLongFormMinDurationSeconds,
+                  initialLanguage: 'und',
+                  remainingCredits: 1200,
+                );
+              },
+              child: const Text('open'),
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('This may take a while'), findsOneWidget);
-    expect(find.textContaining('~2 min'), findsOneWidget);
-    expect(find.textContaining('9600'), findsOneWidget);
-  });
+      expect(find.text('这可能需要一些时间'), findsOneWidget);
+      expect(find.text('9,600'), findsOneWidget);
+      expect(find.text('当前余额：1,200 积分'), findsOneWidget);
+      expect(find.textContaining('Credits'), findsNothing);
+      expect(find.text('开始生成字幕'), findsOneWidget);
+
+      final ctx = tester.element(find.text('当前余额：1,200 积分'));
+      final balanceText = tester.widget<Text>(find.text('当前余额：1,200 积分'));
+      expect(balanceText.style?.color, EnjoyThemeTokens.of(ctx).scoreWarn);
+
+      await tester.tap(find.text('开始生成字幕'));
+      await tester.pumpAndSettle();
+      expect(result, isNotNull);
+      expect(result!.autoDetect, isTrue);
+      expect(result!.language, isNull);
+    },
+  );
 }

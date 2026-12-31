@@ -14,6 +14,22 @@ String? _thumbUrl(RemoteLibraryItem item) {
   );
 }
 
+String? _cloudSubtitle(
+  BuildContext context,
+  AppLocalizations l10n,
+  RemoteLibraryItem item,
+) {
+  final stamp = item.effectiveUpdatedAt ?? item.effectiveCreatedAt;
+  if (stamp == null) return null;
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  return l10n.libraryTileAdded(relativeDayLabel(l10n, locale, stamp));
+}
+
+String? _cloudLanguageCode(RemoteLibraryItem item) {
+  if (item.language == kUnknownMediaLanguageTag) return null;
+  return languageCodeLabel(item.language);
+}
+
 /// Shared "is in library / add to library" state for cloud list/grid tiles.
 mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
     on ConsumerState<W> {
@@ -33,19 +49,31 @@ mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
     return playingMediaId == cloudItem.id ? null : cloudItem.id;
   }
 
-  void openInPlayer(BuildContext context) {
-    if (inLibrary == true) openPlayerRoute(context, cloudItem.id);
+  Future<void> handleCardTap(BuildContext context) async {
+    if (_busy) return;
+    if (inLibrary == true) {
+      openPlayerRoute(context, cloudItem.id);
+      return;
+    }
+    final added = await addToLibrary(showSuccessNotice: false);
+    if (added && context.mounted) {
+      openPlayerRoute(context, cloudItem.id);
+    }
   }
 
-  Future<void> addToLibrary() async {
+  Future<bool> addToLibrary({bool showSuccessNotice = true}) async {
+    if (_busy) return false;
     final l10n = AppLocalizations.of(context)!;
     final add = ref.read(cloudAddToLibraryProvider);
     setState(() => _busy = true);
     try {
       await add.add(cloudItem);
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _busy = false);
-      AppNotice.success(context, l10n.cloudAddedToLibrary);
+      if (showSuccessNotice) {
+        AppNotice.success(context, l10n.cloudAddedToLibrary);
+      }
+      return true;
     } on Object catch (e, st) {
       _log.warning(
         'Failed to add cloud item ${cloudItem.id} to library',
@@ -56,6 +84,7 @@ mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
         setState(() => _busy = false);
         AppNotice.error(context, l10n.errorGenericLoadFailed);
       }
+      return false;
     }
   }
 }
@@ -77,33 +106,45 @@ class _CloudAudioRowState extends ConsumerState<_CloudAudioRow>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     final item = widget.item;
     final dur = formatDurationHmsSeconds(item.durationSeconds);
     final seed = _coverSeed(item);
     final accent = generativeAccentForSeed(seed);
 
-    Widget? trailing;
+    final phone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+    final trailingSize = phone ? t.iconButtonSizePhone : 36.0;
+
+    Widget trailing;
     if (_busy) {
-      trailing = const LoadingIcon(size: 22);
+      trailing = SizedBox(
+        width: trailingSize,
+        height: trailingSize,
+        child: Center(child: LoadingIcon(size: 18, color: t.ink2)),
+      );
     } else if (inLibrary == true) {
-      trailing = Icon(EnjoyIcons.checkCircleFill, color: cs.primary, size: 22);
+      trailing = SizedBox(
+        width: trailingSize,
+        height: trailingSize,
+        child: Center(
+          child: Icon(EnjoyIcons.checkCircleFill, color: t.brandInk, size: 20),
+        ),
+      );
     } else {
-      trailing = IconButton(
-        visualDensity: VisualDensity.compact,
-        iconSize: 22,
+      trailing = EnjoyIconButton(
+        icon: EnjoyIcons.libraryAdd,
         tooltip: l10n.cloudAddToLibraryTooltip,
-        icon: Icon(EnjoyIcons.libraryAdd, color: cs.onSurfaceVariant),
+        variant: EnjoyButtonVariant.ghost,
+        size: trailingSize,
         onPressed: () => unawaited(addToLibrary()),
       );
     }
 
     return MediaCardRow(
       title: item.title,
-      maxTitleLines: 2,
-      language: item.language == kUnknownMediaLanguageTag
-          ? null
-          : languageCodeLabel(item.language),
+      subtitle: _cloudSubtitle(context, l10n, item),
+      maxTitleLines: 1,
+      language: _cloudLanguageCode(item),
       durationLabel: item.durationSeconds > 0 ? dur : null,
       thumbnailFile: null,
       thumbnailNetworkUrl: _thumbUrl(item),
@@ -115,7 +156,7 @@ class _CloudAudioRowState extends ConsumerState<_CloudAudioRow>
       providerBadge: item.provider == kProviderYoutube
           ? l10n.youtubeBadge
           : null,
-      onTap: () => openInPlayer(context),
+      onTap: () => unawaited(handleCardTap(context)),
     );
   }
 }
@@ -137,65 +178,37 @@ class _CloudVideoTileState extends ConsumerState<_CloudVideoTile>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
     final item = widget.item;
     final dur = formatDurationHmsSeconds(item.durationSeconds);
     final seed = _coverSeed(item);
     final accent = generativeAccentForSeed(seed);
+    final isInLibrary = inLibrary == true;
 
-    Widget cornerChip(Widget child) {
-      return Material(
-        color: cs.surfaceContainerHighest.withValues(alpha: 0.92),
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(width: 36, height: 36, child: Center(child: child)),
-      );
-    }
-
-    Widget overlay;
-    if (_busy) {
-      overlay = cornerChip(LoadingIcon(size: 20, color: cs.onSurfaceVariant));
-    } else if (inLibrary == true) {
-      overlay = cornerChip(
-        Icon(EnjoyIcons.checkCircleFill, color: cs.primary, size: 22),
-      );
-    } else {
-      overlay = IconButton(
-        visualDensity: VisualDensity.compact,
-        iconSize: 20,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-        tooltip: l10n.cloudAddToLibraryTooltip,
-        style: IconButton.styleFrom(
-          backgroundColor: cs.surfaceContainerHighest.withValues(alpha: 0.92),
-          foregroundColor: cs.onSurfaceVariant,
-          shape: const CircleBorder(),
-        ),
-        icon: const Icon(EnjoyIcons.libraryAdd),
-        onPressed: () => unawaited(addToLibrary()),
-      );
-    }
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        MediaCardTile(
-          title: item.title,
-          subtitle: l10n.miniPlayerMediaVideo,
-          durationLabel: item.durationSeconds > 0 ? dur : null,
-          thumbnailFile: null,
-          thumbnailNetworkUrl: _thumbUrl(item),
-          coverSeed: seed,
-          isVideo: true,
-          accentColor: accent,
-          heroArtworkMediaId: heroArtworkMediaId,
-          providerBadge: item.provider == kProviderYoutube
-              ? l10n.youtubeBadge
-              : null,
-          onTap: () => openInPlayer(context),
-        ),
-        PositionedDirectional(top: 8, end: 8, child: overlay),
-      ],
+    return MediaCardTile(
+      title: item.title,
+      subtitle: _cloudSubtitle(context, l10n, item),
+      language: _cloudLanguageCode(item),
+      languagePlacement: MediaCardLanguagePlacement.title,
+      durationLabel: item.durationSeconds > 0 ? dur : null,
+      thumbnailFile: null,
+      thumbnailNetworkUrl: _thumbUrl(item),
+      coverSeed: seed,
+      isVideo: true,
+      accentColor: accent,
+      heroArtworkMediaId: heroArtworkMediaId,
+      adding: _busy,
+      inLibrary: isInLibrary,
+      topEndOverlay: (!_busy && !isInLibrary)
+          ? MediaCardGlassIconButton(
+              icon: EnjoyIcons.libraryAdd,
+              tooltip: l10n.cloudAddToLibraryTooltip,
+              onPressed: () => unawaited(addToLibrary()),
+            )
+          : null,
+      providerBadge: item.provider == kProviderYoutube
+          ? l10n.youtubeBadge
+          : null,
+      onTap: () => unawaited(handleCardTap(context)),
     );
   }
 }

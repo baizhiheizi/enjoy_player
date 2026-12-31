@@ -51,6 +51,7 @@ class _AvatarBorder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
+      position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: EnjoyThemeTokens.of(context).paper, width: 2),
@@ -84,6 +85,7 @@ class OverlappingAvatarStack extends StatelessWidget {
 
     const step = kSummaryAvatarSize - kSummaryAvatarOverlap;
     final width = kSummaryAvatarSize + (slots - 1) * step;
+    final overflowLabel = extra > 99 ? '+99' : '+$extra';
 
     return SizedBox(
       width: width,
@@ -111,10 +113,12 @@ class OverlappingAvatarStack extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    '+$extra',
+                    overflowLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: cs.onSurfaceVariant,
                     ),
                   ),

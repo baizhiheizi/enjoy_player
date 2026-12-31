@@ -200,25 +200,25 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmptyAudioTitle.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t find any audio'**
+  /// **'No audio yet'**
   String get libraryEmptyAudioTitle;
 
   /// No description provided for @libraryEmptyAudioHint.
   ///
   /// In en, this message translates to:
-  /// **'Your library doesn\'t contain any audio content.'**
+  /// **'Import an audio file or podcast to start practicing.'**
   String get libraryEmptyAudioHint;
 
   /// No description provided for @libraryEmptyVideoTitle.
   ///
   /// In en, this message translates to:
-  /// **'We couldn\'t find any videos'**
+  /// **'No videos yet'**
   String get libraryEmptyVideoTitle;
 
   /// No description provided for @libraryEmptyVideoHint.
   ///
   /// In en, this message translates to:
-  /// **'Your library doesn\'t contain any video content.'**
+  /// **'Import a video file or YouTube link to start practicing.'**
   String get libraryEmptyVideoHint;
 
   /// No description provided for @librarySearchNoMatchesTitle.
@@ -472,12 +472,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This may take a while'**
   String get asrLongMediaConfirmTitle;
-
-  /// No description provided for @asrLongMediaConfirmContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Continue'**
-  String get asrLongMediaConfirmContinue;
 
   /// No description provided for @asrLongMediaConfirmCancel.
   ///
@@ -4070,8 +4064,26 @@ abstract class AppLocalizations {
   /// No description provided for @discoverLanguageFilterLabel.
   ///
   /// In en, this message translates to:
-  /// **'Language'**
+  /// **'Your language'**
   String get discoverLanguageFilterLabel;
+
+  /// Compact artwork corner pill label to add a Discover video to the library.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get discoverAddShort;
+
+  /// Inline validation error when a pasted YouTube subscription URL or handle cannot be parsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid YouTube channel URL, playlist URL, or @handle.'**
+  String get discoverSubscribeInvalidUrl;
+
+  /// Confirmation message before unsubscribing from a YouTube channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop following {name}? Videos you already added to your library will stay.'**
+  String discoverUnsubscribeConfirmMessage(String name);
 
   /// No description provided for @settingsNativeMustDifferHint.
   ///
@@ -5108,7 +5120,7 @@ abstract class AppLocalizations {
   /// No description provided for @vocabularyLocatorLabel.
   ///
   /// In en, this message translates to:
-  /// **'{start}s · {duration}s'**
+  /// **'{start} · {duration}s'**
   String vocabularyLocatorLabel(String start, String duration);
 
   /// No description provided for @vocabularyExportToAnki.
@@ -7901,18 +7913,6 @@ abstract class AppLocalizations {
   /// **'Generate AI transcript?'**
   String get asrPreflightTitle;
 
-  /// No description provided for @asrPreflightBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.'**
-  String asrPreflightBody(String eta, int credits);
-
-  /// No description provided for @asrPreflightBodyLong.
-  ///
-  /// In en, this message translates to:
-  /// **'Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?'**
-  String asrPreflightBodyLong(int minutes, String eta, int credits);
-
   /// No description provided for @asrPreflightLocalSubtitlesFound.
   ///
   /// In en, this message translates to:
@@ -9064,6 +9064,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save or share a poster card of your shadow-reading quote and practice stats.'**
   String get practicePosterPreviewSubtitle;
+
+  /// Inline button inside a Today's 5 minutes prompt card to play the original reference audio.
+  ///
+  /// In en, this message translates to:
+  /// **'Play original'**
+  String get todayFivePlayOriginalAction;
+
+  /// Localized elapsed duration with minutes and zero-padded seconds for the Today's 5 minutes completion summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m {seconds}s'**
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds);
+
+  /// Localized elapsed duration in seconds for the Today's 5 minutes completion summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String todayFiveDurationSeconds(int seconds);
+
+  /// Mobile-specific subtitle on the Home empty-library card (omits desktop drag-and-drop copy).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a starter lesson, Craft a phrase, or import your own media.'**
+  String get homeEmptyHintMobile;
+
+  /// Screen-reader summary for the Today's goal card on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s goal, {percent}%, {done} of {goal} {unit}'**
+  String homeGoalSemantics(int percent, int done, int goal, String unit);
+
+  /// No description provided for @vocabularyClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get vocabularyClearFilters;
+
+  /// No description provided for @vocabularyFlipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip back'**
+  String get vocabularyFlipBack;
+
+  /// No description provided for @vocabularyShowAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show answer'**
+  String get vocabularyShowAnswer;
+
+  /// Remaining cards count in the flashcard review header.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} remaining'**
+  String vocabularyRemainingCount(int count);
+
+  /// No description provided for @vocabularyWordColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Word'**
+  String get vocabularyWordColumn;
+
+  /// No description provided for @vocabularyNextReviewColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next review'**
+  String get vocabularyNextReviewColumn;
+
+  /// No description provided for @vocabularyAllCaughtUp.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get vocabularyAllCaughtUp;
+
+  /// Count of vocabulary items matching the current Anki export filters.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} word ready to export} other{{count} words ready to export}}'**
+  String vocabularyExportWordCount(int count);
+
+  /// Short next-review interval shown on flashcard rating buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d'**
+  String vocabularyIntervalDays(int days);
+
+  /// No description provided for @vocabularyDueReviewBodyTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'Words scheduled for today or earlier. Tap a card to flip and rate how well you know it.'**
+  String get vocabularyDueReviewBodyTouch;
+
+  /// No description provided for @vocabularySyncRequiresSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync your vocabulary.'**
+  String get vocabularySyncRequiresSignIn;
+
+  /// No description provided for @asrGenerateCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate transcript'**
+  String get asrGenerateCta;
+
+  /// No description provided for @asrPreflightEtaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. time'**
+  String get asrPreflightEtaLabel;
+
+  /// No description provided for @asrPreflightCreditsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. credits'**
+  String get asrPreflightCreditsLabel;
+
+  /// No description provided for @asrPreflightBalanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Current balance: {credits} credits'**
+  String asrPreflightBalanceNote(String credits);
+
+  /// No description provided for @asrPreflightLongNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This {minutes}-minute recording may take several minutes.'**
+  String asrPreflightLongNote(int minutes);
+
+  /// No description provided for @cloudLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load cloud library. Check your connection and try again.'**
+  String get cloudLoadFailed;
+
+  /// No description provided for @cloudLoadMoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more items.'**
+  String get cloudLoadMoreFailed;
+
+  /// No description provided for @importBatchCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {imported} of {total} items before cancelling.'**
+  String importBatchCancelled(int imported, int total);
+
+  /// No description provided for @importBatchCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling after current file…'**
+  String get importBatchCancelling;
+
+  /// No description provided for @mediaMoreActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get mediaMoreActionsTooltip;
 }
 
 class _AppLocalizationsDelegate

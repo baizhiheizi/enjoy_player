@@ -2,13 +2,17 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/core/utils/sliver_key_index.dart';
@@ -46,101 +50,150 @@ class ChannelFeedScreen extends ConsumerWidget {
       ),
     );
 
+    Future<void> onRefresh() async {
+      await ref
+          .read(discoverRefreshStateProvider.notifier)
+          .refresh(force: true);
+    }
+
     return EnjoyPage(
       kind: EnjoyPageKind.browse,
       title: channelName,
       showBack: true,
       actions: [
-        IconButton(
-          tooltip: l10n.discoverUnsubscribeAction,
-          icon: const Icon(EnjoyIcons.bellOff),
-          onPressed: () => unawaited(_unsubscribe(context, ref, l10n)),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: EnjoyIconButton(
+            icon: EnjoyIcons.bellOff,
+            variant: EnjoyButtonVariant.ghost,
+            tooltip: l10n.discoverUnsubscribeAction,
+            onPressed: () =>
+                unawaited(_confirmUnsubscribe(context, ref, l10n, channelName)),
+          ),
         ),
       ],
-      body: (context, metrics) => feedAsync.when(
-        loading: () => Padding(
-          padding: EdgeInsets.all(metrics.gutter),
-          child: const SkeletonMediaList(itemCount: 4),
-        ),
-        error: (_, _) => EmptyState(
-          title: l10n.discoverFeedErrorTitle,
-          subtitle: l10n.discoverFeedErrorHint,
-        ),
-        data: (entries) {
-          if (entries.isEmpty) {
-            return EmptyState(
-              title: l10n.discoverFeedEmptyTitle,
-              subtitle: l10n.discoverFeedEmptyHint,
-            );
-          }
-          final gutter = metrics.gutter;
-          const minTileWidth = 320.0;
-          final gridExtent = metrics.paneWidth - gutter * 2;
-          final crossAxisCount = (gridExtent / minTileWidth).floor().clamp(
-            1,
-            4,
-          );
+      body: (context, metrics) {
+        final inset = metrics.horizontalInset;
+        final skeletonPad = math.max(0.0, inset - t.space16);
+        final textScaler = MediaQuery.textScalerOf(context);
 
-          if (crossAxisCount == 1) {
-            return ListView.custom(
-              padding: EdgeInsets.all(gutter),
-              childrenDelegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  if (index.isOdd) return SizedBox(height: t.space20);
-                  final item = entries[index ~/ 2];
-                  return KeyedSubtree(
-                    key: ValueKey<String>(
-                      '$_channelFeedKeyPrefix${item.entry.videoId}',
+        return EnjoyRefreshIndicator(
+          onRefresh: onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              feedAsync.when(
+                loading: () => SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: skeletonPad),
+                    child: const SkeletonMediaGrid(),
+                  ),
+                ),
+                error: (_, _) => SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: inset),
+                    child: EmptyState(
+                      title: l10n.discoverFeedErrorTitle,
+                      subtitle: l10n.discoverFeedErrorHint,
+                      action: () => unawaited(onRefresh()),
+                      actionLabel: l10n.discoverRetry,
                     ),
-                    child: DiscoverFeedTile.fromItem(item),
+                  ),
+                ),
+                data: (entries) {
+                  if (entries.isEmpty) {
+                    return SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: inset),
+                        child: EmptyState(
+                          title: l10n.discoverFeedEmptyTitle,
+                          subtitle: l10n.discoverFeedEmptyHint,
+                          action: () => unawaited(onRefresh()),
+                          actionLabel: l10n.discoverRetry,
+                        ),
+                      ),
+                    );
+                  }
+                  return SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      inset,
+                      t.space16,
+                      inset,
+                      t.space32,
+                    ),
+                    sliver: SliverLayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.crossAxisExtent < 320) {
+                          return SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) {
+                                if (index.isOdd) {
+                                  return const SizedBox(height: 28);
+                                }
+                                final item = entries[index ~/ 2];
+                                return KeyedSubtree(
+                                  key: ValueKey<String>(
+                                    '$_channelFeedKeyPrefix${item.entry.videoId}',
+                                  ),
+                                  child: DiscoverFeedTile.fromItem(item),
+                                );
+                              },
+                              childCount: entries.length * 2 - 1,
+                              findChildIndexCallback:
+                                  sliverPrefixedIdLookup<DiscoverFeedItem>(
+                                    items: entries,
+                                    prefix: _channelFeedKeyPrefix,
+                                    idOf: (item) => item.entry.videoId,
+                                    indexMapper: (itemIndex) => itemIndex * 2,
+                                  ),
+                            ),
+                          );
+                        }
+
+                        return SliverGrid(
+                          gridDelegate: discoverFeedGridDelegate(
+                            crossAxisExtent: constraints.crossAxisExtent,
+                            textScaler: textScaler,
+                          ),
+                          delegate: mediaCardKeyedDelegate(
+                            items: entries,
+                            keyPrefix: _channelFeedKeyPrefix,
+                            idOf: (item) => item.entry.videoId,
+                            tileBuilder: (context, item) =>
+                                DiscoverFeedTile.fromItem(item),
+                          ),
+                        );
+                      },
+                    ),
                   );
                 },
-                childCount: entries.isEmpty ? 0 : entries.length * 2 - 1,
-                findChildIndexCallback:
-                    sliverPrefixedIdLookup<DiscoverFeedItem>(
-                      items: entries,
-                      prefix: _channelFeedKeyPrefix,
-                      idOf: (item) => item.entry.videoId,
-                      indexMapper: (itemIndex) => itemIndex * 2,
-                    ),
               ),
-            );
-          }
-
-          final tileWidth =
-              (gridExtent - t.space16 * (crossAxisCount - 1)) / crossAxisCount;
-
-          return GridView.custom(
-            padding: EdgeInsets.all(gutter),
-            semanticChildCount: entries.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: crossAxisCount,
-              mainAxisSpacing: t.space20,
-              crossAxisSpacing: t.space16,
-              childAspectRatio: discoverFeedTileGridAspectRatioForWidth(
-                tileWidth,
-              ),
-            ),
-            childrenDelegate: mediaCardKeyedDelegate(
-              items: entries,
-              keyPrefix: _channelFeedKeyPrefix,
-              idOf: (item) => item.entry.videoId,
-              tileBuilder: (context, item) => DiscoverFeedTile.fromItem(item),
-            ),
-          );
-        },
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 
-  Future<void> _unsubscribe(
+  Future<void> _confirmUnsubscribe(
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l10n,
+    String channelName,
   ) async {
+    final confirmed = await showEnjoyConfirmDialog(
+      context: context,
+      title: l10n.discoverUnsubscribeAction,
+      message: l10n.discoverUnsubscribeConfirmMessage(channelName),
+      confirmLabel: l10n.discoverUnsubscribeAction,
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
     await ref.read(discoverRepositoryProvider).unsubscribe(channelId);
     if (!context.mounted) return;
     AppNotice.success(context, l10n.discoverUnsubscribed);
-    context.pop();
+    if (context.canPop()) context.pop();
   }
 }

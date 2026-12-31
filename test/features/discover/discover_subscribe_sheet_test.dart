@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/files/file_storage.dart';
@@ -131,7 +132,8 @@ void main() {
       await _openSheet(tester);
 
       await tester.enterText(find.byType(TextField), _channelId);
-      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('discover-subscribe-submit')));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
@@ -149,7 +151,9 @@ void main() {
       expect(entries.first.videoId, 'test1234567');
     });
 
-    testWidgets('subscribe with invalid URL shows error', (tester) async {
+    testWidgets('subscribe with invalid URL shows localized inline error', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrap(
           db: db,
@@ -161,14 +165,50 @@ void main() {
       );
       await _openSheet(tester);
 
+      final submitBtn = tester.widget<EnjoyButton>(
+        find.byKey(const ValueKey('discover-subscribe-submit')),
+      );
+      expect(submitBtn.onPressed, isNull);
+
       await tester.enterText(find.byType(TextField), 'not a url');
-      await tester.tap(find.widgetWithText(FilledButton, 'Subscribe'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('discover-subscribe-submit')));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
 
+      expect(
+        find.text(
+          'Enter a valid YouTube channel URL, playlist URL, or @handle.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Not a YouTube URL or identifier'), findsNothing);
       final subs = await db.youtubeChannelSubscriptionDao.listAll();
       expect(subs, isEmpty);
     });
+
+    testWidgets(
+      'opens centered Dialog on desktop width with Paste helper and close',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          _wrap(
+            db: db,
+            repo: repo,
+            onOpenSheet: () => showDiscoverSubscribeSheet(
+              tester.element(find.text('Open sheet')),
+            ),
+          ),
+        );
+        await _openSheet(tester);
+
+        expect(find.byType(Dialog), findsOneWidget);
+        expect(find.text('Paste'), findsOneWidget);
+      },
+    );
   });
 }

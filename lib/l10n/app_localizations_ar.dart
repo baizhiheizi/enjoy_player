@@ -62,16 +62,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get libraryTabVideo => 'فيديو';
 
   @override
-  String get libraryEmptyAudioTitle => 'تعذّر العثور على أي صوت';
+  String get libraryEmptyAudioTitle => 'لا توجد ملفات صوتية بعد';
 
   @override
-  String get libraryEmptyAudioHint => 'لا تحتوي مكتبتك على أي محتوى صوتي.';
+  String get libraryEmptyAudioHint =>
+      'استورد ملفًا صوتيًا أو بودكاست لبدء التدريب.';
 
   @override
-  String get libraryEmptyVideoTitle => 'تعذّر العثور على أي فيديو';
+  String get libraryEmptyVideoTitle => 'لا توجد فيديوهات بعد';
 
   @override
-  String get libraryEmptyVideoHint => 'لا تحتوي مكتبتك على أي محتوى فيديو.';
+  String get libraryEmptyVideoHint =>
+      'استورد ملف فيديو أو رابط YouTube لبدء التدريب.';
 
   @override
   String get librarySearchNoMatchesTitle => 'لا نتائج';
@@ -219,9 +221,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => 'قد يستغرق هذا بعض الوقت';
-
-  @override
-  String get asrLongMediaConfirmContinue => 'متابعة';
 
   @override
   String get asrLongMediaConfirmCancel => 'إلغاء';
@@ -2185,7 +2184,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discoverLanguageFilterAll => 'كل اللغات';
 
   @override
-  String get discoverLanguageFilterLabel => 'اللغة';
+  String get discoverLanguageFilterLabel => 'لغتك';
+
+  @override
+  String get discoverAddShort => 'إضافة';
+
+  @override
+  String get discoverSubscribeInvalidUrl =>
+      'أدخل رابط قناة YouTube أو قائمة تشغيل أو معرّف @ صالحًا.';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return 'هل تريد إلغاء الاشتراك في $name؟ ستبقى الفيديوهات التي أضفتها إلى مكتبتك.';
+  }
 
   @override
   String get settingsNativeMustDifferHint => 'يجب أن تختلف عن لغة تعلّمك.';
@@ -2752,7 +2763,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '$startث · $durationث';
+    return '$start · $durationث';
   }
 
   @override
@@ -4433,16 +4444,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get asrPreflightTitle => 'إنشاء نص بالذكاء الاصطناعي؟';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return 'الوقت المقدر: $eta · الرصيد المقدر: $credits. يستخدم هذا رصيد التفريغ السحابي.';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return 'قد يستغرق إنشاء نص لصوت مدته $minutes دقيقة عدة دقائق (حوالي $eta) ويستهلك قرابة $credits رصيد. هل تريد المتابعة؟';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5127,4 +5128,103 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get practicePosterPreviewSubtitle =>
       'احفظ أو شارك بطاقة ملصق تتضمن اقتباس الترديد وإحصاءات التدريب.';
+
+  @override
+  String get todayFivePlayOriginalAction => 'تشغيل الصوت الأصلي';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '$minutes د $seconds ث';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '$seconds ث';
+  }
+
+  @override
+  String get homeEmptyHintMobile =>
+      'ابدأ بمقطع تجريبي أو اصنع عبارة في كرافت أو استورد وسائطك.';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return 'هدف اليوم، $percent%، $done من $goal $unit';
+  }
+
+  @override
+  String get vocabularyClearFilters => 'مسح عوامل التصفية';
+
+  @override
+  String get vocabularyFlipBack => 'العودة للوجه';
+
+  @override
+  String get vocabularyShowAnswer => 'إظهار الإجابة';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return 'المتبقي $count';
+  }
+
+  @override
+  String get vocabularyWordColumn => 'الكلمة';
+
+  @override
+  String get vocabularyNextReviewColumn => 'المراجعة التالية';
+
+  @override
+  String get vocabularyAllCaughtUp => 'تمت مراجعة الكل';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    return '$count كلمة جاهزة للتصدير';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '$days يوم';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch =>
+      'الكلمات المجدولة لليوم أو قبله. اضغط على البطاقة لقلبها وتقييم مدى معرفتك بها.';
+
+  @override
+  String get vocabularySyncRequiresSignIn => 'سجّل الدخول لمزامنة مفرداتك.';
+
+  @override
+  String get asrGenerateCta => 'إنشاء النص';
+
+  @override
+  String get asrPreflightEtaLabel => 'الوقت المقدر';
+
+  @override
+  String get asrPreflightCreditsLabel => 'الرصيد المقدر';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return 'الرصيد الحالي: $credits رصيد';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return 'قد يستغرق تفريغ هذا التسجيل ($minutes دقيقة) عدة دقائق.';
+  }
+
+  @override
+  String get cloudLoadFailed =>
+      'تعذّر تحميل المكتبة السحابية. تحقق من اتصالك وحاول مجددًا.';
+
+  @override
+  String get cloudLoadMoreFailed => 'تعذّر تحميل المزيد من العناصر.';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return 'تم استيراد $imported من $total قبل الإلغاء.';
+  }
+
+  @override
+  String get importBatchCancelling => 'جارٍ الإلغاء بعد الملف الحالي…';
+
+  @override
+  String get mediaMoreActionsTooltip => 'مزيد من الخيارات';
 }

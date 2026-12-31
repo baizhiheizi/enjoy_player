@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
@@ -24,6 +25,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+final _log = logNamed('VocabularyReviewSessionScreen');
+
 class VocabularyReviewSessionScreen extends ConsumerStatefulWidget {
   const VocabularyReviewSessionScreen({super.key});
 
@@ -35,6 +38,7 @@ class VocabularyReviewSessionScreen extends ConsumerStatefulWidget {
 class _VocabularyReviewSessionScreenState
     extends ConsumerState<VocabularyReviewSessionScreen> {
   final _focusNode = FocusNode();
+  final List<(String, VocabularyRating)> _ratedHistory = [];
 
   @override
   void initState() {
@@ -62,6 +66,57 @@ class _VocabularyReviewSessionScreenState
     } else {
       context.go(AppRoutes.vocabulary);
     }
+  }
+
+  void _recordAndRate(VocabularyRating rating) {
+    final session = ref.read(vocabularyReviewSessionProvider);
+    final itemId = session.currentItem?.id;
+    if (itemId == null ||
+        !session.flipped ||
+        session.ratingInFlight ||
+        session.completed ||
+        session.practiceSheetOpen) {
+      return;
+    }
+    _ratedHistory.add((itemId, rating));
+    unawaited(_runRate(rating));
+  }
+
+  Future<void> _runRate(VocabularyRating rating) async {
+    try {
+      await ref.read(vocabularyReviewSessionProvider.notifier).rate(rating);
+    } on Object catch (e, st) {
+      _log.warning('rate failed: $e', e, st);
+    }
+  }
+
+  void _undo() {
+    final session = ref.read(vocabularyReviewSessionProvider);
+    if (!session.canUndo || session.practiceSheetOpen) return;
+    unawaited(_runUndo());
+  }
+
+  Future<void> _runUndo() async {
+    try {
+      await ref.read(vocabularyReviewSessionProvider.notifier).undo();
+    } on Object catch (e, st) {
+      _log.warning('undo failed: $e', e, st);
+    }
+  }
+
+  int _tallyFor(VocabularyRating rating) {
+    final latest = <String, VocabularyRating>{
+      for (final (id, r) in _ratedHistory) id: r,
+    };
+    return latest.values.where((r) => r == rating).length;
+  }
+
+  bool _sameQueueIds(List<VocabularyItem> a, List<VocabularyItem> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id) return false;
+    }
+    return true;
   }
 
   Future<void> _openPractice(ReviewPracticeMode mode) async {
@@ -118,9 +173,20 @@ class _VocabularyReviewSessionScreenState
       return KeyEventResult.ignored;
     }
     if (session.completed) {
+      if (event.logicalKey == LogicalKeyboardKey.enter ||
+          event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+          event.logicalKey == LogicalKeyboardKey.space ||
+          event.logicalKey == LogicalKeyboardKey.escape) {
+        _exit();
+        return KeyEventResult.handled;
+      }
       return KeyEventResult.ignored;
     }
 
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      _exit();
+      return KeyEventResult.handled;
+    }
     if (event.logicalKey == LogicalKeyboardKey.space) {
       notifier.toggleFlip();
       return KeyEventResult.handled;
@@ -136,17 +202,17 @@ class _VocabularyReviewSessionScreenState
     if (session.flipped && !session.ratingInFlight) {
       if (event.logicalKey == LogicalKeyboardKey.digit1 ||
           event.logicalKey == LogicalKeyboardKey.numpad1) {
-        unawaited(notifier.rate(VocabularyRating.dontKnow));
+        _recordAndRate(VocabularyRating.dontKnow);
         return KeyEventResult.handled;
       }
       if (event.logicalKey == LogicalKeyboardKey.digit2 ||
           event.logicalKey == LogicalKeyboardKey.numpad2) {
-        unawaited(notifier.rate(VocabularyRating.know));
+        _recordAndRate(VocabularyRating.know);
         return KeyEventResult.handled;
       }
       if (event.logicalKey == LogicalKeyboardKey.digit3 ||
           event.logicalKey == LogicalKeyboardKey.numpad3) {
-        unawaited(notifier.rate(VocabularyRating.knowWell));
+        _recordAndRate(VocabularyRating.knowWell);
         return KeyEventResult.handled;
       }
     }
@@ -183,9 +249,20 @@ class _VocabularyReviewSessionScreenState
     final session = ref.watch(vocabularyReviewSessionProvider);
 
     ref.listen(vocabularyReviewSessionProvider, (prev, next) {
+      if (!next.hasActiveSession ||
+          (prev != null && !_sameQueueIds(prev.queue, next.queue)) ||
+          (next.ratedStack.isEmpty && !next.ratingInFlight)) {
+        _ratedHistory.clear();
+      } else if (!next.ratingInFlight &&
+          _ratedHistory.length > next.ratedStack.length) {
+        _ratedHistory.removeRange(next.ratedStack.length, _ratedHistory.length);
+      }
       if (next.flipped && prev?.flipped != true) {
         _maybePrefetchContextual(next);
         _maybePrefetchDictionary(next);
+      } else if (next.flipped &&
+          prev?.currentPrimaryContext?.id != next.currentPrimaryContext?.id) {
+        _maybePrefetchContextual(next);
       }
     });
 
@@ -196,51 +273,66 @@ class _VocabularyReviewSessionScreenState
       );
     }
 
-    return Focus(
-      focusNode: _focusNode,
-      autofocus: true,
-      onKeyEvent: _onKey,
-      child: Scaffold(
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            SafeArea(
-              child: session.completed
-                  ? VocabularyReviewSessionCompleteBody(onDone: _exit)
-                  : Column(
-                      children: [
-                        VocabularyReviewSessionHeader(
-                          current: session.displayCurrent,
-                          total: session.total,
-                          canUndo: session.canUndo,
-                          ratingInFlight: session.ratingInFlight,
-                          onClose: _exit,
-                          onUndo: () => unawaited(
-                            ref
-                                .read(vocabularyReviewSessionProvider.notifier)
-                                .undo(),
+    return PopScope(
+      canPop: !session.practiceSheetOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && session.practiceSheetOpen) {
+          unawaited(
+            ref.read(vocabularyReviewSessionProvider.notifier).clearPractice(),
+          );
+        }
+      },
+      child: Focus(
+        focusNode: _focusNode,
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Scaffold(
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              SafeArea(
+                child: session.completed
+                    ? VocabularyReviewSessionCompleteBody(
+                        onDone: _exit,
+                        knowWellCount: _tallyFor(VocabularyRating.knowWell),
+                        knowCount: _tallyFor(VocabularyRating.know),
+                        dontKnowCount: _tallyFor(VocabularyRating.dontKnow),
+                      )
+                    : Column(
+                        children: [
+                          VocabularyReviewSessionHeader(
+                            current: session.displayCurrent,
+                            total: session.total,
+                            remaining: session.remaining,
+                            canUndo: session.canUndo,
+                            ratingInFlight: session.ratingInFlight,
+                            onClose: _exit,
+                            onUndo: _undo,
                           ),
-                          onSkip: () => ref
-                              .read(vocabularyReviewSessionProvider.notifier)
-                              .skip(),
-                        ),
-                        Expanded(
-                          child: VocabularyReviewFlashcardStage(
-                            onPlayClip: () => unawaited(
-                              _openPractice(ReviewPracticeMode.clip),
-                            ),
-                            onOpenInPlayer: () =>
-                                unawaited(_confirmOpenInPlayer()),
-                            onShadowReading: () => unawaited(
-                              _openPractice(ReviewPracticeMode.echo),
+                          Expanded(
+                            child: VocabularyReviewFlashcardStage(
+                              onPlayClip: () => unawaited(
+                                _openPractice(ReviewPracticeMode.clip),
+                              ),
+                              onOpenInPlayer: () =>
+                                  unawaited(_confirmOpenInPlayer()),
+                              onShadowReading: () => unawaited(
+                                _openPractice(ReviewPracticeMode.echo),
+                              ),
+                              onRate: _recordAndRate,
+                              onSkip: () => ref
+                                  .read(
+                                    vocabularyReviewSessionProvider.notifier,
+                                  )
+                                  .skip(),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-            ),
-            const VocabularyPracticeOverlay(),
-          ],
+                        ],
+                      ),
+              ),
+              const VocabularyPracticeOverlay(),
+            ],
+          ),
         ),
       ),
     );

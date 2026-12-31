@@ -1,7 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
@@ -18,6 +21,7 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_session_selection.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_review_session_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +63,15 @@ class _AuthSignedOutCtrl extends AuthCtrl {
   Future<AuthState> build() async => const AuthSignedOut();
 }
 
+class _FailingUndoRepository extends VocabularyRepository {
+  _FailingUndoRepository(super.db);
+
+  @override
+  Future<VocabularyItem?> undoLatestReview(String itemId) async {
+    throw StateError('undo failed');
+  }
+}
+
 GoRouter _buildRouter() {
   return GoRouter(
     initialLocation: '/vocabulary/review',
@@ -72,11 +85,18 @@ GoRouter _buildRouter() {
   );
 }
 
-Widget _wrap({required ProviderContainer container, required GoRouter router}) {
+Widget _wrap({
+  required ProviderContainer container,
+  required GoRouter router,
+  Locale? locale,
+  ThemeData? theme,
+}) {
   return UncontrolledProviderScope(
     container: container,
     child: MaterialApp.router(
       routerConfig: router,
+      locale: locale,
+      theme: theme,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -157,12 +177,14 @@ void main() {
 
     expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
     expect(find.text("Don't Know"), findsNothing);
+    expect(find.text('Show answer'), findsOneWidget);
 
-    await tester.tap(find.text('Tap to flip'));
+    await tester.tap(find.text('Show answer'));
     await tester.pumpAndSettle();
     expect(find.text("Don't Know"), findsOneWidget);
     expect(find.text('Know'), findsOneWidget);
     expect(find.text('Know Well'), findsOneWidget);
+    expect(find.text('1d'), findsWidgets);
   });
 
   testWidgets('renders the completed body when session is done', (
@@ -182,7 +204,8 @@ void main() {
     await tester.pumpWidget(_wrap(container: container, router: router));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(EnjoyIcons.checkCircle), findsOneWidget);
+    expect(find.byType(EnjoyLogoMark), findsOneWidget);
+    expect(find.text('Review complete'), findsOneWidget);
   });
 
   testWidgets('close icon is tappable without crashing', (tester) async {
@@ -295,6 +318,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TabBar), findsNothing);
+    expect(find.byType(EnjoySegmentedControl), findsNothing);
     expect(find.byType(AuthRequiredCallout), findsOneWidget);
     expect(find.text('No context available'), findsNothing);
     expect(find.byIcon(EnjoyIcons.play), findsNothing);
@@ -302,11 +326,131 @@ void main() {
     await tester.tap(find.text('Know'));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(EnjoyIcons.checkCircle), findsOneWidget);
+    expect(find.byType(EnjoyLogoMark), findsOneWidget);
+    expect(find.text('Review complete'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
     final item = await VocabularyRepository(
       db,
     ).getItem(container.read(vocabularyReviewSessionProvider).ratedStack.last);
     expect(item!.reviewsCount, 1);
     expect(item.contextsCount, 0);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('vocabulary'), findsOneWidget);
+  });
+
+  testWidgets('Escape exits session when practice sheet is closed', (
+    tester,
+  ) async {
+    await seedWords(1);
+    await container
+        .read(vocabularyReviewSessionProvider.notifier)
+        .start(
+          const ReviewSelectionOptions(mode: VocabularyReviewMode.all),
+          now: DateTime.utc(2030, 1, 1),
+        );
+
+    await tester.pumpWidget(_wrap(container: container, router: router));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('vocabulary'), findsOneWidget);
+  });
+
+  for (final locale in [const Locale('ja'), const Locale('ko')]) {
+    testWidgets(
+      'desktop header with canUndo renders without overflow in ${locale.languageCode}',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await seedWords(2);
+        await container
+            .read(vocabularyReviewSessionProvider.notifier)
+            .start(
+              const ReviewSelectionOptions(mode: VocabularyReviewMode.all),
+              now: DateTime.utc(2030, 1, 1),
+            );
+        container.read(vocabularyReviewSessionProvider.notifier).flip();
+        await container
+            .read(vocabularyReviewSessionProvider.notifier)
+            .rate(VocabularyRating.know);
+
+        await tester.pumpWidget(
+          _wrap(
+            container: container,
+            router: router,
+            locale: locale,
+            theme: buildAppTheme(Brightness.light),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(container.read(vocabularyReviewSessionProvider).canUndo, isTrue);
+      },
+    );
+  }
+
+  testWidgets('failed undo preserves saved rating in completion breakdown', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await seedWords(2);
+    final failingRepo = _FailingUndoRepository(db);
+    final failingContainer = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        vocabularyRepositoryProvider.overrideWithValue(failingRepo),
+        authCtrlProvider.overrideWith(_AuthSignedOutCtrl.new),
+      ],
+    );
+    addTearDown(failingContainer.dispose);
+    final localRouter = _buildRouter();
+    addTearDown(localRouter.dispose);
+
+    await failingContainer
+        .read(vocabularyReviewSessionProvider.notifier)
+        .start(
+          const ReviewSelectionOptions(mode: VocabularyReviewMode.all),
+          now: DateTime.utc(2030, 1, 1),
+        );
+
+    await tester.pumpWidget(
+      _wrap(
+        container: failingContainer,
+        router: localRouter,
+        theme: buildAppTheme(Brightness.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Show answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Know'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      failingContainer.read(vocabularyReviewSessionProvider).ratedStack,
+      hasLength(1),
+    );
+
+    await tester.tap(find.text('Show answer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Know Well'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Review complete'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2));
+    expect(find.text('0'), findsOneWidget);
   });
 }

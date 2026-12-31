@@ -19,7 +19,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TodayFiveCard extends ConsumerStatefulWidget {
-  const TodayFiveCard({super.key});
+  const TodayFiveCard({this.wide = false, this.bottomSpacing = 0, super.key});
+
+  /// Horizontal desktop banner layout for wide Home panes.
+  final bool wide;
+
+  /// Bottom gap applied only when the card renders non-empty content.
+  final double bottomSpacing;
 
   @override
   ConsumerState<TodayFiveCard> createState() => _TodayFiveCardState();
@@ -80,6 +86,7 @@ class _TodayFiveCardState extends ConsumerState<TodayFiveCard> {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
 
     return planAsync.when(
       skipLoadingOnReload: true,
@@ -94,55 +101,124 @@ class _TodayFiveCardState extends ConsumerState<TodayFiveCard> {
             ? l10n.todayFiveSampleFallbackHint
             : _compositionLabel(l10n, plan);
 
-        return EnjoyCard(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: EnjoyOverline(
-                        l10n.todayFiveOverline,
-                        color: t.brandInk,
-                      ),
-                    ),
-                    Text(
-                      l10n.todayFiveLineCount(plan.items.length),
-                      style: enjoyMonoStyle(
-                        context,
-                        size: 12,
-                        weight: FontWeight.w600,
-                        color: t.ink3,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.todayFiveTitle,
-                  style: enjoyDisplayStyle(context, size: 22, color: t.ink),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
-                ),
-                const SizedBox(height: 16),
-                EnjoyButton.brand(
-                  key: const ValueKey<String>('today-five-cta'),
-                  icon: EnjoyIcons.play,
-                  onPressed: () =>
-                      unawaited(showTodayFiveSession(context, ref, plan)),
-                  child: Text(l10n.todayFiveStartAction),
-                ),
-              ],
-            ),
+        final cta = EnjoyButton.brand(
+          key: const ValueKey<String>('today-five-cta'),
+          icon: EnjoyIcons.play,
+          onPressed: () => unawaited(showTodayFiveSession(context, ref, plan)),
+          child: Text(l10n.todayFiveStartAction),
+        );
+
+        final lineCount = Text(
+          l10n.todayFiveLineCount(plan.items.length),
+          style: tt.labelSmall?.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: t.ink3,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
+        );
+
+        final useWide = widget.wide && !compact;
+        final Widget card = useWide
+            ? EnjoyCard(
+                key: const ValueKey<String>('today-five-banner'),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: t.space20,
+                    vertical: t.space16,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            EnjoyOverline(
+                              l10n.todayFiveOverline,
+                              color: t.brandInk,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              l10n.todayFiveTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: enjoyDisplayStyle(
+                                context,
+                                size: 20,
+                                color: t.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.bodySmall?.copyWith(
+                                fontSize: 13,
+                                color: t.ink2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: t.space20),
+                      lineCount,
+                      SizedBox(width: t.space16),
+                      cta,
+                    ],
+                  ),
+                ),
+              )
+            : EnjoyCard(
+                child: Padding(
+                  padding: EdgeInsets.all(compact ? t.space16 : t.space20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: EnjoyOverline(
+                              l10n.todayFiveOverline,
+                              color: t.brandInk,
+                            ),
+                          ),
+                          lineCount,
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.todayFiveTitle,
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 22,
+                          color: t.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.bodySmall?.copyWith(
+                          fontSize: 13,
+                          color: t.ink2,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      cta,
+                    ],
+                  ),
+                ),
+              );
+
+        if (widget.bottomSpacing <= 0) return card;
+        return Padding(
+          padding: EdgeInsets.only(bottom: widget.bottomSpacing),
+          child: card,
         );
       },
     );

@@ -4,6 +4,9 @@ const double _kOverviewSplitMinWidth = 856;
 const double _kSideColumnMinWidth = 300;
 const double _kSideCardsPairMinWidth = 560;
 const double _kHeroStackBelow = 600;
+const double _kSplitHeroStackBelow = 520;
+const int _kHeroFlex = 180;
+const int _kSideFlex = 100;
 
 /// Continue practicing (or the empty-library card) beside Today's goal and
 /// Community; the side cards wrap below the hero on narrower panes. [width]
@@ -18,37 +21,49 @@ class _HomeOverview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isSignedIn = ref.watch(authIsSignedInProvider);
     final resume = ref.watch(continuePracticeResumeProvider);
+    final t = EnjoyThemeTokens.of(context);
+    final compact = width < t.breakpointCompact;
+    final isFirstRun = resume == null && !hasRecents;
+    final useSplit =
+        (resume != null || isFirstRun) && width >= _kOverviewSplitMinWidth;
+    final heroWidth = useSplit
+        ? math.min(
+            (width - 20) * _kHeroFlex / (_kHeroFlex + _kSideFlex),
+            math.max(0.0, width - 20 - _kSideColumnMinWidth),
+          )
+        : width;
 
     final Widget? hero = resume != null
         ? ContinuePracticeCard(
             resume: resume,
-            stacked: width < _kHeroStackBelow,
+            availableWidth: heroWidth,
+            stacked: useSplit
+                ? heroWidth < _kSplitHeroStackBelow
+                : width < _kHeroStackBelow,
           )
         : hasRecents
         ? null
-        : const _HomeEmptyCard();
+        : _HomeEmptyCard(compact: compact);
     const goal = TodaysGoalCard();
     const community = CommunityActivityCard(outerPadding: EdgeInsets.zero);
-    const todayFive = TodayFiveCard();
     const speechDna = SpeechDnaHomeEntryCard();
 
     if (!isSignedIn) return hero ?? const SizedBox.shrink();
 
-    if (hero != null && width >= _kOverviewSplitMinWidth) {
+    if (hero != null && useSplit) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          todayFive,
-          const SizedBox(height: 20),
-          speechDna,
+          if (!isFirstRun) const TodayFiveCard(wide: true, bottomSpacing: 20),
+          const SpeechDnaHomeEntryCard(bottomSpacing: 20),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(flex: 165, child: hero),
+                Expanded(flex: _kHeroFlex, child: hero),
                 const SizedBox(width: 20),
                 Expanded(
-                  flex: 100,
+                  flex: _kSideFlex,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       minWidth: _kSideColumnMinWidth,
@@ -81,13 +96,13 @@ class _HomeOverview extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [goal, SizedBox(height: 16), community],
           );
-    final isFirstRun = resume == null && !hasRecents;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!isFirstRun) ...[todayFive, const SizedBox(height: 16), speechDna],
+        if (!isFirstRun) ...[const TodayFiveCard(bottomSpacing: 16), speechDna],
         if (hero != null) ...[hero, const SizedBox(height: 20)],
-        if (isFirstRun) ...[todayFive, const SizedBox(height: 16), speechDna],
+        if (isFirstRun) speechDna,
         side,
       ],
     );
@@ -95,7 +110,9 @@ class _HomeOverview extends ConsumerWidget {
 }
 
 class _HomeEmptyCard extends ConsumerWidget {
-  const _HomeEmptyCard();
+  const _HomeEmptyCard({required this.compact});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,7 +122,7 @@ class _HomeEmptyCard extends ConsumerWidget {
     return EnjoyCard(
       radius: t.radiusCardLarge,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 28),
+        padding: EdgeInsets.all(compact ? t.space16 : t.space20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -116,7 +133,7 @@ class _HomeEmptyCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              l10n.homeEmptyHint,
+              isMobilePlatform ? l10n.homeEmptyHintMobile : l10n.homeEmptyHint,
               style: tt.bodyMedium?.copyWith(fontSize: 14.5, color: t.ink2),
             ),
             const SizedBox(height: 18),

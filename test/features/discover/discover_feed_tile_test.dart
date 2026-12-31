@@ -7,6 +7,7 @@ import 'package:enjoy_player/data/files/file_storage.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/data/discover_repository.dart';
 import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
+import 'package:enjoy_player/features/discover/presentation/discover_channel_avatar.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_feed_tile.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -312,6 +313,7 @@ void main() {
   );
 
   test('grid cell is tall enough for the feed tile meta budget', () {
+    expect(discoverFeedTileMetaHeight, 80);
     for (final tileWidth in <double>[280, 320, 400, 640]) {
       final cellHeight =
           tileWidth / discoverFeedTileGridAspectRatioForWidth(tileWidth);
@@ -320,6 +322,71 @@ void main() {
         greaterThanOrEqualTo(tileWidth * 9 / 16 + discoverFeedTileMetaHeight),
         reason: 'cell too short at tile width $tileWidth',
       );
+      final scaledCellHeight =
+          tileWidth /
+          discoverFeedTileGridAspectRatioForWidth(
+            tileWidth,
+            textScaler: const TextScaler.linear(1.3),
+          );
+      expect(scaledCellHeight, greaterThan(cellHeight));
     }
   });
+
+  testWidgets(
+    'shows top-right Add glass pill, DiscoverChannelAvatar, and split age label',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final now = DateTime.now();
+      final entry = FeedEntry(
+        videoId: 'pill1234567',
+        channelId: 'UCAuUUnT6oDeKwE6v1NGQxug',
+        title: 'Short title',
+        publishedAt: now.subtract(const Duration(hours: 3)),
+      );
+      final repo = DiscoverRepository(
+        db,
+        libraryRepository: MediaLibraryRepository(db, FileStorage()),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            discoverRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SizedBox(
+                width: 280,
+                child: DiscoverFeedTile(
+                  entry: entry,
+                  inLibrary: false,
+                  channelName: 'A Very Long Channel Display Name That Must Truncate Cleanly',
+                  channelAvatarUrl: null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('discover-tile-add-pill')),
+        findsOneWidget,
+      );
+      expect(find.text('Add'), findsOneWidget);
+      expect(find.text('Add to library'), findsNothing);
+      expect(find.byType(DiscoverChannelAvatar), findsOneWidget);
+      expect(find.text(' · 3h ago'), findsOneWidget);
+    },
+  );
 }

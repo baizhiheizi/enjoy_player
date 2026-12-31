@@ -26,6 +26,7 @@ import 'package:enjoy_player/features/today_five/domain/today_five_plan.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -65,9 +66,13 @@ final class _SpyAnalytics implements Analytics {
 }
 
 class _SignedInAuthCtrl extends AuthCtrl {
+  _SignedInAuthCtrl({this.name = 'A'});
+
+  final String name;
+
   @override
-  Future<AuthState> build() async => const AuthSignedIn(
-    profile: UserProfile(id: 'u1', email: 'a@b.com', name: 'A'),
+  Future<AuthState> build() async => AuthSignedIn(
+    profile: UserProfile(id: 'u1', email: 'a@b.com', name: name),
   );
 }
 
@@ -94,13 +99,14 @@ List<Override> _homeOverrides({
   List<TranscriptLine> resumeLines = const [],
   SpeechDnaOverview? speechDnaOverview,
   bool speechDnaError = false,
+  String profileName = 'A',
 }) {
   return [
     continuePracticeResumeProvider.overrideWith((ref) => resume),
     if (resume != null)
       transcriptLinesForMediaProvider(resume.media.id)
           .overrideWith((ref) => Stream.value(resumeLines)),
-    authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+    authCtrlProvider.overrideWith(() => _SignedInAuthCtrl(name: profileName)),
     appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
     libraryHomeRecentsProvider.overrideWith(
       (ref) => streamOverride ?? Stream.value(recents),
@@ -174,7 +180,7 @@ void main() {
         expect(find.text(l10n.homeEmptyTitle), findsOneWidget);
         expect(
           find.byKey(const ValueKey<String>('today-five-cta')),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.byKey(const ValueKey<String>('home-entry-sample')),
@@ -535,5 +541,156 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets(
+      'header Import uses primary variant and scales long named greeting to 28px below 400px',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+          ],
+        );
+        await tester.pumpWidget(
+          _themedHomeWithRouter(
+            router,
+            overrides: _homeOverrides(profileName: 'Alexander'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        final importIcon = tester.widget<EnjoyIconButton>(
+          find.byWidgetPredicate(
+            (w) => w is EnjoyIconButton && w.tooltip == l10n.actionImport,
+          ),
+        );
+        expect(importIcon.variant, EnjoyButtonVariant.primary);
+
+        final header = tester.widget<EditorialHeader>(
+          find.byType(EditorialHeader),
+        );
+        expect(header.compact, isTrue);
+        final titleText = tester.widget<Text>(find.text(header.title));
+        expect(titleText.style?.fontSize, 28);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('shows wide TodayFive banner on desktop when recents exist', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final media = _recent(id: 'm1', title: 'Lesson 1');
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+        ],
+      );
+      await tester.pumpWidget(
+        _themedHomeWithRouter(
+          router,
+          overrides: _homeOverrides(
+            recents: [media],
+            resume: PracticeResume(
+              media: media,
+              positionMs: 1000,
+              echoActive: false,
+              lastActiveAt: DateTime.utc(2026, 2, 1),
+              sessionId: 's1',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final bannerFinder = find.byKey(
+        const ValueKey<String>('today-five-banner'),
+      );
+      expect(bannerFinder, findsOneWidget);
+      expect(tester.getSize(bannerFinder).height, lessThanOrEqualTo(120));
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      final importButton = tester.widget<EnjoyButton>(
+        find.widgetWithText(EnjoyButton, l10n.actionImport),
+      );
+      expect(importButton.variant, EnjoyButtonVariant.primary);
+    });
+
+    testWidgets('uses mobile-specific empty hint copy on mobile platforms', (
+      tester,
+    ) async {
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+        ],
+      );
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await tester.pumpWidget(
+          _themedHomeWithRouter(router, overrides: _homeOverrides()),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.homeEmptyHintMobile), findsOneWidget);
+        expect(find.text(l10n.homeEmptyHint), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets(
+      'loading view mirrors overview band and uses AspectRatio grid skeletons',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+          ],
+        );
+        await tester.pumpWidget(
+          _themedHomeWithRouter(
+            router,
+            overrides: _homeOverrides(
+              streamOverride: const Stream<List<Media>>.empty(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        expect(
+          find.byKey(const ValueKey<String>('home-loading-overview')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(SliverGrid),
+            matching: find.byType(LayoutBuilder),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(SliverGrid),
+            matching: find.byType(AspectRatio),
+          ),
+          findsWidgets,
+        );
+      },
+    );
   });
 }

@@ -58,6 +58,8 @@ class LibraryMediaTile extends ConsumerWidget {
       heroArtworkMediaId: heroArtworkMediaId,
       deleteTooltip: card.deleteTooltip,
       onDelete: card.onDelete,
+      onMoreActions: card.onMoreActions,
+      moreActionsTooltip: card.moreActionsTooltip,
       onTap: card.onTap,
     );
   }
@@ -94,6 +96,8 @@ class LibraryMediaRow extends ConsumerWidget {
       heroArtworkMediaId: heroArtworkMediaId,
       deleteTooltip: card.deleteTooltip,
       onDelete: card.onDelete,
+      onMoreActions: card.onMoreActions,
+      moreActionsTooltip: card.moreActionsTooltip,
       onTap: card.onTap,
     );
   }
@@ -110,6 +114,8 @@ class _LibraryMediaCard {
     required this.cloudSyncBadge,
     required this.deleteTooltip,
     required this.onDelete,
+    required this.onMoreActions,
+    required this.moreActionsTooltip,
     required this.onTap,
     required this.editLanguage,
     required this.languageTooltip,
@@ -140,6 +146,8 @@ class _LibraryMediaCard {
       ),
       deleteTooltip: l10n.libraryDeleteMediaTooltip,
       onDelete: () => confirmAndDeleteMedia(context, ref, media),
+      onMoreActions: () => showLibraryMediaActionsSheet(context, ref, media),
+      moreActionsTooltip: l10n.mediaMoreActionsTooltip,
       onTap: () {
         warmYoutubeSurfaceIfNeeded(ref, provider: media.provider);
         openPlayerRoute(context, media.id);
@@ -158,6 +166,8 @@ class _LibraryMediaCard {
   final MediaCardSyncBadge? cloudSyncBadge;
   final String deleteTooltip;
   final VoidCallback onDelete;
+  final VoidCallback onMoreActions;
+  final String moreActionsTooltip;
   final VoidCallback onTap;
   final VoidCallback editLanguage;
   final String languageTooltip;

@@ -138,26 +138,72 @@ void main() {
     expect(find.textContaining('a greeting'), findsOneWidget);
   });
 
-  testWidgets('Context tab shows play and open actions for media', (
+  testWidgets(
+    'Context tab shows labeled media pills, mm:ss locator, and Flip back',
+    (tester) async {
+      await tester.pumpWidget(_wrap(_card()));
+      await tester.pumpAndSettle();
+      expect(find.text('Hello world.'), findsOneWidget);
+      expect(find.byTooltip('Play segment'), findsOneWidget);
+      expect(find.byTooltip('Open in player'), findsOneWidget);
+      expect(find.byTooltip('Echo reading'), findsOneWidget);
+      expect(find.text('Play segment'), findsOneWidget);
+      expect(find.text('Echo reading'), findsOneWidget);
+      expect(find.text('Open in player'), findsOneWidget);
+      expect(find.textContaining('0:01 · 2s'), findsOneWidget);
+      expect(find.text('Flip back'), findsOneWidget);
+    },
+  );
+
+  testWidgets('only Flip back invokes onUnflip (tapping word text does not)', (
     tester,
   ) async {
-    await tester.pumpWidget(_wrap(_card()));
-    await tester.pumpAndSettle();
-    expect(find.text('Hello world.'), findsOneWidget);
-    expect(find.byTooltip('Play segment'), findsOneWidget);
-    expect(find.byTooltip('Open in player'), findsOneWidget);
-    expect(find.byTooltip('Echo reading'), findsOneWidget);
-    expect(find.text('Flip back'), findsNothing);
-  });
-
-  testWidgets('tapping the back face invokes onUnflip', (tester) async {
     var unflipped = false;
     await tester.pumpWidget(_wrap(_card(onUnflip: () => unflipped = true)));
     await tester.pumpAndSettle();
+
     await tester.tap(find.text('hello'));
+    await tester.pumpAndSettle();
+    expect(unflipped, isFalse);
+
+    await tester.tap(find.text('Flip back'));
     await tester.pumpAndSettle();
     expect(unflipped, isTrue);
   });
+
+  test(
+    'highlightVocabularyWord respects ASCII word boundaries with CJK fallback',
+    () {
+      const base = TextStyle(fontWeight: FontWeight.w400);
+      const hl = TextStyle(fontWeight: FontWeight.w600);
+
+      final englishSpans = highlightVocabularyWord(
+        text: 'Look inside in time.',
+        word: 'in',
+        base: base,
+        highlight: hl,
+      );
+      final highlightedEnglish = englishSpans
+          .whereType<TextSpan>()
+          .where((s) => s.style == hl)
+          .map((s) => s.text)
+          .toList();
+      expect(highlightedEnglish, ['in']);
+
+      final cjkSpans = highlightVocabularyWord(
+        text: '今天去博物馆参观。',
+        word: '博物馆',
+        base: base,
+        highlight: hl,
+      );
+      final highlightedCjk = cjkSpans
+          .whereType<TextSpan>()
+          .where((s) => s.style == hl)
+          .map((s) => s.text)
+          .toList();
+      expect(highlightedCjk, ['博物馆']);
+    },
+  );
 
   testWidgets('Dictionary tab shows IPA and translation separately', (
     tester,
@@ -183,7 +229,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dictionary'));
     await tester.pumpAndSettle();
-    expect(find.text('/həˈləʊ/'), findsOneWidget);
+    expect(find.text('/həˈləʊ/'), findsAtLeastNWidgets(1));
     expect(find.text('//həˈləʊ//'), findsNothing);
     expect(find.text('noun'), findsOneWidget);
     expect(find.text('a greeting'), findsOneWidget);
@@ -238,7 +284,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_wrap(_card()));
     await tester.pumpAndSettle();
-    expect(find.text('Test Talk Title'), findsOneWidget);
+    expect(find.textContaining('Test Talk Title'), findsOneWidget);
     expect(find.text('v1'), findsNothing);
   });
 
@@ -266,7 +312,27 @@ void main() {
   testWidgets('Context tab falls back when title missing', (tester) async {
     await tester.pumpWidget(_wrap(_card(), sourceTitle: null));
     await tester.pumpAndSettle();
-    expect(find.text('Unknown source'), findsOneWidget);
+    expect(find.textContaining('Unknown source'), findsOneWidget);
     expect(find.text('v1'), findsNothing);
+  });
+
+  testWidgets('manual context hides Media actions unavailable copy', (
+    tester,
+  ) async {
+    final manualCtx = VocabularyContext(
+      id: 'c-manual',
+      vocabularyItemId: 'i1',
+      text: 'Hello there.',
+      sourceType: VocabularySourceType.ebook,
+      sourceId: '',
+      locator: null,
+      ebookLocator: EbookLocator.manual('manual-1'),
+      createdAt: DateTime.utc(2020),
+      updatedAt: DateTime.utc(2020),
+    );
+    await tester.pumpWidget(_wrap(_card(primaryContext: manualCtx)));
+    await tester.pumpAndSettle();
+    expect(find.text('Added manually'), findsOneWidget);
+    expect(find.text(l10n.vocabularyMediaUnavailable), findsNothing);
   });
 }

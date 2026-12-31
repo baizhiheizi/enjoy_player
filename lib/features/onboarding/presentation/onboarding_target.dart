@@ -47,6 +47,7 @@ class OnboardingTarget extends ConsumerWidget {
       descTextStyle: OnboardingTooltipTheme.descriptionStyle(context),
       tooltipBackgroundColor: OnboardingTooltipTheme.tooltipBackground(context),
       overlayColor: OnboardingTooltipTheme.overlayColor(context),
+      targetBorderRadius: OnboardingTooltipTheme.targetBorderRadius(context),
       disposeOnTap: true,
       onTargetClick: () {
         final ctrl = ref.read(onboardingControllerProvider.notifier);

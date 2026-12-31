@@ -56,30 +56,18 @@ class VocabularyPracticeEchoBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final locator = contextItem.locator;
     if (locator == null) return const SizedBox.shrink();
 
-    final readingBase = tt.bodyLarge?.copyWith(
-      height: 1.55,
-      color: cs.onSurface.withValues(alpha: 0.92),
-    );
-    final readingHighlight = readingBase?.copyWith(
-      fontWeight: FontWeight.w700,
-      color: cs.onSurface,
-      backgroundColor: cs.primary.withValues(alpha: 0.18),
-    );
-
     final fallbackBase = tt.bodyLarge ?? DefaultTextStyle.of(context).style;
-    final resolvedReadingBase = readingBase ?? fallbackBase;
-    final resolvedReadingHighlight =
-        readingHighlight ??
-        resolvedReadingBase.copyWith(
-          fontWeight: FontWeight.w700,
-          color: cs.onSurface,
-          backgroundColor: cs.primary.withValues(alpha: 0.18),
-        );
+    final resolvedReadingBase =
+        tt.bodyLarge?.copyWith(height: 1.55, color: t.ink) ?? fallbackBase;
+    final resolvedReadingHighlight = resolvedReadingBase.copyWith(
+      fontWeight: FontWeight.w600,
+      color: t.ink,
+      backgroundColor: t.originalSoft,
+    );
 
     return Padding(
       padding: EdgeInsets.only(bottom: t.space8),
@@ -122,18 +110,14 @@ class VocabularyEchoReadingText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
         border: BorderDirectional(
-          start: BorderSide(
-            width: 3,
-            color: cs.primary.withValues(alpha: 0.45),
-          ),
+          start: BorderSide(width: 3, color: t.original.withValues(alpha: 0.5)),
         ),
       ),
       child: Padding(
-        padding: EdgeInsetsDirectional.only(start: t.space16),
+        padding: EdgeInsetsDirectional.only(start: t.space12 + 2),
         child: Text.rich(
           TextSpan(
             children: highlightVocabularyWord(

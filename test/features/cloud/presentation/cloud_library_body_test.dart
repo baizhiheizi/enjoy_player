@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/audio_api.dart';
@@ -26,6 +27,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -474,7 +476,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     });
 
-    testWidgets('initial fetch failure clears loading without crashing', (
+    testWidgets('initial fetch failure shows ErrorState with retry', (
       tester,
     ) async {
       final stateKey = GlobalKey<CloudLibraryBodyState>();
@@ -497,7 +499,8 @@ void main() {
       stateKey.currentState!.refreshActiveTab();
       await tester.pumpAndSettle();
 
-      expect(find.byType(GridView), findsOneWidget);
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));
@@ -692,7 +695,7 @@ void main() {
 
         final scrollable = tester.state<ScrollableState>(
           find.descendant(
-            of: find.byType(ListView),
+            of: find.byType(CustomScrollView),
             matching: find.byType(Scrollable),
           ),
         );
@@ -765,7 +768,186 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));
     });
+
+    testWidgets(
+      'pagination failure keeps page 1 items and renders inline retry footer',
+      (tester) async {
+        final page1 = List<RemoteLibraryItem>.generate(
+          kCloudIndexPageSize,
+          (i) => _audioItem(
+            id: 'p-$i',
+            title: 'Track $i',
+            updatedAt: DateTime.utc(2026, 1, 1).add(Duration(minutes: i)),
+          ),
+        );
+        final repo = _FailPage2CloudRepository(page1);
+        final stateKey = GlobalKey<CloudLibraryBodyState>();
+        await tester.pumpWidget(
+          _harness(
+            stateKey: stateKey,
+            initialTabIndex: 1,
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+              playerControllerProvider.overrideWith(_NullPlayerController.new),
+              cloudIndexRepositoryProvider.overrideWithValue(repo),
+              cloudAddToLibraryProvider.overrideWithValue(
+                CloudAddToLibrary(db),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        stateKey.currentState!.refreshActiveTab();
+        await tester.pumpAndSettle();
+
+        final scrollable = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        expect(find.text("Couldn't load more items."), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+
+        repo.failPage2 = false;
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+
+        expect(find.text("Couldn't load more items."), findsNothing);
+        expect(repo.page2Attempts, 2);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      },
+    );
+
+    testWidgets(
+      'tapping non-downloaded Cloud video shows adding scrim, adds to library, and opens player',
+      (tester) async {
+        final addGate = Completer<void>();
+        addTearDown(() {
+          if (!addGate.isCompleted) addGate.complete();
+        });
+        final fakeAdd = _GatedCloudAddToLibrary(db, addGate);
+        final stateKey = GlobalKey<CloudLibraryBodyState>();
+        final router = GoRouter(
+          initialLocation: '/cloud',
+          routes: [
+            GoRoute(
+              path: '/cloud',
+              builder: (_, _) => Scaffold(
+                body: DefaultTabController(
+                  length: 2,
+                  child: Builder(
+                    builder: (ctx) => CloudLibraryBody(
+                      key: stateKey,
+                      tabController: DefaultTabController.of(ctx),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/player/:mediaId',
+              builder: (_, state) => Scaffold(
+                body: Text('Opened:${state.pathParameters['mediaId']}'),
+              ),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: signedInOverrides(
+              videos: [_videoItem(id: 'v-remote', title: 'Remote Talk')],
+              addToLibrary: fakeAdd,
+            ),
+            child: MaterialApp.router(
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              routerConfig: router,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        stateKey.currentState!.refreshActiveTab();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Remote Talk'), findsOneWidget);
+        expect(find.text('Video'), findsNothing);
+        expect(find.byType(MediaCardGlassIconButton), findsOneWidget);
+
+        await tester.tap(find.text('Remote Talk'));
+        await tester.pump();
+
+        expect(find.byType(MediaCardAddingScrim), findsOneWidget);
+        expect(fakeAdd.addedIds, ['v-remote']);
+
+        addGate.complete();
+        await tester.pumpAndSettle();
+
+        expect(find.text('Opened:v-remote'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(milliseconds: 50));
+      },
+    );
   });
+}
+
+class _GatedCloudAddToLibrary extends CloudAddToLibrary {
+  _GatedCloudAddToLibrary(super.db, this.gate);
+
+  final Completer<void> gate;
+  final List<String> addedIds = [];
+
+  @override
+  Future<void> add(RemoteLibraryItem item) async {
+    addedIds.add(item.id);
+    await gate.future;
+  }
+}
+
+class _FailPage2CloudRepository extends CloudIndexRepository {
+  _FailPage2CloudRepository(this._page1)
+    : super(
+        audioApi: AudioApi(_dummyClient()),
+        videoApi: VideoApi(_dummyClient()),
+      );
+
+  final List<RemoteLibraryItem> _page1;
+  bool failPage2 = true;
+  int page2Attempts = 0;
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchAudios({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async {
+    if (page == 1) return _page1;
+    page2Attempts++;
+    if (failPage2) throw StateError('page 2 failed');
+    return const [];
+  }
+
+  @override
+  Future<List<RemoteLibraryItem>> fetchVideos({
+    int page = 1,
+    CloudSortOrder sortOrder = CloudSortOrder.defaultOrder,
+  }) async => const [];
 }
 
 class _ThrowingCloudAddToLibrary extends CloudAddToLibrary {

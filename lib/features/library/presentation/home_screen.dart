@@ -3,10 +3,12 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
+import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/presentation/relative_day_label.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -125,6 +127,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           gridDelegate:
                               mediaCardTileGridDelegateForMinTileWidth(
                                 crossAxisExtent: constraints.crossAxisExtent,
+                                textScaler: MediaQuery.textScalerOf(context),
                               ),
                           delegate: mediaCardKeyedDelegate(
                             items: recent,

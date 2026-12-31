@@ -62,16 +62,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryTabVideo => '视频';
 
   @override
-  String get libraryEmptyAudioTitle => '未找到任何音频';
+  String get libraryEmptyAudioTitle => '暂无音频';
 
   @override
-  String get libraryEmptyAudioHint => '资料库中暂无音频。';
+  String get libraryEmptyAudioHint => '导入本地音频或播客即可开始练习。';
 
   @override
-  String get libraryEmptyVideoTitle => '未找到任何视频';
+  String get libraryEmptyVideoTitle => '暂无视频';
 
   @override
-  String get libraryEmptyVideoHint => '资料库中暂无视频。';
+  String get libraryEmptyVideoHint => '导入本地视频或 YouTube 链接即可开始练习。';
 
   @override
   String get librarySearchNoMatchesTitle => '没有匹配结果';
@@ -209,9 +209,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get asrLongMediaConfirmTitle => '这可能需要一些时间';
-
-  @override
-  String get asrLongMediaConfirmContinue => '继续';
 
   @override
   String get asrLongMediaConfirmCancel => '取消';
@@ -2091,7 +2088,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoverLanguageFilterAll => '全部语言';
 
   @override
-  String get discoverLanguageFilterLabel => '语言';
+  String get discoverLanguageFilterLabel => '你的语言';
+
+  @override
+  String get discoverAddShort => '添加';
+
+  @override
+  String get discoverSubscribeInvalidUrl => '请输入有效的 YouTube 频道链接、播放列表链接或 @用户名。';
+
+  @override
+  String discoverUnsubscribeConfirmMessage(String name) {
+    return '不再关注「$name」？已添加到媒体库的视频会保留。';
+  }
 
   @override
   String get settingsNativeMustDifferHint => '不能与学习语言相同。';
@@ -2633,7 +2641,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String vocabularyLocatorLabel(String start, String duration) {
-    return '$start秒 · $duration秒';
+    return '$start · $duration秒';
   }
 
   @override
@@ -2793,7 +2801,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSearchClear => '清除搜索';
 
   @override
-  String get importCraftFromText => 'Craft…';
+  String get importCraftFromText => '随口练…';
 
   @override
   String get homeCraftAction => '随口练';
@@ -4227,16 +4235,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get asrPreflightTitle => '生成 AI 字幕？';
 
   @override
-  String asrPreflightBody(String eta, int credits) {
-    return '预计耗时：$eta · 预计消耗：$credits Credits。将使用云端转写额度。';
-  }
-
-  @override
-  String asrPreflightBodyLong(int minutes, String eta, int credits) {
-    return '为 $minutes 分钟音频生成字幕可能需要数分钟（预计 $eta），预计消耗约 $credits Credits。是否继续？';
-  }
-
-  @override
   String asrPreflightLocalSubtitlesFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4886,4 +4884,100 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get practicePosterPreviewSubtitle => '保存或分享包含跟读金句与练习统计的海报卡片。';
+
+  @override
+  String get todayFivePlayOriginalAction => '听原声';
+
+  @override
+  String todayFiveDurationMinutesSeconds(int minutes, String seconds) {
+    return '$minutes 分 $seconds 秒';
+  }
+
+  @override
+  String todayFiveDurationSeconds(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get homeEmptyHintMobile => '先试听精选片段、用随口练造句，或导入你自己的音视频。';
+
+  @override
+  String homeGoalSemantics(int percent, int done, int goal, String unit) {
+    return '今日目标，$percent%，已完成 $done / $goal $unit';
+  }
+
+  @override
+  String get vocabularyClearFilters => '清除筛选';
+
+  @override
+  String get vocabularyFlipBack => '翻回正面';
+
+  @override
+  String get vocabularyShowAnswer => '显示答案';
+
+  @override
+  String vocabularyRemainingCount(int count) {
+    return '剩余 $count';
+  }
+
+  @override
+  String get vocabularyWordColumn => '词汇';
+
+  @override
+  String get vocabularyNextReviewColumn => '下次复习';
+
+  @override
+  String get vocabularyAllCaughtUp => '已全部复习完';
+
+  @override
+  String vocabularyExportWordCount(int count) {
+    return '将导出 $count 个词汇';
+  }
+
+  @override
+  String vocabularyIntervalDays(int days) {
+    return '$days天';
+  }
+
+  @override
+  String get vocabularyDueReviewBodyTouch => '今天及之前待复习的词汇。轻点卡片翻面并评估掌握程度。';
+
+  @override
+  String get vocabularySyncRequiresSignIn => '登录后即可同步生词本。';
+
+  @override
+  String get asrGenerateCta => '开始生成字幕';
+
+  @override
+  String get asrPreflightEtaLabel => '预计耗时';
+
+  @override
+  String get asrPreflightCreditsLabel => '预计消耗';
+
+  @override
+  String asrPreflightBalanceNote(String credits) {
+    return '当前余额：$credits 积分';
+  }
+
+  @override
+  String asrPreflightLongNote(int minutes) {
+    return '这段 $minutes 分钟的媒体可能需要数分钟完成转写。';
+  }
+
+  @override
+  String get cloudLoadFailed => '无法加载云端资料库，请检查网络后重试。';
+
+  @override
+  String get cloudLoadMoreFailed => '加载更多失败。';
+
+  @override
+  String importBatchCancelled(int imported, int total) {
+    return '已取消，取消前导入了 $imported/$total 项。';
+  }
+
+  @override
+  String get importBatchCancelling => '当前文件完成后取消…';
+
+  @override
+  String get mediaMoreActionsTooltip => '更多选项';
 }

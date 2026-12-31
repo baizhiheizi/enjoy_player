@@ -34,10 +34,10 @@
   "homeEmptyHint": "Import media or drop a file here to start.",
   "libraryTabAudio": "Audio",
   "libraryTabVideo": "Video",
-  "libraryEmptyAudioTitle": "We couldn't find any audio",
-  "libraryEmptyAudioHint": "Your library doesn't contain any audio content.",
-  "libraryEmptyVideoTitle": "We couldn't find any videos",
-  "libraryEmptyVideoHint": "Your library doesn't contain any video content.",
+  "libraryEmptyAudioTitle": "No audio yet",
+  "libraryEmptyAudioHint": "Import an audio file or podcast to start practicing.",
+  "libraryEmptyVideoTitle": "No videos yet",
+  "libraryEmptyVideoHint": "Import a video file or YouTube link to start practicing.",
   "librarySearchNoMatchesTitle": "No matches",
   "librarySearchNoMatchesHint": "Nothing in your library matches this search.",
   "librarySearchHint": "Search library",
@@ -97,7 +97,6 @@
   "asrErrorNetwork": "Network error. Please check your connection and retry.",
   "asrErrorNoSpeech": "No speech detected in this audio",
   "asrLongMediaConfirmTitle": "This may take a while",
-  "asrLongMediaConfirmContinue": "Continue",
   "asrLongMediaConfirmCancel": "Cancel",
   "actionImport": "Import",
   "importFromFile": "From file…",
@@ -1309,7 +1308,24 @@
   },
   "assessmentUnavailableLanguage": "Pronunciation assessment is not available for this language.",
   "discoverLanguageFilterAll": "All languages",
-  "discoverLanguageFilterLabel": "Language",
+  "discoverLanguageFilterLabel": "Your language",
+  "discoverAddShort": "Add",
+  "@discoverAddShort": {
+    "description": "Compact artwork corner pill label to add a Discover video to the library."
+  },
+  "discoverSubscribeInvalidUrl": "Enter a valid YouTube channel URL, playlist URL, or @handle.",
+  "@discoverSubscribeInvalidUrl": {
+    "description": "Inline validation error when a pasted YouTube subscription URL or handle cannot be parsed."
+  },
+  "discoverUnsubscribeConfirmMessage": "Stop following {name}? Videos you already added to your library will stay.",
+  "@discoverUnsubscribeConfirmMessage": {
+    "description": "Confirmation message before unsubscribing from a YouTube channel.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "settingsNativeMustDifferHint": "Must differ from your learning language.",
   "settingsLanguagePickerTitleDisplay": "Display language",
   "settingsLanguagePickerTitleNative": "Native language",
@@ -1567,7 +1583,7 @@
   "vocabularyMediaOpenFailed": "Could not open this media",
   "vocabularyConfirmContinue": "Continue",
   "vocabularyUnknownSource": "Unknown source",
-  "vocabularyLocatorLabel": "{start}s · {duration}s",
+  "vocabularyLocatorLabel": "{start} · {duration}s",
   "@vocabularyLocatorLabel": {
     "placeholders": {
       "start": {
@@ -3005,31 +3021,6 @@
   "subtitlesImportSameLanguageError": "Choose different languages for practice and translation tracks.",
   "subtitlesImportPreviewHint": "Translation lines are kept on a separate overlay track so shadow reading and dictation only check the practice track.",
   "asrPreflightTitle": "Generate AI transcript?",
-  "asrPreflightBody": "Estimated time: {eta} · Estimated credits: {credits}. This uses cloud transcription credits.",
-  "@asrPreflightBody": {
-    "placeholders": {
-      "eta": {
-        "type": "String"
-      },
-      "credits": {
-        "type": "int"
-      }
-    }
-  },
-  "asrPreflightBodyLong": "Generating a transcript for {minutes} minutes of audio may take several minutes (estimated {eta}) and use about {credits} credits. Continue?",
-  "@asrPreflightBodyLong": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      },
-      "eta": {
-        "type": "String"
-      },
-      "credits": {
-        "type": "int"
-      }
-    }
-  },
   "asrPreflightLocalSubtitlesFound": "{count, plural, one{Found 1 local subtitle track — imported instead of running AI transcription.} other{Found {count} local subtitle tracks — imported instead of running AI transcription.}}",
   "@asrPreflightLocalSubtitlesFound": {
     "placeholders": {
@@ -3471,5 +3462,121 @@
   "practicePosterPreviewSubtitle": "Save or share a poster card of your shadow-reading quote and practice stats.",
   "@practicePosterPreviewSubtitle": {
     "description": "Subtitle inside the desktop share practice poster preview modal."
-  }
+  },
+  "todayFivePlayOriginalAction": "Play original",
+  "@todayFivePlayOriginalAction": {
+    "description": "Inline button inside a Today's 5 minutes prompt card to play the original reference audio."
+  },
+  "todayFiveDurationMinutesSeconds": "{minutes}m {seconds}s",
+  "@todayFiveDurationMinutesSeconds": {
+    "description": "Localized elapsed duration with minutes and zero-padded seconds for the Today's 5 minutes completion summary.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "todayFiveDurationSeconds": "{seconds}s",
+  "@todayFiveDurationSeconds": {
+    "description": "Localized elapsed duration in seconds for the Today's 5 minutes completion summary.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "homeEmptyHintMobile": "Choose a starter lesson, Craft a phrase, or import your own media.",
+  "@homeEmptyHintMobile": {
+    "description": "Mobile-specific subtitle on the Home empty-library card (omits desktop drag-and-drop copy)."
+  },
+  "homeGoalSemantics": "Today's goal, {percent}%, {done} of {goal} {unit}",
+  "@homeGoalSemantics": {
+    "description": "Screen-reader summary for the Today's goal card on Home.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "vocabularyClearFilters": "Clear filters",
+  "vocabularyFlipBack": "Flip back",
+  "vocabularyShowAnswer": "Show answer",
+  "vocabularyRemainingCount": "{count} remaining",
+  "@vocabularyRemainingCount": {
+    "description": "Remaining cards count in the flashcard review header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabularyWordColumn": "Word",
+  "vocabularyNextReviewColumn": "Next review",
+  "vocabularyAllCaughtUp": "All caught up",
+  "vocabularyExportWordCount": "{count, plural, one{{count} word ready to export} other{{count} words ready to export}}",
+  "@vocabularyExportWordCount": {
+    "description": "Count of vocabulary items matching the current Anki export filters.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabularyIntervalDays": "{days}d",
+  "@vocabularyIntervalDays": {
+    "description": "Short next-review interval shown on flashcard rating buttons.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabularyDueReviewBodyTouch": "Words scheduled for today or earlier. Tap a card to flip and rate how well you know it.",
+  "vocabularySyncRequiresSignIn": "Sign in to sync your vocabulary.",
+  "asrGenerateCta": "Generate transcript",
+  "asrPreflightEtaLabel": "Est. time",
+  "asrPreflightCreditsLabel": "Est. credits",
+  "asrPreflightBalanceNote": "Current balance: {credits} credits",
+  "@asrPreflightBalanceNote": {
+    "placeholders": {
+      "credits": {
+        "type": "String"
+      }
+    }
+  },
+  "asrPreflightLongNote": "This {minutes}-minute recording may take several minutes.",
+  "@asrPreflightLongNote": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudLoadFailed": "Couldn't load cloud library. Check your connection and try again.",
+  "cloudLoadMoreFailed": "Couldn't load more items.",
+  "importBatchCancelled": "Imported {imported} of {total} items before cancelling.",
+  "@importBatchCancelled": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importBatchCancelling": "Cancelling after current file…",
+  "mediaMoreActionsTooltip": "More options"
 }

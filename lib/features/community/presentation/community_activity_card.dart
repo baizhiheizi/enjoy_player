@@ -3,7 +3,9 @@ library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/features/community/application/active_users_provider.dart';
 import 'package:enjoy_player/features/community/domain/active_user.dart';
@@ -31,6 +33,7 @@ class CommunityActivityCard extends ConsumerWidget {
     final async = ref.watch(activeUsersProvider);
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final outer = containedInParentCard
         ? EdgeInsets.zero
         : (outerPadding ?? EdgeInsets.only(bottom: t.space24));
@@ -43,6 +46,7 @@ class CommunityActivityCard extends ConsumerWidget {
         return _wrapChrome(
           outer: outer,
           containedInParentCard: containedInParentCard,
+          compact: compact,
           t: t,
           semanticsLabel: _semanticsLabel(context, data),
           child: SummaryBody(data: data, t: t, cs: cs),
@@ -51,13 +55,15 @@ class CommunityActivityCard extends ConsumerWidget {
       loading: () => _wrapChrome(
         outer: outer,
         containedInParentCard: containedInParentCard,
+        compact: compact,
         t: t,
         semanticsLabel: AppLocalizations.of(context)!.communityActivity,
-        child: _LoadingInner(t: t, cs: cs),
+        child: _LoadingInner(t: t),
       ),
       error: (e, _) => _wrapChrome(
         outer: outer,
         containedInParentCard: containedInParentCard,
+        compact: compact,
         t: t,
         semanticsLabel: AppLocalizations.of(context)!.communityActivity,
         child: _ErrorInner(
@@ -93,11 +99,12 @@ class CommunityActivityCard extends ConsumerWidget {
 Widget _wrapChrome({
   required EdgeInsetsGeometry outer,
   required bool containedInParentCard,
+  required bool compact,
   required EnjoyThemeTokens t,
   required String semanticsLabel,
   required Widget child,
 }) {
-  final pad = EdgeInsets.all(t.space16 + 2);
+  final pad = EdgeInsets.all(compact ? t.space16 : t.space20);
   final body = Semantics(
     label: semanticsLabel,
     child: Padding(padding: pad, child: child),
@@ -113,88 +120,64 @@ Widget _wrapChrome({
 }
 
 class _LoadingInner extends StatelessWidget {
-  const _LoadingInner({required this.t, required this.cs});
+  const _LoadingInner({required this.t});
 
   final EnjoyThemeTokens t;
-  final ColorScheme cs;
 
   @override
   Widget build(BuildContext context) {
-    final base = t.fill;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Icon(EnjoyIcons.people, size: 16, color: cs.primary),
-            SizedBox(width: t.space4),
-            Expanded(
-              child: Container(
-                height: 16,
-                decoration: BoxDecoration(
-                  color: base,
-                  borderRadius: BorderRadius.circular(4),
+    const step = kSummaryAvatarSize - kSummaryAvatarOverlap;
+    return SkeletonTickerHost(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Skeleton.line(width: 96, height: 12),
                 ),
               ),
-            ),
-            SizedBox(
-              width:
-                  kSummaryAvatarSize +
-                  2 * (kSummaryAvatarSize - kSummaryAvatarOverlap),
-              height: kSummaryAvatarSize,
-              child: Stack(
-                children: List.generate(
-                  3,
-                  (i) => PositionedDirectional(
-                    start: i * (kSummaryAvatarSize - kSummaryAvatarOverlap),
-                    child: Container(
-                      width: kSummaryAvatarSize,
-                      height: kSummaryAvatarSize,
-                      decoration: BoxDecoration(
-                        color: base,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: cs.surface, width: 2),
+              SizedBox(width: t.space8),
+              SizedBox(
+                width: kSummaryAvatarSize + 2 * step,
+                height: kSummaryAvatarSize,
+                child: Stack(
+                  children: List.generate(
+                    3,
+                    (i) => PositionedDirectional(
+                      start: i * step,
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: t.paper, width: 2),
+                        ),
+                        child: Skeleton.circle(diameter: kSummaryAvatarSize),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-        SizedBox(height: t.space8),
-        Row(
-          children: [
-            Container(
-              height: 14,
-              width: 72,
-              decoration: BoxDecoration(
-                color: base,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            SizedBox(width: t.space8),
-            Container(
-              height: 14,
-              width: 88,
-              decoration: BoxDecoration(
-                color: base,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: t.space4),
-        Container(
-          height: 12,
-          width: 96,
-          decoration: BoxDecoration(
-            color: base,
-            borderRadius: BorderRadius.circular(4),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Flexible(child: Skeleton.line(width: 72, height: 22)),
+              SizedBox(width: t.space16),
+              Flexible(child: Skeleton.line(width: 88, height: 22)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Skeleton.line(width: 112, height: 12),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -221,12 +204,9 @@ class _ErrorInner extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
-        TextButton(
+        EnjoyButton.ghost(
+          size: EnjoyButtonSize.small,
           onPressed: onRetry,
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.symmetric(horizontal: t.space8),
-            minimumSize: const Size(48, 40),
-          ),
           child: Text(l10n.retry),
         ),
       ],
