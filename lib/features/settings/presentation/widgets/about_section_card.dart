@@ -208,7 +208,7 @@ class AboutSectionCard extends ConsumerWidget {
                 subtitle: l10n.settingsDiagnosticsExportSubtitle,
                 onTap: () => exportDiagnosticReport(
                   context,
-                  packageInfoLoader: () => ref.read(packageInfoProvider.future),
+                  packageInfoLoader: loadPackageInfo,
                 ),
                 responsive: false,
               ),
