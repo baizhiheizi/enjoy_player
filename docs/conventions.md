@@ -30,7 +30,7 @@ Prefer `package:enjoy_player/...` for cross-layer imports in presentation code t
 
 ## Comments (zero-comment policy)
 
-The codebase carries **no explanatory `//` comments** — narration ("// 2. Recognize"), section banners ("// ── Motion ──"), TODOs, review breadcrumbs ("// review on #798"), and why-essays are all banned in `lib/`, `test/`, and authored `packages/` code. The only permitted `//` comments are analyzer directives (`// ignore:`, `// ignore_for_file:`, `// coverage:ignore`).
+The codebase carries **no explanatory `//` comments** — narration ("// 2. Recognize"), section banners ("// ── Motion ──"), TODOs, review breadcrumbs ("// review on #798"), and why-essays are all banned in `lib/`, `test/`, and authored `packages/` code. The only permitted `//` comments are analyzer directives (`// ignore:`, `// ignore_for_file:`, `// coverage:ignore`) and a brief rationale line immediately preceding an `// ignore:` or `// ignore_for_file:` directive to satisfy `document_ignores`.
 
 - **Code explains itself.** If a line needs a what-comment, rename it (`errSecDuplicateItem` over `duplicateItemStatus = -25299`), extract it into a named constant/method, or tighten its types until it doesn't. Magic values get named constants, not trailing glosses.
 - **Why-knowledge lives in docs, not beside the code.** Platform quirks, concurrency invariants, and design rationale go in `docs/features/<feature>.md` or an ADR, where they are reviewed and linked; a comment anchored to one call-site rots the moment its neighbor changes. If the constraint is local and mechanical, encode it as an assertion, a named guard, or a test instead.
