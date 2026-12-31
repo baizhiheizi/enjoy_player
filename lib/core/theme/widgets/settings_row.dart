@@ -3,9 +3,10 @@
 ///
 /// Generalized from the pre-redesign `_SettingsTile` in `settings_screen.dart`
 /// so every extracted section (`sections/*.dart`) and the two-pane detail
-/// pane share one row implementation. Behavior-preserving: same layout,
-/// same compact/wide breakpoint (320px), same disabled-row styling when
-/// [onTap] is null (used for capability-gated rows — FR-007).
+/// pane share one row implementation. Preserves the compact/wide breakpoint
+/// (320px) and decouples disabled styling onto [SettingsRow.enabled] so rows
+/// with inline trailing controls stay full-contrast while capability-gated
+/// rows can pass `enabled: false` (FR-007).
 ///
 /// Set [responsive] to `false` when this row is placed inside an
 /// [IntrinsicHeight] ancestor — the [LayoutBuilder] would cause layout
@@ -126,7 +127,10 @@ class SettingsRow extends StatelessWidget {
           t.space12 +
           chevronWidth;
       final sharedWidth = math.max(0.0, rowWidth - fixedChrome);
-      return (sharedWidth * 0.42).clamp(80.0, kSettingsRowValueTextMaxWidth);
+      return (sharedWidth * 0.42).clamp(
+        math.min(80.0, sharedWidth),
+        kSettingsRowValueTextMaxWidth,
+      );
     }
 
     final accessoryChildren = <Widget>[

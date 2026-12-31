@@ -65,13 +65,15 @@ class EnjoyFilterPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tt.labelMedium?.copyWith(
-                fontSize: kEnjoyFilterPillLabelSize,
-                color: active ? t.brandInk : t.ink3,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tt.labelMedium?.copyWith(
+                  fontSize: kEnjoyFilterPillLabelSize,
+                  color: active ? t.brandInk : t.ink3,
+                ),
               ),
             ),
             if (value != null && value!.isNotEmpty) ...[

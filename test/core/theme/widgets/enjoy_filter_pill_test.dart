@@ -130,6 +130,42 @@ void main() {
       expect(texts.first.style?.color, t.brandInk);
       expect(texts.last.style?.color, t.brandInk);
     });
+
+    testWidgets(
+      'ellipsizes label and value cleanly on narrow widths without overflowing',
+      (tester) async {
+        await _pump(
+          tester,
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 100,
+                child: EnjoyFilterPill(
+                  label: 'Very Long Filter Label Without Value',
+                  onTap: _noop,
+                ),
+              ),
+              SizedBox(height: 8),
+              SizedBox(
+                width: 120,
+                child: EnjoyFilterPill(
+                  label: 'Very Long Start Date',
+                  value: '2026-12-31',
+                  onTap: _noop,
+                ),
+              ),
+            ],
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final text in tester.widgetList<Text>(find.byType(Text))) {
+          expect(text.maxLines, 1);
+          expect(text.overflow, TextOverflow.ellipsis);
+        }
+      },
+    );
   });
 
   group('EnjoyFilterMenu', () {

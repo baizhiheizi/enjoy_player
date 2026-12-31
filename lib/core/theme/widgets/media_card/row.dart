@@ -190,7 +190,7 @@ class MediaCardRow extends StatelessWidget {
                       style: tt.titleSmall?.copyWith(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
+                        letterSpacing: enjoyLetterSpacing(context, -0.1),
                         height: 1.3,
                         color: t.ink,
                       ),

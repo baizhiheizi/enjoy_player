@@ -195,21 +195,20 @@ void main() {
       final shape = bottomSheet.shape! as RoundedSuperellipseBorder;
       expect(shape.side, BorderSide.none);
 
-      final topHairline = find.descendant(
+      final hairlineFinder = find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.byWidgetPredicate((w) {
-          if (w is! DecoratedBox) return false;
-          final dec = w.decoration;
-          if (dec is! BoxDecoration) return false;
-          final border = dec.border;
-          return border is Border &&
-              border.top == BorderSide(color: tokens.line) &&
-              border.left == BorderSide.none &&
-              border.right == BorderSide.none &&
-              border.bottom == BorderSide.none;
-        }),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is CustomPaint &&
+              debugSheetTopHairline(w.foregroundPainter) != null,
+        ),
       );
-      expect(topHairline, findsOneWidget);
+      expect(hairlineFinder, findsOneWidget);
+      final paint = tester.widget<CustomPaint>(hairlineFinder);
+      final hairline = debugSheetTopHairline(paint.foregroundPainter)!;
+      expect(hairline.color, tokens.line);
+      expect(hairline.radius, tokens.radius2xl);
+      expect(tester.takeException(), isNull);
     },
   );
 }

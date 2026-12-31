@@ -11,6 +11,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/artwork_stack.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/glass_overlays.dart';
 import 'package:enjoy_player/core/theme/widgets/media_card/helpers.dart';
@@ -244,7 +245,10 @@ class MediaCardTile extends StatelessWidget {
                                 style: tt.titleSmall?.copyWith(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w600,
-                                  letterSpacing: -0.1,
+                                  letterSpacing: enjoyLetterSpacing(
+                                    context,
+                                    -0.1,
+                                  ),
                                   height: 1.35,
                                   color: t.ink,
                                 ),

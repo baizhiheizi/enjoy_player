@@ -132,6 +132,27 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'does not overflow when inline row width leaves less than 80px shared space',
+      (tester) async {
+        await tester.pumpWidget(
+          _host(
+            SettingsRow(
+              leadingIcon: EnjoyIcons.language,
+              title: 'Language',
+              valueBadge: const SettingsValuePill(label: 'English (US)'),
+              stackBelowWidth: 0,
+              onTap: () {},
+            ),
+            width: 150,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('EnjoySectionHeader caption overflow', () {

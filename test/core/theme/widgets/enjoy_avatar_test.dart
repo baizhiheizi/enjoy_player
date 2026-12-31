@@ -3,6 +3,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,7 +45,7 @@ void main() {
     final text = tester.widget<Text>(find.text('Pro'));
     expect(text.style?.color, Colors.white);
     expect(text.style?.fontSize, 10.5);
-    expect(text.style?.fontWeight, FontWeight.w700);
+    expect(text.style?.fontWeight, FontWeight.w600);
   });
 
   testWidgets('muted badge swaps the brand gradient for a neutral fill', (
@@ -165,5 +166,30 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(EnjoyKeycap)).height, lessThan(34));
+  });
+
+  testWidgets('EnjoyAvatar and EnjoyTierBadge zero letterSpacing in Arabic', (
+    tester,
+  ) async {
+    const ar = Locale('ar', 'EG');
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: ar,
+        supportedLocales: const [ar, Locale('en', 'US')],
+        localizationsDelegates: appLocalizationsDelegates,
+        theme: buildAppTheme(Brightness.light, ar),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              EnjoyAvatar(name: 'An Lee'),
+              EnjoyTierBadge(label: 'Pro'),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.widget<Text>(find.text('AL')).style?.letterSpacing, 0);
+    expect(tester.widget<Text>(find.text('Pro')).style?.letterSpacing, 0);
   });
 }
