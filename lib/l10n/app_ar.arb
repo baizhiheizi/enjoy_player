@@ -1155,6 +1155,7 @@
   "playerDictateShort": "إملاء",
   "playerDictateHintHover": "إملاء · استمع، ثم مرّر فوق سطر للاطّلاع",
   "playerDictateHintHold": "اضغط مطولًا للإظهار",
+  "playerDictateHintDismiss": "إغلاق التلميح",
   "playerDockPractisedLines": "{count, plural, zero{لم تُمارَس أي أسطر بعد} one{تمت ممارسة سطر واحد} two{تمت ممارسة سطران} few{تمت ممارسة {count} أسطر} many{تمت ممارسة {count} سطرًا} other{تمت ممارسة {count} سطر}}",
   "@playerDockPractisedLines": {
     "description": "Dock readout under the line position in Listen.",

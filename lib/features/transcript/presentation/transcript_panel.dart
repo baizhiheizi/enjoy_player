@@ -10,7 +10,6 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
@@ -23,6 +22,7 @@ import 'package:enjoy_player/features/player/domain/player_lens.dart';
 import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
+import 'package:enjoy_player/features/transcript/application/tap_reveal_hold_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
@@ -51,7 +51,6 @@ class TranscriptPanel extends ConsumerStatefulWidget {
 
 class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
   String get mediaId => widget.mediaId;
-  bool _clipSelectMode = false;
 
   @override
   void initState() {
@@ -84,18 +83,11 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
   void _exitHighlightsAndClipMode() {
     final ctrl = ref.read(mediaHighlightsCtrlProvider(mediaId).notifier);
     ctrl.close();
-    if (_clipSelectMode) {
-      ctrl.clearSelection();
-      setState(() => _clipSelectMode = false);
-    }
+    ctrl.clearSelection();
   }
 
-  void _toggleClipSelectMode() {
-    final next = !_clipSelectMode;
-    setState(() => _clipSelectMode = next);
-    if (!next) {
-      ref.read(mediaHighlightsCtrlProvider(mediaId).notifier).clearSelection();
-    }
+  void _dismissDictateHint() {
+    unawaited(ref.read(dictateHintDismissedProvider.notifier).dismiss());
   }
 
   @override
@@ -111,6 +103,11 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
     });
     ref.listen(transcriptBlurModeProvider, (_, blurred) {
       if (blurred) _exitHighlightsAndClipMode();
+    });
+    ref.listen(tapRevealHoldCtrlProvider(mediaId), (prev, next) {
+      if (next != null && ref.read(transcriptBlurModeProvider)) {
+        _dismissDictateHint();
+      }
     });
 
     final linesAsync = ref.watch(transcriptLinesForMediaProvider(mediaId));
@@ -260,14 +257,21 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
         );
 
         if (blurMode) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          final hintDismissed =
+              ref.watch(dictateHintDismissedProvider).value ?? true;
+          return Stack(
+            fit: StackFit.expand,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: Center(child: DictateHintPill()),
-              ),
-              Expanded(child: TranscriptBottomFadeScrimHost(child: list)),
+              TranscriptBottomFadeScrimHost(child: list),
+              if (!hintDismissed)
+                PositionedDirectional(
+                  top: 10,
+                  start: 16,
+                  end: 16,
+                  child: Center(
+                    child: DictateHintPill(onDismiss: _dismissDictateHint),
+                  ),
+                ),
             ],
           );
         }
@@ -285,60 +289,19 @@ class _TranscriptPanelState extends ConsumerState<TranscriptPanel> {
               mediaHighlightsCtrlProvider(mediaId)
                   .select((s) => s.selectedIds.isNotEmpty),
             );
-        final secondaryLines =
-            ref
-                .watch(secondaryTranscriptLinesForMediaProvider(mediaId))
-                .value ??
-            const <TranscriptLine>[];
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TranscriptListenHeaderBar(
-              mediaId: mediaId,
-              totalLines: lines.length,
-              highlightsOpen: highlightsOpen,
-              canSaveClip: !isYoutube,
-              clipSelectMode: _clipSelectMode,
-              onHighlightsOpenChanged: (nextOpen) {
-                if (nextOpen == highlightsOpen) return;
-                if (!nextOpen && _clipSelectMode) {
-                  setState(() => _clipSelectMode = false);
-                  ref
-                      .read(mediaHighlightsCtrlProvider(mediaId).notifier)
-                      .clearSelection();
-                }
-                ref
-                    .read(mediaHighlightsCtrlProvider(mediaId).notifier)
-                    .toggleOpen(
-                      primaryLines: lines,
-                      secondaryLines: secondaryLines,
-                    );
-              },
-              onToggleClipSelectMode: _toggleClipSelectMode,
-            ),
-            Expanded(
-              child: TranscriptBottomFadeScrimHost(
-                showScrim: !(highlightsOpen && hasClipSelection),
-                child: highlightsOpen
-                    ? TranscriptTypefaceScope(
-                        child: HighlightsPanelView(
-                          mediaId: mediaId,
-                          lines: lines,
-                          canSaveClip: !isYoutube,
-                          clipSelectMode: _clipSelectMode,
-                          onExitClipSelectMode: () {
-                            if (_clipSelectMode) {
-                              setState(() => _clipSelectMode = false);
-                            }
-                          },
-                          showHeader: false,
-                        ),
-                      )
-                    : list,
-              ),
-            ),
-          ],
+        return TranscriptBottomFadeScrimHost(
+          showScrim: !(highlightsOpen && hasClipSelection),
+          child: highlightsOpen
+              ? TranscriptTypefaceScope(
+                  child: HighlightsPanelView(
+                    mediaId: mediaId,
+                    lines: lines,
+                    canSaveClip: !isYoutube,
+                    showHeader: true,
+                  ),
+                )
+              : list,
         );
       },
       loading: () => const SkeletonTranscript(),

@@ -12,9 +12,21 @@ typedef SharePracticePosterButtonBuilder = Widget Function({
   bool labeled,
 });
 
+/// Callback signature for opening the practice poster preview sheet.
+typedef SharePracticePosterOpener = Future<void> Function(
+  BuildContext context,
+  WidgetRef ref, {
+  required String mediaId,
+});
+
 /// Optional share-poster button builder; `null` renders nothing.
 final sharePracticePosterButtonBuilderProvider =
     Provider<SharePracticePosterButtonBuilder?>((ref) => null);
+
+/// Optional share-poster preview opener for menu rows; `null` hides the row.
+final sharePracticePosterOpenerProvider = Provider<SharePracticePosterOpener?>(
+  (ref) => null,
+);
 
 /// Renders the wired share-poster button, or an empty box when unwired.
 class SharePracticePosterSlot extends ConsumerWidget {

@@ -1155,6 +1155,7 @@
   "playerDictateShort": "받아쓰기",
   "playerDictateHintHover": "받아쓰기 · 듣고 줄을 호버하면 살짝 보입니다",
   "playerDictateHintHold": "길게 눌러 표시",
+  "playerDictateHintDismiss": "힌트 닫기",
   "playerDockPractisedLines": "{count, plural, =0{아직 연습한 줄이 없습니다} other{{count}줄을 연습했습니다}}",
   "@playerDockPractisedLines": {
     "description": "Dock readout under the line position in Listen.",

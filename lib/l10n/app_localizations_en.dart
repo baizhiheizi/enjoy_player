@@ -3747,6 +3747,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerDictateHintHold => 'Press and hold to show';
 
   @override
+  String get playerDictateHintDismiss => 'Dismiss hint';
+
+  @override
   String playerDockPractisedLines(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

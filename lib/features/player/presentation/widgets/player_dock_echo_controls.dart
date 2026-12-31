@@ -65,34 +65,34 @@ class DockEchoControls extends StatelessWidget {
     final replay = DockIconButton(
       icon: EnjoyIcons.replay,
       tooltip: l10n.replayLine,
-      width: phone ? 48 : 44,
+      width: phone ? 44 : 44,
       onTap: onReplay,
     );
     final skipBack = DockIconButton(
       icon: EnjoyIcons.skipBack,
       tooltip: l10n.previousLine,
-      width: phone ? 40 : 44,
+      width: phone ? 38 : 44,
       onTap: onPrev,
     );
     final skipForward = DockIconButton(
       icon: EnjoyIcons.skipForward,
       tooltip: l10n.nextLine,
-      width: phone ? 40 : 44,
+      width: phone ? 38 : 44,
       onTap: onNext,
     );
     if (phone) {
       return SizedBox(
-        height: 56,
+        height: 44,
         child: Row(
           children: [
             replay,
             const Spacer(),
             skipBack,
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             playPause,
-            const SizedBox(width: 10),
+            const SizedBox(width: 6),
             record,
-            const SizedBox(width: 4),
+            const SizedBox(width: 2),
             skipForward,
             const Spacer(),
             DockSpeedButton(rate: playbackRate, onOpen: onSpeed),

@@ -3736,6 +3736,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerDictateHintHold => 'اضغط مطولًا للإظهار';
 
   @override
+  String get playerDictateHintDismiss => 'إغلاق التلميح';
+
+  @override
   String playerDockPractisedLines(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

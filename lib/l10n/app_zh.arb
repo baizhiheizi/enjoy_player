@@ -1478,6 +1478,7 @@
   "playerDictateShort": "听写",
   "playerDictateHintHover": "听写 · 先听，再把鼠标移到一行上偷看",
   "playerDictateHintHold": "长按可显示",
+  "playerDictateHintDismiss": "收起提示",
   "playerDockPractisedLines": "{count, plural, =0{还没有练习过的句子} other{已练习 {count} 句}}",
   "playerDockLoopingLine": "正在循环第 {line} 句",
   "playerDockLoopingLines": "正在循环第 {start}–{end} 句",

@@ -12,11 +12,9 @@ import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
-import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_actions.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_helpers.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_primitives.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet_sections.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_actions.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_display_settings_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,26 +120,19 @@ List<Widget> buildTrackListBody({
     TranscriptDisplaySettingsSection(
       mediaId: mediaId,
       readiness: readiness,
-      actionsBelow: !inlineExpandedLists,
+      actionsBelow: false,
     ),
-    if (inlineExpandedLists)
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-        child: Text(
-          l10n.subtitlesManageFromMore,
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 12.5,
-            height: 1.45,
-            color: t.ink3,
-          ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      child: Text(
+        l10n.subtitlesManageFromMore,
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 12.5,
+          height: 1.45,
+          color: t.ink3,
         ),
-      )
-    else ...[
-      const SubtitlePanelDivider(),
-      TranscriptActionsList(
-        actions: watchTranscriptActions(ref, l10n, mediaId),
       ),
-    ],
+    ),
   ];
 }
 

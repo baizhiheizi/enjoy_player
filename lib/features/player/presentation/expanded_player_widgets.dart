@@ -106,11 +106,11 @@ class _LoadingTopBar extends ConsumerWidget {
         MaterialLocalizations.of(context).backButtonTooltip;
     final phone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     return Container(
-      height: phone ? 56 : t.playerTopBarHeight,
-      padding: EdgeInsets.symmetric(horizontal: phone ? 6 : 10),
+      height: phone ? 44 : t.playerTopBarHeight,
+      padding: EdgeInsets.symmetric(horizontal: phone ? 4 : 10),
       decoration: BoxDecoration(
         color: t.paper,
-        border: Border(bottom: BorderSide(color: t.line)),
+        border: phone ? null : Border(bottom: BorderSide(color: t.line)),
       ),
       child: Align(
         alignment: AlignmentDirectional.centerStart,

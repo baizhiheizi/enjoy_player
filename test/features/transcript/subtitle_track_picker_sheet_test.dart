@@ -426,4 +426,55 @@ void main() {
 
     expect(find.byType(Skeleton), findsWidgets);
   });
+
+  testWidgets('phone sheet omits duplicate TranscriptActionsList', (
+    tester,
+  ) async {
+    const track = TranscriptTrack(
+      id: 't1',
+      targetType: 'Video',
+      targetId: _mediaId,
+      language: 'en',
+      source: 'user',
+      label: 'English',
+      trackIndex: null,
+    );
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF003366));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: _pickerOverrides(tracks: const [track]),
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: SizedBox(
+              width: 390,
+              height: 800,
+              child: SubtitleTrackPickerSheet(
+                mediaId: _mediaId,
+                presentation: SubtitleTrackPickerPresentation.sheet,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    tester.takeException();
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.playerMoreTranscriptSection), findsNothing);
+    expect(find.text(l10n.subtitlesManageFromMore), findsOneWidget);
+    expect(find.text(l10n.subtitlesNeedsWordTimingsMore), findsOneWidget);
+    expect(find.text(l10n.subtitlesNeedsWordTimingsBelow), findsNothing);
+  });
 }

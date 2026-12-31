@@ -10,6 +10,7 @@ import 'package:enjoy_player/features/credits/application/credits_packages_provi
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/player/application/leave_player_session.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/share_poster/presentation/practice_poster_preview_sheet.dart';
 import 'package:enjoy_player/features/share_poster/presentation/share_practice_poster_button.dart';
 import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
@@ -43,6 +44,9 @@ List<Override> buildAppCompositionOverrides() => <Override>[
           iconColor: iconColor,
           labeled: labeled,
         ),
+  ),
+  sharePracticePosterOpenerProvider.overrideWithValue(
+    showPracticePosterPreviewSheet,
   ),
   practiceOwnsVideoStageProvider.overrideWith(
     (ref) => ref.watch(

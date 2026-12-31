@@ -138,17 +138,23 @@ class DockPlayPausePill extends StatelessWidget {
           shape: const CircleBorder(),
           pressedScale: 0.96,
           semanticsLabel: playing ? l10n.pause : l10n.play,
-          child: Container(
-            width: t.originalButtonPhoneSize,
-            height: t.originalButtonPhoneSize,
-            decoration: BoxDecoration(
-              color: t.originalSoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              playing ? EnjoyIcons.pause : EnjoyIcons.play,
-              size: 20,
-              color: t.originalInk,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: t.originalButtonPhoneSize,
+                height: t.originalButtonPhoneSize,
+                decoration: BoxDecoration(
+                  color: t.originalSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  playing ? EnjoyIcons.pause : EnjoyIcons.play,
+                  size: 18,
+                  color: t.originalInk,
+                ),
+              ),
             ),
           ),
         ),

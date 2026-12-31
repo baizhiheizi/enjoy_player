@@ -56,7 +56,7 @@ class DockRecordingControls extends StatelessWidget {
               tooltip: l10n.asrLongMediaConfirmCancel,
               onTap: onCancel,
               width: showDesktopChrome ? t.originalPillWidth : null,
-              height: phone ? 48.0 : t.originalPillHeight,
+              height: phone ? 40.0 : t.originalPillHeight,
               trailing: showDesktopChrome
                   ? const [SizedBox(width: 6), EnjoyKeycap(label: 'Esc')]
                   : const [],
@@ -86,7 +86,7 @@ class DockRecordingControls extends StatelessWidget {
       ],
     );
     if (phone) {
-      return SizedBox(height: 56, child: Center(child: group));
+      return SizedBox(height: 44, child: Center(child: group));
     }
     return SizedBox(
       height: 68,

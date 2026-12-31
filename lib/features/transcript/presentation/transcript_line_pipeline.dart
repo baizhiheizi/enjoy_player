@@ -165,6 +165,7 @@ Widget constructTranscriptLineTile({
     wavyWordIndexes: wavyWordIndexes,
     line: line,
     lineIndex: lineIndex,
+    totalLines: groupedInEcho ? null : scope.lines.length,
     mediaId: scope.mediaId,
     secondaryText: display.secondaryText,
     isActive: isActive,

@@ -3631,6 +3631,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playerDictateHintHold => '長押しして表示します';
 
   @override
+  String get playerDictateHintDismiss => 'ヒントを閉じる';
+
+  @override
   String playerDockPractisedLines(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

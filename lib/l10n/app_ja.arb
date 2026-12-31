@@ -1155,6 +1155,7 @@
   "playerDictateShort": "口述する",
   "playerDictateHintHover": "ディクテーション · 聞いてから、線にカーソルを合わせると覗き見できます",
   "playerDictateHintHold": "長押しして表示します",
+  "playerDictateHintDismiss": "ヒントを閉じる",
   "playerDockPractisedLines": "{count, plural, =0{まだ練習した行はありません} other{{count} 行を練習済み}}",
   "@playerDockPractisedLines": {
     "description": "Dock readout under the line position in Listen.",

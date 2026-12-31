@@ -5,6 +5,8 @@ import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 
+typedef RulerHighlightSpan = ({double start, double end});
+
 class RulerGeometry {
   const RulerGeometry({
     required this.durationSec,
@@ -12,6 +14,7 @@ class RulerGeometry {
     required this.practicedLineIndexes,
     required this.loopStart,
     required this.loopEnd,
+    this.highlightSpans = const [],
   });
 
   factory RulerGeometry.from({
@@ -19,6 +22,7 @@ class RulerGeometry {
     required EchoState echo,
     required Map<int, int> practicedCounts,
     required double durationSec,
+    List<RulerHighlightSpan> highlightSpans = const [],
   }) {
     if (durationSec <= 0) {
       return const RulerGeometry(
@@ -42,6 +46,7 @@ class RulerGeometry {
       loopEnd: echo.active
           ? (echo.endTimeSeconds / durationSec).clamp(0.0, 1.0)
           : null,
+      highlightSpans: highlightSpans,
     );
   }
 
@@ -50,6 +55,7 @@ class RulerGeometry {
   final List<int> practicedLineIndexes;
   final double? loopStart;
   final double? loopEnd;
+  final List<RulerHighlightSpan> highlightSpans;
 
   @override
   bool operator ==(Object other) {
@@ -59,7 +65,8 @@ class RulerGeometry {
         other.loopStart == loopStart &&
         other.loopEnd == loopEnd &&
         listEquals(other.lineStartFractions, lineStartFractions) &&
-        listEquals(other.practicedLineIndexes, practicedLineIndexes);
+        listEquals(other.practicedLineIndexes, practicedLineIndexes) &&
+        listEquals(other.highlightSpans, highlightSpans);
   }
 
   @override
@@ -69,6 +76,7 @@ class RulerGeometry {
     loopEnd,
     Object.hashAll(lineStartFractions),
     Object.hashAll(practicedLineIndexes),
+    Object.hashAll(highlightSpans),
   );
 }
 

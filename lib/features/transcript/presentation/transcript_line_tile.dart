@@ -36,6 +36,7 @@ class TranscriptLineTile extends ConsumerStatefulWidget {
     required this.inEcho,
     required this.onTap,
     this.lineIndex = 0,
+    this.totalLines,
     this.groupedInEcho = false,
     this.selectable = false,
     this.recordingCount,
@@ -56,6 +57,9 @@ class TranscriptLineTile extends ConsumerStatefulWidget {
 
   /// Index of [line] in the primary track (word seek).
   final int lineIndex;
+
+  /// Primary track length, shown as `index / total` on the active card.
+  final int? totalLines;
 
   /// Echo cues rendered inside the echo-region transcript shell: flat rows.
   final bool groupedInEcho;
@@ -168,11 +172,23 @@ class _TranscriptLineTileState extends ConsumerState<TranscriptLineTile> {
     final inLens = lensDistance > 0 && !loopActive;
     final defaultFg = scheme.onSurface;
 
+    final blurEnabled = ref.watch(transcriptBlurModeProvider);
+    final useYouAccent = widget.inEcho || blurEnabled;
+    final lineCounter =
+        widget.isActive &&
+            !widget.groupedInEcho &&
+            !inLens &&
+            widget.totalLines != null &&
+            widget.totalLines! > 0
+        ? '${widget.lineIndex + 1} / ${widget.totalLines}'
+        : null;
     final timestampText = formatTranscriptTimestampMs(widget.line.startMs);
     final timestampStyle = typography.timestampStyle.copyWith(
       fontSize: metrics.timeFontSize,
       height: 1,
-      color: widget.isActive && !inLens ? tok.originalInk : null,
+      color: widget.isActive && !inLens
+          ? (useYouAccent ? tok.youInk : tok.originalInk)
+          : null,
     );
 
     final primaryPlain = transcriptPlainForSelection(widget.line.text);
@@ -185,7 +201,6 @@ class _TranscriptLineTileState extends ConsumerState<TranscriptLineTile> {
         words != null &&
         transcriptWordsHavePhones(words);
 
-    final blurEnabled = ref.watch(transcriptBlurModeProvider);
     final providerRevealed =
         !blurEnabled ||
         ref.watch(
@@ -221,6 +236,8 @@ class _TranscriptLineTileState extends ConsumerState<TranscriptLineTile> {
           selectable: widget.selectable,
           hover: hover,
           recordingCount: widget.recordingCount,
+          lineCounter: lineCounter,
+          useYouAccent: useYouAccent,
           onTap: () => _handleTap(context),
           onLongPress: isMobilePlatform ? _revealHoldOnly : null,
           onHoverChanged: _setHoverSafe,

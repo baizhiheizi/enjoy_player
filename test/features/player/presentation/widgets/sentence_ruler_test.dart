@@ -237,6 +237,52 @@ void main() {
       '_RulerTickPainter',
       '_RulerThumbPainter',
     ]);
+    expect(tester.getSize(find.byType(SentenceRuler)).height, 22);
+  });
+
+  testWidgets('verticalHitPadding expands gesture height cleanly', (
+    tester,
+  ) async {
+    final positions = StreamController<Duration>.broadcast();
+    addTearDown(positions.close);
+    final container = ProviderContainer(
+      overrides: [
+        transportSliderPositionProvider.overrideWith((ref) => positions.stream),
+        transcriptLinesForMediaProvider(_mediaId).overrideWith(
+          (ref) => Stream.value(const [
+            TranscriptLine(text: 'one', startMs: 0, durationMs: 4000),
+          ]),
+        ),
+        transcriptLineRecordingCountsProvider(_mediaId)
+            .overrideWith((ref) => const <int, int>{}),
+      ],
+    );
+    addTearDown(container.dispose);
+    final scheme = ColorScheme.fromSeed(seedColor: Colors.blue);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: ThemeData(
+            colorScheme: scheme,
+            extensions: [EnjoyThemeTokens.build(scheme)],
+          ),
+          home: const Scaffold(
+            body: SizedBox(
+              width: 400,
+              child: SentenceRuler(
+                chrome: _chrome,
+                verticalHitPadding: EdgeInsets.only(top: 6, bottom: 2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.getSize(find.byType(SentenceRuler)).height, 30);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

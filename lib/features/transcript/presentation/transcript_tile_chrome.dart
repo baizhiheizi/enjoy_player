@@ -1,11 +1,16 @@
-/// Interactive shell, gutter layout, and surface framing for a transcript tile.
+/// Interactive shell, gutter layout, and borderless surface framing for a
+/// transcript tile.
 library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+
+const double _kVoiceAccentWidth = 2.5;
+const double _kVoiceAccentInset = 10;
 
 class TranscriptTileChrome extends StatelessWidget {
   const TranscriptTileChrome({
@@ -22,6 +27,8 @@ class TranscriptTileChrome extends StatelessWidget {
     required this.hover,
     required this.recordingCount,
     required this.onTap,
+    this.lineCounter,
+    this.useYouAccent = false,
     this.onLongPress,
     required this.onHoverChanged,
     super.key,
@@ -39,6 +46,8 @@ class TranscriptTileChrome extends StatelessWidget {
   final bool selectable;
   final bool hover;
   final int? recordingCount;
+  final String? lineCounter;
+  final bool useYouAccent;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final ValueChanged<bool> onHoverChanged;
@@ -77,6 +86,11 @@ class TranscriptTileChrome extends StatelessWidget {
       semanticsLabel =
           '$semanticsLabel. ${l10n.transcriptLineRecordingCount(count)}';
     }
+
+    final activeCard = isActive && !groupedInEcho && !inLens;
+    final voiceBarColor = useYouAccent ? tok.you : tok.original;
+    final voiceInkColor = useYouAccent ? tok.youInk : tok.originalInk;
+    final counter = activeCard ? lineCounter : null;
 
     Color? bg;
     List<BoxShadow>? cardShadow;
@@ -152,15 +166,25 @@ class TranscriptTileChrome extends StatelessWidget {
                     !inLens &&
                     (isActive || hasTakes)) ...[
                   Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         timestampText,
                         style: timestampStyle.copyWith(
-                          color: isActive ? tok.originalInk : tok.ink3,
+                          color: isActive ? voiceInkColor : tok.ink3,
                         ),
                       ),
                       if (hasTakes) ...[const SizedBox(width: 6), practicedDot],
+                      const Spacer(),
+                      if (counter != null)
+                        Text(
+                          counter,
+                          style: enjoyMonoStyle(
+                            context,
+                            size: 11,
+                            color: tok.ink3,
+                            height: 1,
+                          ),
+                        ),
                     ],
                   ),
                   SizedBox(height: metrics.timeAboveLineGap),
@@ -174,25 +198,53 @@ class TranscriptTileChrome extends StatelessWidget {
     );
 
     final lineRadius = BorderRadius.circular(metrics.lineRadius);
-    final activeCardBorder = isActive && !groupedInEcho && !inLens;
     final hasSurface =
         bg != null ||
-        activeCardBorder ||
+        activeCard ||
         (cardShadow != null && cardShadow.isNotEmpty);
     Widget decorate(Widget contentChild) {
       if (!hasSurface) return contentChild;
+      final framed = activeCard
+          ? Stack(
+              children: [
+                contentChild,
+                PositionedDirectional(
+                  start: 0,
+                  top: _kVoiceAccentInset,
+                  bottom: _kVoiceAccentInset,
+                  width: _kVoiceAccentWidth,
+                  child: DecoratedBox(
+                    key: const ValueKey('transcript-active-voice-bar'),
+                    decoration: ShapeDecoration(
+                      color: voiceBarColor,
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                ),
+                if (timeInGutter && counter != null)
+                  PositionedDirectional(
+                    top: 5,
+                    end: 14,
+                    child: Text(
+                      counter,
+                      style: enjoyMonoStyle(
+                        context,
+                        size: 10.5,
+                        color: tok.ink3,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          : contentChild;
       return DecoratedBox(
         decoration: ShapeDecoration(
           color: bg ?? Colors.transparent,
           shadows: cardShadow,
-          shape: RoundedSuperellipseBorder(
-            borderRadius: lineRadius,
-            side: activeCardBorder
-                ? BorderSide(color: tok.originalLine.withValues(alpha: 0.65))
-                : BorderSide.none,
-          ),
+          shape: RoundedSuperellipseBorder(borderRadius: lineRadius),
         ),
-        child: contentChild,
+        child: framed,
       );
     }
 
