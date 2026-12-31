@@ -25,9 +25,9 @@ List<String> hotkeyDisplayTokens(String binding) {
       case 'control':
         out.add(mac ? '⌘' : 'Ctrl');
       case 'shift':
-        out.add('Shift');
+        out.add(mac ? '⇧' : 'Shift');
       case 'alt':
-        out.add('Alt');
+        out.add(mac ? '⌥' : 'Alt');
       case 'meta':
       case 'cmd':
         out.add(mac ? '⌘' : 'Win');

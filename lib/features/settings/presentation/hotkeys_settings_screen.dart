@@ -6,6 +6,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
+import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_format.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_reset_all.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_settings_section.dart';
@@ -28,6 +29,9 @@ class HotkeysSettingsScreen extends ConsumerWidget {
     final helpKeyLabel = formatHotkeyForDisplay(
       ctrl.effectiveKeys('global.help'),
     );
+    final hasAnyCustom = hotkeyDefinitions.any(
+      (d) => d.customizable && ctrl.hasCustomBinding(d.id),
+    );
 
     return EnjoyPage(
       kind: EnjoyPageKind.hub,
@@ -36,11 +40,13 @@ class HotkeysSettingsScreen extends ConsumerWidget {
       actions: [
         EnjoyButton.ghost(
           size: EnjoyButtonSize.small,
-          onPressed: () async {
-            if (!await confirmHotkeysResetAll(context)) return;
-            if (!context.mounted) return;
-            await ctrl.resetAllBindings();
-          },
+          onPressed: hasAnyCustom
+              ? () async {
+                  if (!await confirmHotkeysResetAll(context)) return;
+                  if (!context.mounted) return;
+                  await ctrl.resetAllBindings();
+                }
+              : null,
           child: Text(l10n.hotkeysResetAll),
         ),
       ],

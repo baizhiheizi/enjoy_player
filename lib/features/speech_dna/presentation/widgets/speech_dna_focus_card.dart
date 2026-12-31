@@ -16,6 +16,8 @@ import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double _kFocusCtaExpandBelow = 440;
+
 class SpeechDnaFocusCard extends StatelessWidget {
   const SpeechDnaFocusCard({
     required this.focus,
@@ -38,84 +40,108 @@ class SpeechDnaFocusCard extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
 
-    return EnjoyCard(
-      key: const ValueKey<String>('speech-dna-focus-card'),
-      child: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < t.breakpointCompact;
+        final expandCta = constraints.maxWidth < _kFocusCtaExpandBelow;
+
+        return EnjoyCard(
+          key: const ValueKey<String>('speech-dna-focus-card'),
+          child: Padding(
+            padding: EdgeInsets.all(compact ? t.space16 : 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: EnjoyOverline(
-                    l10n.speechDnaFocusOverline,
-                    color: t.originalInk,
-                  ),
-                ),
-                if (focus.sampleCount > 0)
-                  Text(
-                    l10n.speechDnaFocusSamples(focus.sampleCount),
-                    style: enjoyMonoStyle(context, size: 12, color: t.ink3),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  formatSpeechDnaPhoneme(focus.phoneme),
-                  style: enjoyDisplayStyle(context, size: 32, color: t.ink),
-                ),
-                if (focus.ewmaScore != null)
-                  EnjoyPillBadge(
-                    label: l10n.speechDnaEwmaScore(
-                      formatSpeechDnaScore(focus.ewmaScore),
-                    ),
-                  ),
-              ],
-            ),
-            if (focus.ipaHint case final hint?) ...[
-              const SizedBox(height: 8),
-              Text(hint, style: tt.bodyMedium?.copyWith(color: t.ink2)),
-            ],
-            if (focus.weakWords.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              SectionLabel(
-                icon: EnjoyIcons.speak,
-                text: l10n.speechDnaWeakWordsHeading,
-              ),
-              const SizedBox(height: 10),
-              for (var i = 0; i < focus.weakWords.length; i++) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: t.line),
-                _WeakWordRow(word: focus.weakWords[i]),
-              ],
-            ],
-            if (canStartRound) ...[
-              const SizedBox(height: 20),
-              EnjoyButton.brand(
-                key: const ValueKey<String>('speech-dna-start-round'),
-                icon: startingRound ? null : EnjoyIcons.play,
-                onPressed: startingRound ? null : onStartRound,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                Row(
                   children: [
-                    if (startingRound) ...[
-                      const LoadingIcon(size: 16, strokeWidth: 2),
-                      const SizedBox(width: 8),
-                    ],
-                    Text(startLabel),
+                    Expanded(
+                      child: EnjoyOverline(
+                        l10n.speechDnaFocusOverline,
+                        color: t.originalInk,
+                      ),
+                    ),
+                    if (focus.sampleCount > 0)
+                      Text(
+                        l10n.speechDnaFocusSamples(focus.sampleCount),
+                        style: tt.labelSmall?.copyWith(
+                          fontSize: 12,
+                          color: t.ink3,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ],
-          ],
-        ),
-      ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      formatSpeechDnaPhoneme(focus.phoneme),
+                      style: enjoyIpaStyle(
+                        context,
+                        size: 32,
+                        weight: FontWeight.w600,
+                        color: t.ink,
+                        height: 1.1,
+                      ),
+                    ),
+                    if (focus.ewmaScore != null)
+                      EnjoyPillBadge(
+                        label: l10n.speechDnaEwmaScore(
+                          formatSpeechDnaScore(focus.ewmaScore),
+                        ),
+                      ),
+                  ],
+                ),
+                if (focus.ipaHint case final hint?) ...[
+                  const SizedBox(height: 8),
+                  Text(hint, style: tt.bodyMedium?.copyWith(color: t.ink2)),
+                ],
+                if (focus.weakWords.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  SectionLabel(
+                    icon: EnjoyIcons.speak,
+                    text: l10n.speechDnaWeakWordsHeading,
+                  ),
+                  const SizedBox(height: 10),
+                  for (var i = 0; i < focus.weakWords.length; i++) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, color: t.line),
+                    _WeakWordRow(word: focus.weakWords[i]),
+                  ],
+                ],
+                if (canStartRound) ...[
+                  const SizedBox(height: 20),
+                  EnjoyButton.brand(
+                    key: const ValueKey<String>('speech-dna-start-round'),
+                    expand: expandCta,
+                    icon: startingRound ? null : EnjoyIcons.play,
+                    onPressed: startingRound ? null : onStartRound,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (startingRound) ...[
+                          const LoadingIcon(size: 16, strokeWidth: 2),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            startLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -142,7 +168,7 @@ class _WeakWordRow extends StatelessWidget {
                 if (word.ipa case final ipa?)
                   Text(
                     ipa,
-                    style: enjoyMonoStyle(context, size: 12, color: t.ink3),
+                    style: enjoyIpaStyle(context, size: 12.5, color: t.ink3),
                   ),
               ],
             ),

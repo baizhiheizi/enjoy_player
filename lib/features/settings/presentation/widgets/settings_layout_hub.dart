@@ -1,12 +1,12 @@
-/// Phone Settings hub (below the rail breakpoint) — the `Settings` board's
-/// `st-narrow` layout: account card, one grouped card of section rows, and
-/// the mono version footer. Search keeps the flat single-column stack, where
-/// every section renders inline so matches stay visible in place.
+/// Phone Settings hub (below [kSettingsTwoPaneMinWidth]).
 library;
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
 import 'package:enjoy_player/core/platform/package_info_provider.dart';
+import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -30,6 +30,8 @@ import 'package:enjoy_player/features/settings/presentation/widgets/settings_lay
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
+import 'package:enjoy_player/features/update/application/update_controller.dart';
+import 'package:enjoy_player/features/update/presentation/update_notification_dot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -63,6 +65,7 @@ class SettingsLayoutHub extends ConsumerWidget {
         if (hubSections.isNotEmpty)
           EnjoyCard(
             padding: EdgeInsets.zero,
+            clip: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -108,18 +111,23 @@ class _AccountCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final tier = subscriptionTierLabel(l10n, ref.watch(currentTierProvider));
 
-    return EnjoyPressable(
-      onTap: () => context.go('/profile'),
-      borderRadius: BorderRadius.circular(t.radiusCard),
-      child: EnjoyCard(
-        padding: EdgeInsets.all(t.space16),
-        child: SettingsProfileIdentityRow(
-          name: profile.name,
-          secondaryText: '$tier · ${profile.email}',
-          trailing: Icon(
-            EnjoyIcons.chevronRightDirectional,
-            size: 16,
-            color: t.ink3,
+    return EnjoyCard(
+      padding: EdgeInsets.zero,
+      clip: true,
+      child: EnjoyPressable(
+        onTap: () => context.go('/profile'),
+        borderRadius: BorderRadius.circular(t.radiusCard),
+        child: Padding(
+          padding: EdgeInsets.all(t.space16),
+          child: SettingsProfileIdentityRow(
+            name: profile.name,
+            avatarUrl: profile.avatarUrl,
+            secondaryText: '$tier · ${profile.email}',
+            trailing: Icon(
+              EnjoyIcons.chevronRightDirectional,
+              size: 16,
+              color: t.ink3,
+            ),
           ),
         ),
       ),
@@ -138,18 +146,25 @@ class _HubSectionRow extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
     final value = _value(ref, l10n);
+    final showUpdateDot =
+        spec.sectionId == SettingsSectionIds.about &&
+        isDirectDistributionChannel &&
+        ref.watch(updateAvailableBadgeProvider);
 
-    return SettingsRow(
-      leadingIcon: spec.icon,
-      leadingIconTone: switch (spec.sectionId) {
-        SettingsSectionIds.cloudSync => EnjoyIconTileTone.original,
-        SettingsSectionIds.aiProviders => EnjoyIconTileTone.brand,
-        _ => EnjoyIconTileTone.neutral,
-      },
-      title: spec.title(l10n),
-      trailing: value == null
-          ? null
-          : ConstrainedBox(
+    Widget? trailing;
+    if (value != null || showUpdateDot) {
+      trailing = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showUpdateDot) ...[
+            UpdateNotificationDot(
+              ringColor: t.paper,
+              semanticsLabel: l10n.updateAvailableBadgeSemantics,
+            ),
+            if (value != null) SizedBox(width: t.space8),
+          ],
+          if (value != null)
+            ConstrainedBox(
               constraints: const BoxConstraints(
                 maxWidth: kSettingsRowValueTextMaxWidth,
               ),
@@ -160,6 +175,19 @@ class _HubSectionRow extends ConsumerWidget {
                 style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink3),
               ),
             ),
+        ],
+      );
+    }
+
+    return SettingsRow(
+      leadingIcon: spec.icon,
+      leadingIconTone: switch (spec.sectionId) {
+        SettingsSectionIds.cloudSync => EnjoyIconTileTone.original,
+        SettingsSectionIds.aiProviders => EnjoyIconTileTone.brand,
+        _ => EnjoyIconTileTone.neutral,
+      },
+      title: spec.title(l10n),
+      trailing: trailing,
       onTap: () => context.push(_routeFor(spec.sectionId)),
     );
   }
@@ -206,6 +234,16 @@ class _HubSectionRow extends ConsumerWidget {
         return byok
             ? l10n.settingsAiProvidersByok
             : l10n.settingsAiProvidersEnjoyAi;
+      case SettingsSectionIds.network:
+        final mode = ref.watch(
+          networkProxySettingsProvider.select((s) => s.value?.mode),
+        );
+        return switch (mode) {
+          ProxyMode.system => l10n.settingsNetworkProxyModeSystem,
+          ProxyMode.manual => l10n.settingsNetworkProxyModeManual,
+          ProxyMode.direct => l10n.settingsNetworkProxyModeDirect,
+          null => null,
+        };
       case SettingsSectionIds.recording:
         final deviceState = ref.watch(
           recordingInputDeviceCtrlProvider.select((s) {

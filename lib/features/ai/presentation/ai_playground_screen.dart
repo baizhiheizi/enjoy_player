@@ -105,82 +105,132 @@ class _AiPlaygroundScreenState extends ConsumerState<AiPlaygroundScreen> {
     );
     final busy = _busy;
 
+    final forms = <Widget>[
+      Text(
+        l10n.aiPlaygroundIntro,
+        style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant, height: 1.4),
+      ),
+      SizedBox(height: t.space24),
+      AiPlaygroundProvidersCard(
+        llmLabel: llmLabel,
+        asrLabel: asrLabel,
+        ttsLabel: ttsLabel,
+        assessmentLabel: assessmentLabel,
+      ),
+      SizedBox(height: t.space24),
+      AsrPlaygroundSection(
+        providerLabel: asrLabel,
+        busy: busy,
+        pickedName: _inputs.pickedName,
+        pickedByteCount: _inputs.pickedByteCount,
+        onPickAudio: _actions.pickAudio,
+        onRun: _actions.runAsr,
+      ),
+      ChatPlaygroundSection(
+        providerLabel: llmLabel,
+        busy: busy,
+        systemController: _inputs.systemPrompt,
+        userController: _inputs.userPrompt,
+        onRun: _actions.runChat,
+      ),
+      TranslationPlaygroundSection(
+        providerLabel: llmLabel,
+        busy: busy,
+        sourceController: _inputs.translateSource,
+        targetController: _inputs.translateTarget,
+        textController: _inputs.translateText,
+        onRun: _actions.runTranslate,
+      ),
+      DictionaryPlaygroundSection(
+        providerLabel: llmLabel,
+        busy: busy,
+        wordController: _inputs.dictionaryWord,
+        sourceController: _inputs.dictionarySource,
+        targetController: _inputs.dictionaryTarget,
+        onRun: _actions.runDictionary,
+      ),
+      AssessmentPlaygroundSection(
+        providerLabel: assessmentLabel,
+        busy: busy,
+        referenceController: _inputs.assessmentReference,
+        languageController: _inputs.assessmentLanguage,
+        pickedName: _inputs.pickedName,
+        pickedByteCount: _inputs.pickedByteCount,
+        onPickAudio: _actions.pickAudio,
+        onRun: _actions.runAssessment,
+      ),
+    ];
+
+    final outputHeader = EnjoySectionHeader(
+      title: l10n.aiPlaygroundOutput,
+      trailing: EnjoyButton.ghost(
+        onPressed: _entries.isEmpty ? null : _clearOutput,
+        icon: EnjoyIcons.clearAll,
+        size: EnjoyButtonSize.small,
+        child: Text(l10n.aiPlaygroundClearOutput),
+      ),
+    );
+
     return EnjoyPage(
       kind: EnjoyPageKind.hub,
       title: l10n.aiPlaygroundTitle,
       showBack: true,
-      body: (context, metrics) => ListView(
-        padding: metrics.padding(top: t.space16, bottom: t.space32),
-        children: [
-          Text(
-            l10n.aiPlaygroundIntro,
-            style: tt.bodyMedium?.copyWith(
-              color: cs.onSurfaceVariant,
-              height: 1.4,
+      body: (context, metrics) {
+        final split = metrics.paneWidth >= t.breakpointRail;
+        if (split) {
+          return Padding(
+            padding: metrics.padding(top: t.space16, bottom: t.space24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: ListView(
+                    padding: EdgeInsetsDirectional.only(
+                      end: t.space12,
+                      bottom: t.space24,
+                    ),
+                    children: forms,
+                  ),
+                ),
+                SizedBox(width: t.space24),
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      outputHeader,
+                      SizedBox(height: t.space12),
+                      Expanded(
+                        child: EnjoyCard(
+                          padding: EdgeInsets.all(t.space16),
+                          child: PlaygroundConsolePanel(
+                            entries: _entries,
+                            expandHeight: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          SizedBox(height: t.space24),
-          AiPlaygroundProvidersCard(
-            llmLabel: llmLabel,
-            asrLabel: asrLabel,
-            ttsLabel: ttsLabel,
-            assessmentLabel: assessmentLabel,
-          ),
-          SizedBox(height: t.space24),
-          AsrPlaygroundSection(
-            providerLabel: asrLabel,
-            busy: busy,
-            pickedName: _inputs.pickedName,
-            pickedByteCount: _inputs.pickedByteCount,
-            onPickAudio: _actions.pickAudio,
-            onRun: _actions.runAsr,
-          ),
-          ChatPlaygroundSection(
-            providerLabel: llmLabel,
-            busy: busy,
-            systemController: _inputs.systemPrompt,
-            userController: _inputs.userPrompt,
-            onRun: _actions.runChat,
-          ),
-          TranslationPlaygroundSection(
-            providerLabel: llmLabel,
-            busy: busy,
-            sourceController: _inputs.translateSource,
-            targetController: _inputs.translateTarget,
-            textController: _inputs.translateText,
-            onRun: _actions.runTranslate,
-          ),
-          DictionaryPlaygroundSection(
-            providerLabel: llmLabel,
-            busy: busy,
-            wordController: _inputs.dictionaryWord,
-            sourceController: _inputs.dictionarySource,
-            targetController: _inputs.dictionaryTarget,
-            onRun: _actions.runDictionary,
-          ),
-          AssessmentPlaygroundSection(
-            providerLabel: assessmentLabel,
-            busy: busy,
-            referenceController: _inputs.assessmentReference,
-            languageController: _inputs.assessmentLanguage,
-            onRun: _actions.runAssessment,
-          ),
-          EnjoySectionHeader(
-            title: l10n.aiPlaygroundOutput,
-            trailing: EnjoyButton.ghost(
-              onPressed: _entries.isEmpty ? null : _clearOutput,
-              icon: EnjoyIcons.clearAll,
-              size: EnjoyButtonSize.small,
-              child: Text(l10n.aiPlaygroundClearOutput),
+          );
+        }
+
+        return ListView(
+          padding: metrics.padding(top: t.space16, bottom: t.space32),
+          children: [
+            ...forms,
+            outputHeader,
+            SizedBox(height: t.space12),
+            EnjoyCard(
+              padding: EdgeInsets.all(t.space16),
+              child: PlaygroundConsolePanel(entries: _entries),
             ),
-          ),
-          SizedBox(height: t.space12),
-          EnjoyCard(
-            padding: EdgeInsets.all(t.space16),
-            child: PlaygroundConsolePanel(entries: _entries),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }

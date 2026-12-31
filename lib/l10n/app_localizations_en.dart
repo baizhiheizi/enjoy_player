@@ -1002,7 +1002,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hotkeysTitle => 'Keyboard shortcuts';
 
   @override
-  String get hotkeysHintFooter => 'Press Shift+/ (?) to open this list.';
+  String hotkeysHintFooter(String key) {
+    return 'Press $key to open this list.';
+  }
 
   @override
   String get hotkeysCustomizedBadge => 'Custom';
@@ -1336,9 +1338,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileEditEntry => 'Edit profile';
 
   @override
-  String get profileEditEntryHint => 'Username, avatar, and account IDs';
-
-  @override
   String get profileChangeAvatar => 'Change avatar';
 
   @override
@@ -1622,10 +1621,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsUsageErrorDescription =>
-      'Check your network and AI API base URL in Settings.';
-
-  @override
-  String get creditsUsageRetry => 'Retry';
+      'Check your network connection and try again.';
 
   @override
   String get creditsUsageNoRecords => 'No records';
@@ -1840,6 +1836,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsApiBaseUrlSave => 'Save API URL';
+
+  @override
+  String get settingsApiBaseUrlSaved => 'Saved';
 
   @override
   String get settingsAiApiBaseUrl => 'AI API base URL';
@@ -2365,6 +2364,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateDownloading(int percent) {
     return 'Downloading update… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => 'Downloading update…';
 
   @override
   String get updateVerifying => 'Verifying download…';
@@ -3035,8 +3037,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionAutoRenewCancelConfirmTitle => 'Cancel auto-renew?';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return 'You keep Pro until $date. You will not be charged again for this subscription.';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return 'You keep $tier until $date. You will not be charged again for this subscription.';
   }
 
   @override
@@ -3046,8 +3048,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => 'Keep auto-renew';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return 'Auto-renew canceled. Pro remains until $date.';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return 'Auto-renew canceled. $tier remains until $date.';
   }
 
   @override
@@ -3066,8 +3068,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionProMemberTitle => 'You\'re on Pro';
 
   @override
-  String get subscriptionAutoRenewEndingSoon =>
-      'Auto-renew is off — Pro continues until the date above';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return 'Auto-renew is off — $tier continues until the date above';
+  }
 
   @override
   String get creditsPackagesTitle => 'Credits packages';
@@ -3171,7 +3174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      'All tiers include the same AI features. Choose a credit allowance and billing cycle, then pick how you pay.';
+      'Every tier includes core AI learning tools; paid plans expand daily credits and study exports.';
 
   @override
   String get subscriptionTierCatalogRecommended => 'Recommended';
@@ -3193,11 +3196,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => 'You\'re now Lite — enjoy!';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — billed via Stripe';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -3596,6 +3594,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => 'Vocabulary item';
+
+  @override
+  String get syncEntityVocabularyContext => 'Vocabulary context';
+
+  @override
+  String get syncEntityCraftEntry => 'Craft entry';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'YouTube transcript';
+
+  @override
+  String get syncEntityYoutubeSubscription => 'Channel subscription';
+
+  @override
+  String get syncActionCreate => 'Create';
+
+  @override
+  String get syncActionUpdate => 'Update';
+
+  @override
+  String get syncActionDelete => 'Delete';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get syncOfflineNotice =>
+      'Offline — pending changes stay queued and will sync automatically when you\'re back online.';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      'Re-download your full vocabulary list from the cloud? Local changes already in the queue are kept.';
+
+  @override
+  String get syncQueueErrorDetailTitle => 'Sync error details';
 
   @override
   String get assessmentMarginOverline => 'Pronunciation';
@@ -4272,14 +4307,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => 'Manage billing';
 
   @override
@@ -4930,7 +4957,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => 'Play recording';
 
   @override
-  String get speechDnaPauseAudioTooltip => 'Pause recording';
+  String get speechDnaPauseAudioTooltip => 'Pause playback';
 
   @override
   String get speechDnaAudioError => 'Audio unavailable';
@@ -5242,4 +5269,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => 'More options';
+
+  @override
+  String get profileGoalRangeError => 'Enter a goal between 1 and 480 minutes.';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately =>
+      'Language changes take effect right away.';
+
+  @override
+  String get profileSectionGoal => 'Practice goal';
+
+  @override
+  String get profileSectionLanguages => 'Languages';
+
+  @override
+  String get profileCopyId => 'Copy Enjoy ID';
+
+  @override
+  String profileCopyField(String field) {
+    return 'Copy $field';
+  }
+
+  @override
+  String get profileHoursUnit => 'h';
+
+  @override
+  String get profileShortMinutesUnit => 'm';
+
+  @override
+  String get profileAvatarFormatHint => 'JPEG, PNG, or WebP · 2 MB or smaller';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return 'Today\'s credits are almost used up · $count permanent credits left';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => 'Enter a score between 0 and 100.';
+
+  @override
+  String get speechDnaPlayBeforeAction => 'Play before';
+
+  @override
+  String get speechDnaPlayAfterAction => 'Play after';
+
+  @override
+  String get authRequiredCreditsBody =>
+      'Sign in with your Enjoy account to view your AI credits and usage history.';
+
+  @override
+  String get authRequiredSubscriptionBody =>
+      'Sign in with your Enjoy account to view plans and manage your subscription.';
+
+  @override
+  String get authRequiredProfileBody =>
+      'Sign in with your Enjoy account to view and manage your profile and learning preferences.';
+
+  @override
+  String get authRequiredPronunciationBody =>
+      'Sign in with your Enjoy account to view your pronunciation checkups and progress.';
+
+  @override
+  String get creditsUsageClearDateTooltip => 'Clear date';
+
+  @override
+  String get creditsPackageCreditsUnit => 'credits';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '$price per 100k';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '$amount / month, billed yearly';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => 'Decrease months';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => 'Increase months';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return 'Already used by $action';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => 'Current shortcut';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => 'Select a model';
+
+  @override
+  String get settingsAiProvidersTestConnection => 'Test connection';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess =>
+      'Connection succeeded.';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed =>
+      'Connection failed. Check your URL, API key, and settings.';
+
+  @override
+  String get aiPlaygroundErrorReadFile => 'Could not read file bytes.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => 'Pick an audio file first.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      'Pick an audio file first; assessment uses the same audio file as ASR.';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => 'Enter reference text.';
+
+  @override
+  String get aiPlaygroundOutputEmpty => 'Run any modality to see output here.';
 }

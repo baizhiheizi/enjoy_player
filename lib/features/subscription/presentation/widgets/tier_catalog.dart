@@ -13,9 +13,9 @@ library;
 
 import 'dart:async';
 
-import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
@@ -149,10 +149,7 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
                     storeProducts: products,
                   );
                 },
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: LoadingIcon(size: 24)),
-                ),
+                loading: () => const _TierCatalogLoadingSkeleton(),
                 error: (_, _) => _buildStoreUnavailable(t.space16),
               )
         else
@@ -165,10 +162,7 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
                   storeMode: false,
                   storeProducts: const <String, ProductDetails>{},
                 ),
-                loading: () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: LoadingIcon(size: 24)),
-                ),
+                loading: () => const _TierCatalogLoadingSkeleton(),
                 error: (_, _) => PlansUnavailableView(
                   onRetry: () => ref.invalidate(subscriptionPlansProvider),
                 ),
@@ -237,7 +231,7 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
         SizedBox(height: t.space20),
         LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 640;
+            final wide = constraints.maxWidth >= 720;
             final effectiveTier = widget.status.effectiveTier;
             final freeCard = TierFreeCard(
               expand: wide,
@@ -349,5 +343,44 @@ class _TierCatalogState extends ConsumerState<TierCatalog> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties.add(DiagnosticsProperty<CatalogInterval>('interval', _interval));
+  }
+}
+
+class _TierCatalogLoadingSkeleton extends StatelessWidget {
+  const _TierCatalogLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    return SkeletonTickerHost(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 720;
+          Widget tile() => Skeleton.line(
+            width: double.infinity,
+            height: 260,
+            borderRadius: BorderRadius.circular(t.radiusCard),
+          );
+          if (wide) {
+            return Row(
+              children: [
+                Expanded(child: tile()),
+                SizedBox(width: t.space12),
+                Expanded(child: tile()),
+                SizedBox(width: t.space12),
+                Expanded(child: tile()),
+              ],
+            );
+          }
+          return Column(
+            children: [
+              tile(),
+              SizedBox(height: t.space16),
+              tile(),
+            ],
+          );
+        },
+      ),
+    );
   }
 }

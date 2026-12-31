@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.dart';
@@ -177,6 +178,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(ctrl.resetAllCalled(), isTrue);
+      final resetBtn = tester.widget<EnjoyButton>(
+        find.widgetWithText(EnjoyButton, 'Reset all shortcuts'),
+      );
+      expect(resetBtn.onPressed, isNull);
     });
 
     testWidgets('filter empty state when no shortcuts match', (tester) async {

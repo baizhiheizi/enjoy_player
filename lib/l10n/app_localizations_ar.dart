@@ -995,7 +995,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hotkeysTitle => 'اختصارات لوحة المفاتيح';
 
   @override
-  String get hotkeysHintFooter => 'اضغط Shift+/ (?) لفتح هذه القائمة.';
+  String hotkeysHintFooter(String key) {
+    return 'اضغط $key لفتح هذه القائمة.';
+  }
 
   @override
   String get hotkeysCustomizedBadge => 'مخصص';
@@ -1325,10 +1327,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileEditEntry => 'تحرير الملف الشخصي';
 
   @override
-  String get profileEditEntryHint =>
-      'اسم المستخدم والصورة الرمزية ومعرّفات الحساب';
-
-  @override
   String get profileChangeAvatar => 'تغيير الصورة الرمزية';
 
   @override
@@ -1611,10 +1609,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsUsageErrorDescription =>
-      'تحقق من شبكتك ورابط أساس AI API في الإعدادات.';
-
-  @override
-  String get creditsUsageRetry => 'إعادة المحاولة';
+      'تحقّق من اتصالك بالشبكة وحاول مرة أخرى.';
 
   @override
   String get creditsUsageNoRecords => 'لا سجلات';
@@ -1829,6 +1824,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsApiBaseUrlSave => 'حفظ رابط API';
+
+  @override
+  String get settingsApiBaseUrlSaved => 'تم الحفظ';
 
   @override
   String get settingsAiApiBaseUrl => 'رابط أساس AI API';
@@ -2356,6 +2354,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String updateDownloading(int percent) {
     return 'جارٍ تنزيل التحديث… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => 'جارٍ تنزيل التحديث…';
 
   @override
   String get updateVerifying => 'جارٍ التحقق من التنزيل…';
@@ -3019,8 +3020,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'إلغاء التجديد التلقائي؟';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return 'تحتفظ بـ Pro حتى $date. لن تُفوتر مرة أخرى لهذا الاشتراك.';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return 'تحتفظ بخطة $tier حتى $date. لن تُفوتر مرة أخرى لهذا الاشتراك.';
   }
 
   @override
@@ -3031,8 +3032,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => 'إبقاء التجديد التلقائي';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return 'أُلغي التجديد التلقائي. يبقى Pro حتى $date.';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return 'أُلغي التجديد التلقائي. تستمر خطة $tier حتى $date.';
   }
 
   @override
@@ -3051,8 +3052,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionProMemberTitle => 'أنت على Pro';
 
   @override
-  String get subscriptionAutoRenewEndingSoon =>
-      'التجديد التلقائي معطّل — يستمر Pro حتى التاريخ أعلاه';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return 'التجديد التلقائي معطّل — تستمر خطة $tier حتى التاريخ أعلاه';
+  }
 
   @override
   String get creditsPackagesTitle => 'حزم الرصيد';
@@ -3154,7 +3156,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      'كل الفئات تشمل ميزات الذكاء الاصطناعي نفسها. اختر بدل الرصيد ودورة الفوترة، ثم اختر طريقة الدفع.';
+      'تشمل كل الخطط أدوات التعلّم الأساسية بالذكاء الاصطناعي؛ وتوسّع الخطط المدفوعة الرصيد اليومي وتصدير البطاقات.';
 
   @override
   String get subscriptionTierCatalogRecommended => 'موصى به';
@@ -3176,11 +3178,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => 'أنت الآن Lite — استمتع!';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — يُفوتر عبر Stripe';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -3584,6 +3581,43 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => 'عنصر مفردات';
+
+  @override
+  String get syncEntityVocabularyContext => 'سياق المفردة';
+
+  @override
+  String get syncEntityCraftEntry => 'عنصر التدريب';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'نص YouTube';
+
+  @override
+  String get syncEntityYoutubeSubscription => 'اشتراك قناة';
+
+  @override
+  String get syncActionCreate => 'إنشاء';
+
+  @override
+  String get syncActionUpdate => 'تحديث';
+
+  @override
+  String get syncActionDelete => 'حذف';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return 'عرض $shown من $total';
+  }
+
+  @override
+  String get syncOfflineNotice =>
+      'غير متصل — تبقى التغييرات المعلّقة في قائمة الانتظار وستتزامن تلقائيًا عند عودة الاتصال.';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      'هل تريد إعادة تنزيل قائمة مفرداتك بالكامل من السحابة؟ ستُحفظ التغييرات المحلية في قائمة الانتظار.';
+
+  @override
+  String get syncQueueErrorDetailTitle => 'تفاصيل خطأ المزامنة';
 
   @override
   String get assessmentMarginOverline => 'النطق';
@@ -4266,14 +4300,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => 'إدارة الفوترة';
 
   @override
@@ -4919,7 +4945,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => 'تشغيل التسجيل';
 
   @override
-  String get speechDnaPauseAudioTooltip => 'إيقاف التسجيل مؤقتًا';
+  String get speechDnaPauseAudioTooltip => 'إيقاف التشغيل مؤقتًا';
 
   @override
   String get speechDnaAudioError => 'الصوت غير متاح';
@@ -5227,4 +5253,131 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => 'مزيد من الخيارات';
+
+  @override
+  String get profileGoalRangeError => 'أدخل هدفًا بين 1 و480 دقيقة.';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately => 'تُطبَّق تغييرات اللغة فورًا.';
+
+  @override
+  String get profileSectionGoal => 'هدف التدريب';
+
+  @override
+  String get profileSectionLanguages => 'اللغات';
+
+  @override
+  String get profileCopyId => 'نسخ معرّف Enjoy';
+
+  @override
+  String profileCopyField(String field) {
+    return 'نسخ $field';
+  }
+
+  @override
+  String get profileHoursUnit => 'س';
+
+  @override
+  String get profileShortMinutesUnit => 'د';
+
+  @override
+  String get profileAvatarFormatHint =>
+      'JPEG أو PNG أو WebP · بحجم 2 ميجابايت أو أقل';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return 'أوشك رصيد اليوم على النفاد · يتبقى $count رصيد دائم';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => 'أدخل درجة بين 0 و100.';
+
+  @override
+  String get speechDnaPlayBeforeAction => 'تشغيل قبل';
+
+  @override
+  String get speechDnaPlayAfterAction => 'تشغيل بعد';
+
+  @override
+  String get authRequiredCreditsBody =>
+      'سجّل الدخول بحساب Enjoy لعرض رصيد الذكاء الاصطناعي وسجل الاستخدام.';
+
+  @override
+  String get authRequiredSubscriptionBody =>
+      'سجّل الدخول بحساب Enjoy لعرض الخطط وإدارة اشتراكك.';
+
+  @override
+  String get authRequiredProfileBody =>
+      'سجّل الدخول بحساب Enjoy لعرض ملفك الشخصي وتفضيلات التعلم وإدارتها.';
+
+  @override
+  String get authRequiredPronunciationBody =>
+      'سجّل الدخول بحساب Enjoy لعرض فحوصات النطق وتقدّمك.';
+
+  @override
+  String get creditsUsageClearDateTooltip => 'مسح التاريخ';
+
+  @override
+  String get creditsPackageCreditsUnit => 'رصيد';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '$price لكل 100 ألف';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '$amount / شهر، يُفوتر سنوياً';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => 'تقليل عدد الأشهر';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => 'زيادة عدد الأشهر';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return 'مستخدم بالفعل بواسطة $action';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => 'الاختصار الحالي';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => 'اختر نموذجًا';
+
+  @override
+  String get settingsAiProvidersTestConnection => 'اختبار الاتصال';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess => 'تم الاتصال بنجاح.';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed =>
+      'فشل الاتصال. تحقق من الرابط ومفتاح API والإعدادات.';
+
+  @override
+  String get aiPlaygroundErrorReadFile => 'تعذّر قراءة بيانات الملف.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => 'اختر ملفًا صوتيًا أولاً.';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      'اختر ملفًا صوتيًا أولاً؛ يستخدم تقييم النطق نفس ملف التعرّف على الكلام.';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => 'أدخل النص المرجعي.';
+
+  @override
+  String get aiPlaygroundOutputEmpty => 'شغّل أي ميزة لعرض المخرجات هنا.';
 }

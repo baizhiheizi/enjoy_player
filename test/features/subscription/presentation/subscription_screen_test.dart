@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -193,7 +195,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final l10n = lookupAppLocalizations(const Locale('en'));
-    expect(find.text(l10n.subscriptionErrorLoading), findsOneWidget);
+    expect(find.byType(ErrorState), findsOneWidget);
+    expect(find.textContaining(l10n.subscriptionErrorLoading), findsOneWidget);
     expect(find.text(l10n.retry), findsOneWidget);
   });
 
@@ -737,6 +740,160 @@ void main() {
       expect(
         launcher.lastLaunchedUrl,
         'https://apps.apple.com/account/subscriptions',
+      );
+    },
+  );
+
+  _testDesktop(
+    'Lite auto-renew ending-soon notice interpolates Lite instead of Pro',
+    (tester) async {
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.lite,
+                autoRenew: AutoRenewBilling(
+                  active: true,
+                  provider: 'stripe',
+                  status: 'active',
+                  autoRenew: false,
+                  cancelAtPeriodEnd: true,
+                  interval: 'month',
+                  amount: 3.99,
+                  tier: 'lite',
+                  currentPeriodEnd: '2026-08-01T00:00:00.000Z',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(
+        find.text(
+          l10n.subscriptionAutoRenewEndingSoon(l10n.subscriptionTierLiteName),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  _testDesktop(
+    'Lite auto-renew cancel dialog interpolates Lite instead of Pro',
+    (tester) async {
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.lite,
+                autoRenew: AutoRenewBilling(
+                  active: true,
+                  provider: 'stripe',
+                  status: 'active',
+                  autoRenew: true,
+                  cancelAtPeriodEnd: false,
+                  interval: 'month',
+                  amount: 3.99,
+                  tier: 'lite',
+                  currentPeriodEnd: '2026-08-01T00:00:00.000Z',
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.tap(find.text(l10n.subscriptionAutoRenewCancel));
+      await tester.pumpAndSettle();
+
+      final dateLabel = DateFormat.yMMMMd('en')
+          .format(DateTime.parse('2026-08-01T00:00:00.000Z').toLocal());
+      expect(
+        find.text(
+          l10n.subscriptionAutoRenewCancelConfirmMessage(
+            l10n.subscriptionTierLiteName,
+            dateLabel,
+          ),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  _testDesktop(
+    'tier catalog reserves EnjoyButton.brand strictly for Pro and uses primary for Lite',
+    (tester) async {
+      const fullPlans = [
+        SubscriptionPlan(
+          id: 'lite_m',
+          tier: 'lite',
+          interval: 'month',
+          amount: 3.99,
+        ),
+        SubscriptionPlan(
+          id: 'lite_y',
+          tier: 'lite',
+          interval: 'year',
+          amount: 24.99,
+        ),
+        SubscriptionPlan(
+          id: 'pro_m',
+          tier: 'pro',
+          interval: 'month',
+          amount: 9.99,
+        ),
+        SubscriptionPlan(
+          id: 'pro_y',
+          tier: 'pro',
+          interval: 'year',
+          amount: 79.99,
+        ),
+      ];
+      tester.view.physicalSize = const Size(1100, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _harness(
+          const SubscriptionScreen(),
+          plans: fullPlans,
+          overrides: [
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: true,
+                subscriptionTier: SubscriptionTier.free,
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      final proBtn = tester.widget<EnjoyButton>(
+        find.widgetWithText(EnjoyButton, l10n.subscriptionTierCatalogChoosePro),
+      );
+      final liteBtn = tester.widget<EnjoyButton>(
+        find.widgetWithText(
+          EnjoyButton,
+          l10n.subscriptionTierCatalogChooseLite,
+        ),
+      );
+      expect(proBtn.variant, EnjoyButtonVariant.brand);
+      expect(liteBtn.variant, EnjoyButtonVariant.primary);
+      expect(
+        find.text(l10n.subscriptionTierCatalogMonthlyEquivalent(r'$6.67')),
+        findsOneWidget,
       );
     },
   );

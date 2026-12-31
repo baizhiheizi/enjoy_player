@@ -4,8 +4,8 @@ library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -40,7 +40,7 @@ class PaymentPathSelector extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 520;
+        final wide = constraints.maxWidth >= 540;
         final prepaidUnitPrice = unitPrice;
         final autoRenewCard = PaymentOptionCard(
           selected: selected == PaymentPath.autoRenew,
@@ -113,7 +113,7 @@ class PaymentPathSelector extends StatelessWidget {
 }
 
 /// Selectable card for one [PaymentPath]; [emphasis] marks the recommended
-/// auto-renew path with a primary-colored price.
+/// auto-renew path with a brand-ink price.
 class PaymentOptionCard extends StatelessWidget {
   const PaymentOptionCard({
     required this.selected,
@@ -141,71 +141,69 @@ class PaymentOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-
-    final card = EnjoyCard(
-      padding: EdgeInsets.all(t.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Icon(
-                selected ? EnjoyIcons.radioOn : EnjoyIcons.radioOff,
-                color: selected ? cs.primary : cs.onSurfaceVariant,
-              ),
-              SizedBox(width: t.space12),
-              Icon(leadingIcon, size: 18, color: cs.onSurfaceVariant),
-              SizedBox(width: t.space8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: t.space8),
-          Padding(
-            padding: EdgeInsetsDirectional.only(start: t.space32),
-            child: Text(
-              subtitle,
-              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ),
-          SizedBox(height: t.space12),
-          Padding(
-            padding: EdgeInsetsDirectional.only(start: t.space32),
-            child: Text(
-              emphasis
-                  ? '$price${intervalLabel != null ? ' · $intervalLabel' : ''}'
-                  : price,
-              style: tt.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: emphasis ? cs.primary : null,
-              ),
-            ),
-          ),
-          SizedBox(height: t.space8),
-          Padding(
-            padding: EdgeInsetsDirectional.only(start: t.space32),
-            child: Text(
-              footnote,
-              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ),
-        ],
-      ),
-    );
 
     return EnjoySelectableOptionCard(
       selected: selected,
       onTap: onTap,
       borderRadius: BorderRadius.circular(t.radiusLg),
       semanticsLabel: title,
-      child: Padding(padding: const EdgeInsets.all(2), child: card),
+      child: Padding(
+        padding: EdgeInsets.all(t.space16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                EnjoyRadioDot(selected: selected, enabled: onTap != null),
+                SizedBox(width: t.space12),
+                Icon(leadingIcon, size: 18, color: t.ink3),
+                SizedBox(width: t.space8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: tt.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: t.space8),
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: t.space32),
+              child: Text(
+                subtitle,
+                style: tt.bodySmall?.copyWith(color: t.ink3),
+              ),
+            ),
+            SizedBox(height: t.space12),
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: t.space32),
+              child: Text(
+                emphasis
+                    ? '$price${intervalLabel != null ? ' · $intervalLabel' : ''}'
+                    : price,
+                style: tt.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: emphasis ? t.brandInk : t.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            SizedBox(height: t.space8),
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: t.space32),
+              child: Text(
+                footnote,
+                style: tt.bodySmall?.copyWith(color: t.ink3),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

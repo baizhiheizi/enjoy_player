@@ -50,7 +50,7 @@ class AsrPlaygroundSection extends StatelessWidget {
               icon: EnjoyIcons.upload,
               child: Text(l10n.aiPlaygroundPickAudio),
             ),
-            EnjoyButton.brand(
+            EnjoyButton.primary(
               onPressed: busy == null ? onRun : null,
               child: PlaygroundRunLabel(
                 busy: busy == PlaygroundAction.asr,
@@ -212,6 +212,9 @@ class AssessmentPlaygroundSection extends StatelessWidget {
     required this.referenceController,
     required this.languageController,
     required this.onRun,
+    this.pickedName = '',
+    this.pickedByteCount,
+    this.onPickAudio,
     super.key,
   });
 
@@ -220,6 +223,9 @@ class AssessmentPlaygroundSection extends StatelessWidget {
   final TextEditingController referenceController;
   final TextEditingController languageController;
   final VoidCallback onRun;
+  final String pickedName;
+  final int? pickedByteCount;
+  final VoidCallback? onPickAudio;
 
   @override
   Widget build(BuildContext context) {
@@ -227,14 +233,11 @@ class AssessmentPlaygroundSection extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
+    final bytes = pickedByteCount;
 
-    return PlaygroundFormSection(
+    return PlaygroundSection(
       title: l10n.aiPlaygroundSectionTtsAssessment,
       providerLabel: providerLabel,
-      runLabel: l10n.aiPlaygroundAssess,
-      isEnabled: busy == null,
-      isRunning: busy == PlaygroundAction.assessment,
-      onRun: onRun,
       children: [
         Text(
           l10n.aiPlaygroundAssessmentTtsNote,
@@ -244,6 +247,10 @@ class AssessmentPlaygroundSection extends StatelessWidget {
           ),
         ),
         SizedBox(height: t.space12),
+        if (bytes != null) ...[
+          PlaygroundPickedFileChip(name: pickedName, byteCount: bytes),
+          SizedBox(height: t.space12),
+        ],
         TextField(
           controller: referenceController,
           maxLines: 2,
@@ -257,6 +264,26 @@ class AssessmentPlaygroundSection extends StatelessWidget {
           decoration: InputDecoration(
             labelText: l10n.aiPlaygroundAssessmentLanguage,
           ),
+        ),
+        SizedBox(height: t.space12),
+        Wrap(
+          spacing: t.space8,
+          runSpacing: t.space8,
+          children: [
+            if (onPickAudio != null)
+              EnjoyButton.secondary(
+                onPressed: busy == null ? onPickAudio : null,
+                icon: EnjoyIcons.upload,
+                child: Text(l10n.aiPlaygroundPickAudio),
+              ),
+            EnjoyButton.primary(
+              onPressed: busy == null ? onRun : null,
+              child: PlaygroundRunLabel(
+                busy: busy == PlaygroundAction.assessment,
+                label: l10n.aiPlaygroundAssess,
+              ),
+            ),
+          ],
         ),
       ],
     );

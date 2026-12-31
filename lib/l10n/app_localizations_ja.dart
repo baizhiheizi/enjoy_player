@@ -966,7 +966,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hotkeysTitle => 'キーボードショートカット';
 
   @override
-  String get hotkeysHintFooter => 'Shift+/ (?) を押してこのリストを開きます。';
+  String hotkeysHintFooter(String key) {
+    return '$key を押してこのリストを開きます。';
+  }
 
   @override
   String get hotkeysCustomizedBadge => 'カスタム';
@@ -1289,9 +1291,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profileEditEntry => 'プロフィールの編集';
 
   @override
-  String get profileEditEntryHint => 'ユーザー名、アバター、アカウント ID';
-
-  @override
   String get profileChangeAvatar => 'アバターの変更';
 
   @override
@@ -1570,11 +1569,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get creditsUsageError => '使用状況を読み込めませんでした';
 
   @override
-  String get creditsUsageErrorDescription =>
-      '[設定] でネットワークと AI API ベース URL を確認してください。';
-
-  @override
-  String get creditsUsageRetry => 'リトライ';
+  String get creditsUsageErrorDescription => 'ネットワーク接続を確認してもう一度お試しください。';
 
   @override
   String get creditsUsageNoRecords => '記録がありません';
@@ -1782,6 +1777,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsApiBaseUrlSave => 'API URLを保存';
+
+  @override
+  String get settingsApiBaseUrlSaved => '保存しました';
 
   @override
   String get settingsAiApiBaseUrl => 'AI API ベース URL';
@@ -2289,6 +2287,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String updateDownloading(int percent) {
     return 'アップデートをダウンロード中… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => 'アップデートをダウンロード中…';
 
   @override
   String get updateVerifying => 'ダウンロードを確認しています…';
@@ -2937,8 +2938,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionAutoRenewCancelConfirmTitle => '自動更新をキャンセルしますか?';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return '$date まで Pro を維持します。このサブスクリプションに対して再度料金が請求されることはありません。';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return '$date まで $tier を継続してご利用いただけます。次回以降の請求は行われません。';
   }
 
   @override
@@ -2948,8 +2949,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => '自動更新を続ける';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return '自動更新がキャンセルされました。 Proは$dateまで残ります。';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return '自動更新をキャンセルしました。$tier は $date までご利用いただけます。';
   }
 
   @override
@@ -2966,7 +2967,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionProMemberTitle => 'あなたはプロです';
 
   @override
-  String get subscriptionAutoRenewEndingSoon => '自動更新はオフです — Pro は上記の日付まで継続します';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return '自動更新はオフです — $tier は上記の日付まで継続します';
+  }
 
   @override
   String get creditsPackagesTitle => 'クレジットパッケージ';
@@ -3068,7 +3071,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      'すべての層に同じ AI 機能が含まれています。クレジット枠と請求サイクルを選択し、支払い方法を選択します。';
+      'すべてのプランに基本の AI 学習ツールが含まれます。有料プランでは毎日のクレジット枠と学習エクスポートが拡張されます。';
 
   @override
   String get subscriptionTierCatalogRecommended => '推奨';
@@ -3090,11 +3093,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => 'これであなたは Lite になりました - 楽しんでください!';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — Stripe 経由で請求されます';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -3481,6 +3479,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => '語彙項目';
+
+  @override
+  String get syncEntityVocabularyContext => '語彙の文脈';
+
+  @override
+  String get syncEntityCraftEntry => 'クラフト項目';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'YouTube 字幕';
+
+  @override
+  String get syncEntityYoutubeSubscription => 'チャンネル購読';
+
+  @override
+  String get syncActionCreate => '作成';
+
+  @override
+  String get syncActionUpdate => '更新';
+
+  @override
+  String get syncActionDelete => '削除';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return '$total 件中 $shown 件を表示';
+  }
+
+  @override
+  String get syncOfflineNotice =>
+      'オフラインです — 保留中の変更はキューに保存され、オンライン復帰後に自動同期されます。';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      'クラウドから単語帳全体を再取得しますか？キュー内のローカル変更は保持されます。';
+
+  @override
+  String get syncQueueErrorDetailTitle => '同期エラーの詳細';
 
   @override
   String get assessmentMarginOverline => '発音';
@@ -4140,14 +4175,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => '請求を管理';
 
   @override
@@ -4778,7 +4805,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => '録音を再生';
 
   @override
-  String get speechDnaPauseAudioTooltip => '録音を一時停止';
+  String get speechDnaPauseAudioTooltip => '再生を一時停止';
 
   @override
   String get speechDnaAudioError => '音声を利用できません';
@@ -5065,4 +5092,130 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => 'その他のオプション';
+
+  @override
+  String get profileGoalRangeError => '1〜480分の間で入力してください。';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes分';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately => '言語の変更はすぐに反映されます。';
+
+  @override
+  String get profileSectionGoal => '練習目標';
+
+  @override
+  String get profileSectionLanguages => '言語';
+
+  @override
+  String get profileCopyId => 'Enjoy ID をコピー';
+
+  @override
+  String profileCopyField(String field) {
+    return '$fieldをコピー';
+  }
+
+  @override
+  String get profileHoursUnit => '時間';
+
+  @override
+  String get profileShortMinutesUnit => '分';
+
+  @override
+  String get profileAvatarFormatHint => 'JPEG、PNG、WebP 形式 · 2 MB 以下';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return '今日のクレジットが残りわずかです · 永久クレジット $count';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => '0〜100のスコアを入力してください。';
+
+  @override
+  String get speechDnaPlayBeforeAction => '練習前を再生';
+
+  @override
+  String get speechDnaPlayAfterAction => '練習後を再生';
+
+  @override
+  String get authRequiredCreditsBody =>
+      'Enjoy アカウントにサインインすると、AI クレジットと利用履歴を確認できます。';
+
+  @override
+  String get authRequiredSubscriptionBody =>
+      'Enjoy アカウントにサインインすると、プランの確認とサブスクリプションの管理ができます。';
+
+  @override
+  String get authRequiredProfileBody =>
+      'Enjoy アカウントにサインインすると、プロフィールと学習設定を管理できます。';
+
+  @override
+  String get authRequiredPronunciationBody =>
+      'Enjoy アカウントにサインインすると、発音チェックと進捗を確認できます。';
+
+  @override
+  String get creditsUsageClearDateTooltip => '日付をクリア';
+
+  @override
+  String get creditsPackageCreditsUnit => 'クレジット';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '10万クレジットあたり $price';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '月あたり $amount（年額請求）';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => '月数を減らす';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => '月数を増やす';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return '「$action」で既に使用されています';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => '現在のショートカット';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => 'モデルを選択';
+
+  @override
+  String get settingsAiProvidersTestConnection => '接続テスト';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess => '接続に成功しました。';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed =>
+      '接続に失敗しました。URL・API キー・設定を確認してください。';
+
+  @override
+  String get aiPlaygroundErrorReadFile => 'ファイルを読み込めませんでした。';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => '先に音声ファイルを選択してください。';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      '先に音声ファイルを選択してください。発音評価は音声認識と同じファイルを使用します。';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => '参照テキストを入力してください。';
+
+  @override
+  String get aiPlaygroundOutputEmpty => 'いずれかの機能を実行すると結果がここに表示されます。';
 }

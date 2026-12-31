@@ -3,10 +3,11 @@ library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Raw settings-style search input with muted leading glyph, soft fill,
-/// `radiusLg` corners, and clear suffix. Callers own the query state.
+/// Duet search input with paper fill, 1px hairline border, `radiusControl`
+/// corners, and a clear suffix button. Callers own the query state.
 class SettingsSearchInput extends StatelessWidget {
   const SettingsSearchInput({
     super.key,
@@ -28,36 +29,43 @@ class SettingsSearchInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final isCompact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+    final radius = BorderRadius.circular(t.radiusControl);
+    final restingBorder = OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: t.line),
+    );
 
     return TextField(
       controller: controller,
       onChanged: onChanged,
-      style: Theme.of(context).textTheme.bodyMedium,
+      style: tt.bodyMedium?.copyWith(color: t.ink),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: hint,
-        prefixIcon: Icon(
-          EnjoyIcons.search,
-          color: cs.onSurfaceVariant,
-          size: 20,
-        ),
+        hintStyle: tt.bodyMedium?.copyWith(color: t.ink3),
+        prefixIcon: Icon(EnjoyIcons.search, color: t.ink3, size: 18),
         suffixIcon: hasQuery
-            ? IconButton(
+            ? EnjoyIconButton(
+                icon: EnjoyIcons.close,
+                variant: EnjoyButtonVariant.ghost,
+                size: isCompact ? t.iconButtonSizePhone : 36,
                 tooltip: clearTooltip,
-                icon: const Icon(EnjoyIcons.close, size: 18),
                 onPressed: onClear,
               )
             : null,
         filled: true,
-        fillColor: cs.surfaceContainerHighest.withValues(alpha: 0.6),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(t.radiusLg),
-          borderSide: BorderSide.none,
+        fillColor: t.paper,
+        border: restingBorder,
+        enabledBorder: restingBorder,
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: t.brandInk, width: 1.5),
         ),
         contentPadding: EdgeInsets.symmetric(
-          horizontal: t.space16,
-          vertical: t.space12,
+          horizontal: t.space12,
+          vertical: t.space12 - 2,
         ),
       ),
     );

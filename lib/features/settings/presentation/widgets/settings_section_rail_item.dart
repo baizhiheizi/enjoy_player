@@ -1,9 +1,4 @@
 /// One rail entry in the two-pane Settings desktop layout.
-///
-/// Delegates the shared pill highlight / focus-ring treatment to
-/// [NavItemPill] so the Settings hub visually belongs to the rest of the
-/// app (matches [AppSidebar]'s selected-nav-item look) without copying the
-/// `Material` + `InkWell` + `AnimatedContainer` stack.
 library;
 
 import 'package:enjoy_player/core/theme/widgets/nav_item_pill.dart';
@@ -16,12 +11,14 @@ class SettingsSectionRailItem extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.trailing,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +27,7 @@ class SettingsSectionRailItem extends StatelessWidget {
       label: label,
       selected: selected,
       onTap: onTap,
+      trailing: trailing,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );

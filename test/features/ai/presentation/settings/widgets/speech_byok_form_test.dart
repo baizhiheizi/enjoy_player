@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/widgets/byok_api_key_field.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/widgets/speech_byok_form.dart';
@@ -29,30 +29,29 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 }
 
 void main() {
-  testWidgets(
-    'assessment mode hides SegmentedButton and baseUrl/model fields',
-    (tester) async {
-      final apiKey = TextEditingController();
-      final region = TextEditingController();
-      await _pump(
-        tester,
-        SpeechByokForm(
-          mode: SpeechByokFormMode.assessment,
-          apiKeyController: apiKey,
-          regionController: region,
-          hasExistingKey: false,
-        ),
-      );
+  testWidgets('assessment mode hides vendor control and baseUrl/model fields', (
+    tester,
+  ) async {
+    final apiKey = TextEditingController();
+    final region = TextEditingController();
+    await _pump(
+      tester,
+      SpeechByokForm(
+        mode: SpeechByokFormMode.assessment,
+        apiKeyController: apiKey,
+        regionController: region,
+        hasExistingKey: false,
+      ),
+    );
 
-      expect(find.byType(SegmentedButton<SpeechByokKind>), findsNothing);
-      expect(find.text('Vendor'), findsNothing);
-      expect(find.text('Base URL'), findsNothing);
-      expect(find.text('Whisper model'), findsNothing);
-      expect(find.text('Azure subscription key'), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(2));
-      expect(find.byType(ByokApiKeyField), findsOneWidget);
-    },
-  );
+    expect(find.byType(EnjoySegmentedControl<SpeechByokKind>), findsNothing);
+    expect(find.text('Vendor'), findsNothing);
+    expect(find.text('Base URL'), findsNothing);
+    expect(find.text('Whisper model'), findsNothing);
+    expect(find.text('Azure subscription key'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(find.byType(ByokApiKeyField), findsOneWidget);
+  });
 
   testWidgets('assessment mode exposes Azure region field with hint text', (
     tester,
@@ -74,7 +73,7 @@ void main() {
   });
 
   testWidgets(
-    'speech + openAi shows SegmentedButton, baseUrl, model fields (no region)',
+    'speech + openAi shows EnjoySegmentedControl, baseUrl, model fields (no region)',
     (tester) async {
       final apiKey = TextEditingController();
       final region = TextEditingController();
@@ -93,7 +92,10 @@ void main() {
         ),
       );
 
-      expect(find.byType(SegmentedButton<SpeechByokKind>), findsOneWidget);
+      expect(
+        find.byType(EnjoySegmentedControl<SpeechByokKind>),
+        findsOneWidget,
+      );
       expect(find.text('OpenAI Whisper'), findsOneWidget);
       expect(find.text('Azure Speech'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(3));
@@ -105,7 +107,7 @@ void main() {
   );
 
   testWidgets(
-    'speech + azureSpeech shows SegmentedButton and Azure region (no baseUrl/model)',
+    'speech + azureSpeech shows EnjoySegmentedControl and Azure region (no baseUrl/model)',
     (tester) async {
       final apiKey = TextEditingController();
       final region = TextEditingController();
@@ -124,7 +126,10 @@ void main() {
         ),
       );
 
-      expect(find.byType(SegmentedButton<SpeechByokKind>), findsOneWidget);
+      expect(
+        find.byType(EnjoySegmentedControl<SpeechByokKind>),
+        findsOneWidget,
+      );
       expect(find.text('Base URL'), findsNothing);
       expect(find.text('Whisper model'), findsNothing);
       expect(find.byType(TextField), findsNWidgets(2));
@@ -133,29 +138,28 @@ void main() {
     },
   );
 
-  testWidgets(
-    'SegmentedButton onSelectionChanged invokes onKindChanged callback',
-    (tester) async {
-      final apiKey = TextEditingController();
-      final region = TextEditingController();
-      SpeechByokKind? changed;
-      await _pump(
-        tester,
-        SpeechByokForm(
-          mode: SpeechByokFormMode.speech,
-          apiKeyController: apiKey,
-          regionController: region,
-          hasExistingKey: false,
-          kind: SpeechByokKind.openAiCompatible,
-          onKindChanged: (k) => changed = k,
-        ),
-      );
+  testWidgets('EnjoySegmentedControl invokes onKindChanged callback', (
+    tester,
+  ) async {
+    final apiKey = TextEditingController();
+    final region = TextEditingController();
+    SpeechByokKind? changed;
+    await _pump(
+      tester,
+      SpeechByokForm(
+        mode: SpeechByokFormMode.speech,
+        apiKeyController: apiKey,
+        regionController: region,
+        hasExistingKey: false,
+        kind: SpeechByokKind.openAiCompatible,
+        onKindChanged: (k) => changed = k,
+      ),
+    );
 
-      await tester.tap(find.text('Azure Speech'));
-      await tester.pump();
-      expect(changed, SpeechByokKind.azureSpeech);
-    },
-  );
+    await tester.tap(find.text('Azure Speech'));
+    await tester.pump();
+    expect(changed, SpeechByokKind.azureSpeech);
+  });
 
   testWidgets(
     'speech mode without baseUrl/model controllers skips those TextFields',
@@ -179,36 +183,38 @@ void main() {
     },
   );
 
-  testWidgets('modelLabelText/modelHintText override default Whisper labels', (
-    tester,
-  ) async {
-    final apiKey = TextEditingController();
-    final region = TextEditingController();
-    final baseUrl = TextEditingController();
-    final model = TextEditingController();
-    await _pump(
-      tester,
-      SpeechByokForm(
-        mode: SpeechByokFormMode.speech,
-        apiKeyController: apiKey,
-        regionController: region,
-        hasExistingKey: false,
-        kind: SpeechByokKind.openAiCompatible,
-        baseUrlController: baseUrl,
-        modelController: model,
-        modelLabelText: 'Custom model',
-        modelHintText: 'my-model-name',
-      ),
-    );
+  testWidgets(
+    'openAiKindLabel and modelLabelText/modelHintText override Whisper labels for TTS',
+    (tester) async {
+      final apiKey = TextEditingController();
+      final region = TextEditingController();
+      final baseUrl = TextEditingController();
+      final model = TextEditingController();
+      await _pump(
+        tester,
+        SpeechByokForm(
+          mode: SpeechByokFormMode.speech,
+          apiKeyController: apiKey,
+          regionController: region,
+          hasExistingKey: false,
+          kind: SpeechByokKind.openAiCompatible,
+          baseUrlController: baseUrl,
+          modelController: model,
+          openAiKindLabel: 'OpenAI TTS',
+          modelLabelText: 'TTS model',
+          modelHintText: 'tts-1',
+        ),
+      );
 
-    expect(find.text('Custom model'), findsOneWidget);
-    expect(find.text('my-model-name'), findsOneWidget);
-    expect(find.text('Whisper model'), findsNothing);
-  });
+      expect(find.text('OpenAI TTS'), findsOneWidget);
+      expect(find.text('OpenAI Whisper'), findsNothing);
+      expect(find.text('TTS model'), findsOneWidget);
+      expect(find.text('tts-1'), findsOneWidget);
+      expect(find.text('Whisper model'), findsNothing);
+    },
+  );
 
-  testWidgets('SectionLabel renders "Vendor" for speech mode with route icon', (
-    tester,
-  ) async {
+  testWidgets('renders Vendor label for speech mode', (tester) async {
     final apiKey = TextEditingController();
     final region = TextEditingController();
     await _pump(
@@ -222,6 +228,5 @@ void main() {
     );
 
     expect(find.text('Vendor'), findsOneWidget);
-    expect(find.byIcon(EnjoyIcons.route), findsOneWidget);
   });
 }

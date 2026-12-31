@@ -112,4 +112,23 @@ void main() {
     expect(find.text(l10n.errorGenericLoadFailed), findsOneWidget);
     expect(find.textContaining('auth blew up'), findsNothing);
   });
+
+  test('AuthRequiredSurface uses surface-specific copy outside Sync', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    for (final surface in const [
+      AuthRequiredSurface.credits,
+      AuthRequiredSurface.subscription,
+      AuthRequiredSurface.profile,
+      AuthRequiredSurface.profileEdit,
+      AuthRequiredSurface.profilePreferences,
+      AuthRequiredSurface.pronunciationCheckup,
+    ]) {
+      final (_, body) = surface.messages(l10n);
+      expect(body, isNot(l10n.syncScreenSignedOutBody), reason: surface.name);
+    }
+    expect(
+      AuthRequiredSurface.sync.messages(l10n).$2,
+      l10n.syncScreenSignedOutBody,
+    );
+  });
 }

@@ -54,8 +54,9 @@ class _BrandFill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = Theme.of(context).brightness == Brightness.light;
     final disabled = states.contains(WidgetState.disabled);
+    if (disabled) return child ?? const SizedBox.shrink();
+    final light = Theme.of(context).brightness == Brightness.light;
     final pressed = states.contains(WidgetState.pressed);
     final hovered = states.contains(WidgetState.hovered);
     final wash = pressed
@@ -65,21 +66,15 @@ class _BrandFill extends StatelessWidget {
         : null;
     final shape = RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(radius),
-      side: disabled
-          ? BorderSide.none
-          : BorderSide(
-              color: Colors.white.withValues(alpha: light ? 0.22 : 0.16),
-            ),
+      side: BorderSide(
+        color: Colors.white.withValues(alpha: light ? 0.22 : 0.16),
+      ),
     );
     return DecoratedBox(
       decoration: ShapeDecoration(
         gradient: t.brand,
         shape: shape,
-        shadows: disabled
-            ? const []
-            : pressed
-            ? t.shadowLift
-            : t.shadowBrandButton,
+        shadows: pressed ? t.shadowLift : t.shadowBrandButton,
       ),
       child: DecoratedBox(
         position: DecorationPosition.foreground,

@@ -1,7 +1,4 @@
 /// Shared profile identity primitives for the Settings surfaces.
-///
-/// Both the Account section card and the phone hub card render the signed-in
-/// identity row; the typography lives here so the two surfaces cannot drift.
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -10,26 +7,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// Logo-ring avatar shared by the account surfaces (settings pane, hub card).
 class AccountAvatar extends StatelessWidget {
-  const AccountAvatar({super.key, required this.name});
+  const AccountAvatar({super.key, required this.name, this.avatarUrl});
 
   final String name;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-    return Container(
-      width: 46,
-      height: 46,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(shape: BoxShape.circle, gradient: t.logo),
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: t.paper, width: 2),
-        ),
-        child: EnjoyAvatar(name: name, size: 38),
-      ),
-    );
+    return EnjoyAvatar(name: name, imageUrl: avatarUrl, size: 46, ring: true);
   }
 }
 
@@ -40,11 +25,13 @@ class SettingsProfileIdentityRow extends StatelessWidget {
     super.key,
     required this.name,
     required this.secondaryText,
+    this.avatarUrl,
     this.trailing,
   });
 
   final String name;
   final String secondaryText;
+  final String? avatarUrl;
   final Widget? trailing;
 
   @override
@@ -53,7 +40,7 @@ class SettingsProfileIdentityRow extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     return Row(
       children: [
-        AccountAvatar(name: name),
+        AccountAvatar(name: name, avatarUrl: avatarUrl),
         const SizedBox(width: 14),
         Expanded(
           child: Column(

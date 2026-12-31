@@ -7,7 +7,8 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Fixed badge-row height so Free / Lite / Pro titles align in the wide row.
+/// Minimum badge-row height so Free / Lite / Pro titles align in the wide row
+/// without vertically clipping badges at larger text scales.
 const double kTierBadgeSlotHeight = 28;
 
 /// Tappable-pill padding for the catalog's badges (rides `EnjoyTierBadge`).
@@ -34,6 +35,7 @@ class TierCardScaffold extends StatelessWidget {
     required this.features,
     required this.emphasizeFeatures,
     required this.cta,
+    this.elevated = true,
     super.key,
   });
 
@@ -47,51 +49,80 @@ class TierCardScaffold extends StatelessWidget {
   final List<String> features;
   final bool emphasizeFeatures;
   final Widget cta;
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        SizedBox(
-          height: kTierBadgeSlotHeight,
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: badges ?? const SizedBox.shrink(),
+        if (expand || badges != null) ...[
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: kTierBadgeSlotHeight),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: badges ?? const SizedBox.shrink(),
+            ),
           ),
-        ),
-        SizedBox(height: t.space12),
+          SizedBox(height: t.space12),
+        ],
         Text(
           title,
-          style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: tt.titleLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: t.ink,
+          ),
         ),
         SizedBox(height: t.space4),
-        Text(
-          description,
-          style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: expand ? 36 : 0),
+          child: Text(
+            description,
+            style: tt.bodySmall?.copyWith(color: t.ink3),
+          ),
         ),
         SizedBox(height: t.space16),
-        price,
-        SizedBox(height: t.space4),
-        Text(
-          dailyCredits,
-          style: tt.bodySmall?.copyWith(
-            color: cs.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 42),
+          child: Align(
+            alignment: AlignmentDirectional.bottomStart,
+            child: price,
           ),
         ),
-        if (intervalLine != null) ...[
-          SizedBox(height: t.space12),
-          Text(
-            intervalLine!,
-            style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+        SizedBox(height: t.space8),
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: expand ? 40 : 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                dailyCredits,
+                style: tt.bodySmall?.copyWith(
+                  color: t.ink2,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (intervalLine != null) ...[
+                SizedBox(height: t.space4),
+                Text(
+                  intervalLine!,
+                  style: tt.bodySmall?.copyWith(
+                    color: t.ink3,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
         SizedBox(height: t.space16),
         for (final feature in features) ...[
           TierFeatureBullet(
@@ -106,7 +137,12 @@ class TierCardScaffold extends StatelessWidget {
       ],
     );
 
-    return EnjoyCard(padding: EdgeInsets.all(t.space20), child: body);
+    return EnjoyCard(
+      radius: t.radiusCard,
+      elevated: elevated,
+      padding: EdgeInsets.all(t.space20),
+      child: body,
+    );
   }
 }
 

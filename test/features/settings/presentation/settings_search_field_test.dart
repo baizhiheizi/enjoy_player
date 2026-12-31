@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -52,7 +53,7 @@ void main() {
   });
 
   Future<AppLocalizations> pumpSettingsScreen(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(700, 1400);
+    tester.view.physicalSize = const Size(540, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -157,4 +158,22 @@ void main() {
       }
     },
   );
+
+  testWidgets('clear button is at least 44x44 on compact phone widths', (
+    tester,
+  ) async {
+    await pumpSettingsScreen(tester);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'proxy');
+    await tester.pumpAndSettle();
+
+    final clearFinder = find.byType(EnjoyIconButton);
+    expect(clearFinder, findsOneWidget);
+    final size = tester.getSize(clearFinder);
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(44));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1,8 +1,4 @@
 /// "Usage analytics" opt-out row (ADR-0086).
-///
-/// Persists the device-global capture preference; the analytics provider
-/// observes the preference and applies enable/disable on the vendor — the
-/// preference is the single source of truth.
 library;
 
 import 'dart:async';
@@ -22,26 +18,26 @@ final class AnalyticsCaptureToggleRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final prefAsync = ref.watch(analyticsCapturePrefProvider);
+    final currentValue = prefAsync.value;
+
+    void setEnabled(bool value) => unawaited(
+      ref.read(analyticsCapturePrefProvider.notifier).setEnabled(value),
+    );
+
     return SettingsRow(
       leadingIcon: EnjoyIcons.insights,
       title: l10n.settingsAnalyticsCaptureTitle,
       subtitle: l10n.settingsAnalyticsCaptureSubtitle,
+      enabled: true,
       showChevron: false,
       responsive: false,
-      trailing: ref
-          .watch(analyticsCapturePrefProvider)
-          .when(
-            data: (enabled) => EnjoySwitch(
-              value: enabled,
-              onChanged: (value) => unawaited(
-                ref
-                    .read(analyticsCapturePrefProvider.notifier)
-                    .setEnabled(value),
-              ),
-            ),
-            loading: () => const LoadingIcon(size: 20),
-            error: (_, _) => const SizedBox.shrink(),
-          ),
+      onTap: currentValue == null ? null : () => setEnabled(!currentValue),
+      trailing: prefAsync.when(
+        data: (enabled) => EnjoySwitch(value: enabled, onChanged: setEnabled),
+        loading: () => const LoadingIcon(size: 20),
+        error: (_, _) => const SizedBox.shrink(),
+      ),
     );
   }
 }

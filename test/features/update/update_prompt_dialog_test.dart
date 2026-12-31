@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
 import 'package:enjoy_player/features/update/presentation/update_prompt_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -100,16 +103,24 @@ void main() {
     await _openPrompt(tester);
 
     expect(find.text('Update available'), findsOneWidget);
+    final logo = tester.widget<EnjoyLogo>(find.byType(EnjoyLogo));
+    expect(logo.size, 44);
     await tester.tap(find.text('Update now'));
     await tester.pump();
 
     expect(find.text('Preparing download…'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsNothing);
     expect(find.text('Cancel'), findsOneWidget);
 
     controller.add(const UpdateInstallProgress.downloading(0.25));
     await tester.pump();
-    expect(find.text('Downloading update… 25%'), findsOneWidget);
+    expect(find.text('Downloading update…'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('update-determinate-bar')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows determinate progress and closes after handoff', (
@@ -129,7 +140,12 @@ void main() {
 
     controller.add(const UpdateInstallProgress.downloading(0.8));
     await tester.pump();
-    expect(find.text('Downloading update… 80%'), findsOneWidget);
+    expect(find.text('Downloading update…'), findsOneWidget);
+    expect(find.text('80%'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('update-determinate-bar')),
+      findsOneWidget,
+    );
 
     controller.add(const UpdateInstallProgress.openingInstaller());
     await tester.pump();
@@ -178,6 +194,8 @@ void main() {
       find.text('Download failed. Check your connection and try again.'),
       findsOneWidget,
     );
+    expect(find.byIcon(EnjoyIcons.error), findsOneWidget);
+    expect(find.byKey(const ValueKey('update-progress-well')), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
 
     await tester.tap(find.text('Retry'));
@@ -259,5 +277,59 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Update required'), findsOneWidget);
+  });
+
+  testWidgets(
+    'optional update places dismiss in the top-right close button while keeping 2 footer actions',
+    (tester) async {
+      var dismissed = false;
+      await tester.pumpWidget(
+        _harness(
+          release: _releaseOptional,
+          onApply: () => const Stream<UpdateInstallProgress>.empty(),
+          onDismiss: () {
+            dismissed = true;
+          },
+        ),
+      );
+      await _openPrompt(tester);
+
+      expect(find.text('Later'), findsOneWidget);
+      expect(find.text('Update now'), findsOneWidget);
+      expect(find.text("Don't remind me"), findsNothing);
+      final dismissBtn = find.byKey(const ValueKey('update-prompt-dismiss'));
+      expect(dismissBtn, findsOneWidget);
+
+      await tester.tap(dismissBtn);
+      await tester.pumpAndSettle();
+
+      expect(dismissed, isTrue);
+      expect(find.text('Update available'), findsNothing);
+    },
+  );
+
+  testWidgets('dismiss close button meets 44x44 touch target on phone widths', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _harness(
+        release: _releaseOptional,
+        onApply: () => const Stream<UpdateInstallProgress>.empty(),
+        onDismiss: () {},
+      ),
+    );
+    await _openPrompt(tester);
+
+    final dismissBtn = find.byKey(const ValueKey('update-prompt-dismiss'));
+    expect(dismissBtn, findsOneWidget);
+    final size = tester.getSize(dismissBtn);
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(44));
+    expect(tester.takeException(), isNull);
   });
 }

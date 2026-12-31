@@ -758,7 +758,7 @@
     "description": "Reason shown when a just-recorded file is missing from disk after stopping."
   },
   "hotkeysTitle": "Keyboard shortcuts",
-  "hotkeysHintFooter": "Press Shift+/ (?) to open this list.",
+  "hotkeysHintFooter": "Press {key} to open this list.",
   "hotkeysCustomizedBadge": "Custom",
   "hotkeysSectionKeyboard": "Keyboard shortcuts",
   "hotkeysResetAll": "Reset all shortcuts",
@@ -893,7 +893,6 @@
   "profileMixinNotLinked": "Not linked",
   "profileEditTitle": "Edit profile",
   "profileEditEntry": "Edit profile",
-  "profileEditEntryHint": "Username, avatar, and account IDs",
   "profileChangeAvatar": "Change avatar",
   "profileAvatarTooLarge": "Avatar must be 2 MB or smaller",
   "profileAvatarUnsupportedType": "Avatar must be JPEG, PNG, or WebP",
@@ -1007,8 +1006,7 @@
   "creditsUsageServiceType": "Service",
   "creditsUsageClearFilters": "Clear filters",
   "creditsUsageError": "Could not load usage",
-  "creditsUsageErrorDescription": "Check your network and AI API base URL in Settings.",
-  "creditsUsageRetry": "Retry",
+  "creditsUsageErrorDescription": "Check your network connection and try again.",
   "creditsUsageNoRecords": "No records",
   "creditsUsageNoRecordsWithFilters": "Try changing or clearing filters.",
   "creditsUsageNoRecordsDescription": "Usage will appear here after you use AI features while signed in.",
@@ -1135,6 +1133,10 @@
   "settingsApiBaseUrl": "API base URL",
   "settingsApiBaseUrlHint": "Example: https://enjoy.bot",
   "settingsApiBaseUrlSave": "Save API URL",
+  "settingsApiBaseUrlSaved": "Saved",
+  "@settingsApiBaseUrlSaved": {
+    "description": "Past-tense toast shown after saving an API base URL in Developer settings."
+  },
   "settingsAiApiBaseUrl": "AI API base URL",
   "settingsAiApiBaseUrlHint": "Example: https://enjoy.bot",
   "settingsAiApiBaseUrlSave": "Save AI API URL",
@@ -1404,6 +1406,10 @@
         "type": "int"
       }
     }
+  },
+  "updateDownloadingStatus": "Downloading update…",
+  "@updateDownloadingStatus": {
+    "description": "Status label paired with a right-aligned mono percentage during update download."
   },
   "updateVerifying": "Verifying download…",
   "updateOpeningInstaller": "Opening installer…",
@@ -1701,9 +1707,12 @@
   },
   "subscriptionAutoRenewCancel": "Cancel auto-renew",
   "subscriptionAutoRenewCancelConfirmTitle": "Cancel auto-renew?",
-  "subscriptionAutoRenewCancelConfirmMessage": "You keep Pro until {date}. You will not be charged again for this subscription.",
+  "subscriptionAutoRenewCancelConfirmMessage": "You keep {tier} until {date}. You will not be charged again for this subscription.",
   "@subscriptionAutoRenewCancelConfirmMessage": {
     "placeholders": {
+      "tier": {
+        "type": "String"
+      },
       "date": {
         "type": "String"
       }
@@ -1711,9 +1720,12 @@
   },
   "subscriptionAutoRenewCancelConfirmAction": "Cancel auto-renew",
   "subscriptionAutoRenewCancelKeep": "Keep auto-renew",
-  "subscriptionAutoRenewCancelSuccess": "Auto-renew canceled. Pro remains until {date}.",
+  "subscriptionAutoRenewCancelSuccess": "Auto-renew canceled. {tier} remains until {date}.",
   "@subscriptionAutoRenewCancelSuccess": {
     "placeholders": {
+      "tier": {
+        "type": "String"
+      },
       "date": {
         "type": "String"
       }
@@ -1723,7 +1735,7 @@
   "subscriptionAutoRenewConflict": "You already have an active auto-renew subscription.",
   "subscriptionAutoRenewPlansUnavailable": "Auto-renew plans are not available right now.",
   "subscriptionProMemberTitle": "You're on Pro",
-  "subscriptionAutoRenewEndingSoon": "Auto-renew is off — Pro continues until the date above",
+  "subscriptionAutoRenewEndingSoon": "Auto-renew is off — {tier} continues until the date above",
   "creditsPackagesTitle": "Credits packages",
   "creditsPackagesSubtitle": "One-time permanent credits — not a subscription",
   "creditsPackageBuy": "Buy credits",
@@ -1805,7 +1817,7 @@
   "@assessmentClipUnavailable": {
     "description": "Tooltip when word timing is missing, omitted, or zero duration."
   },
-  "subscriptionTierCatalogDescription": "All tiers include the same AI features. Choose a credit allowance and billing cycle, then pick how you pay.",
+  "subscriptionTierCatalogDescription": "Every tier includes core AI learning tools; paid plans expand daily credits and study exports.",
   "subscriptionTierCatalogRecommended": "Recommended",
   "subscriptionTierCatalogChoosePro": "Choose Pro",
   "subscriptionTierCatalogExtendPro": "Extend Pro",
@@ -1813,17 +1825,6 @@
   "subscriptionTierCatalogExtendLite": "Extend Lite",
   "subscriptionTierCatalogNotSelected": "Downgrade is not available",
   "subscriptionUpgradedToLite": "You're now Lite — enjoy!",
-  "subscriptionTierCatalogSelectedInterval": "{amount} / {unit} — billed via Stripe",
-  "@subscriptionTierCatalogSelectedInterval": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "subscriptionTierCatalogIntervalYearSavings": "Save {percent}%",
   "@subscriptionTierCatalogIntervalYearSavings": {
     "placeholders": {
@@ -2255,6 +2256,58 @@
   "syncEntityVocabulary": "Vocabulary item",
   "@syncEntityVocabulary": {
     "placeholders": {}
+  },
+  "syncEntityVocabularyContext": "Vocabulary context",
+  "@syncEntityVocabularyContext": {
+    "description": "Sync queue entity type label for vocabulary_context."
+  },
+  "syncEntityCraftEntry": "Craft entry",
+  "@syncEntityCraftEntry": {
+    "description": "Sync queue entity type label for craft_entry."
+  },
+  "syncEntityYoutubeTranscript": "YouTube transcript",
+  "@syncEntityYoutubeTranscript": {
+    "description": "Sync queue entity type label for youtube_transcript."
+  },
+  "syncEntityYoutubeSubscription": "Channel subscription",
+  "@syncEntityYoutubeSubscription": {
+    "description": "Sync queue entity type label for youtube_subscription."
+  },
+  "syncActionCreate": "Create",
+  "@syncActionCreate": {
+    "description": "Sync queue action label for create."
+  },
+  "syncActionUpdate": "Update",
+  "@syncActionUpdate": {
+    "description": "Sync queue action label for update."
+  },
+  "syncActionDelete": "Delete",
+  "@syncActionDelete": {
+    "description": "Sync queue action label for delete."
+  },
+  "syncQueueShowingCount": "Showing {shown} of {total}",
+  "@syncQueueShowingCount": {
+    "description": "Footer shown on Sync Status queue card when the list is capped.",
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "syncOfflineNotice": "Offline — pending changes stay queued and will sync automatically when you're back online.",
+  "@syncOfflineNotice": {
+    "description": "Calm banner surfaced on Sync Status when sync is paused offline."
+  },
+  "syncRepullVocabularyConfirmMessage": "Re-download your full vocabulary list from the cloud? Local changes already in the queue are kept.",
+  "@syncRepullVocabularyConfirmMessage": {
+    "description": "Confirmation message before running a full vocabulary re-pull."
+  },
+  "syncQueueErrorDetailTitle": "Sync error details",
+  "@syncQueueErrorDetailTitle": {
+    "description": "Title of the sheet showing full error details for a sync queue item."
   },
   "assessmentMarginOverline": "Pronunciation",
   "assessmentLevelExcellent": "Excellent",
@@ -2916,17 +2969,6 @@
       }
     }
   },
-  "subscriptionTierCatalogSelectedIntervalPlain": "{amount} / {unit}",
-  "@subscriptionTierCatalogSelectedIntervalPlain": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "subscriptionManageBilling": "Manage billing",
   "subscriptionManageInStore": "Manage in {store}",
   "@subscriptionManageInStore": {
@@ -3344,7 +3386,7 @@
   "speechDnaBeforeLabel": "Before",
   "speechDnaAfterLabel": "After",
   "speechDnaPlayAudioTooltip": "Play recording",
-  "speechDnaPauseAudioTooltip": "Pause recording",
+  "speechDnaPauseAudioTooltip": "Pause playback",
   "speechDnaAudioError": "Audio unavailable",
   "speechDnaActionFailed": "Couldn't update checkup. Try again.",
   "speechDnaLoadFailed": "Couldn't load pronunciation checkup.",
@@ -3578,5 +3620,132 @@
     }
   },
   "importBatchCancelling": "Cancelling after current file…",
-  "mediaMoreActionsTooltip": "More options"
+  "mediaMoreActionsTooltip": "More options",
+  "profileGoalRangeError": "Enter a goal between 1 and 480 minutes.",
+  "profileGoalPresetMinutes": "{minutes} min",
+  "@profileGoalPresetMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "profileLanguagesApplyImmediately": "Language changes take effect right away.",
+  "profileSectionGoal": "Practice goal",
+  "profileSectionLanguages": "Languages",
+  "profileCopyId": "Copy Enjoy ID",
+  "profileCopyField": "Copy {field}",
+  "@profileCopyField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "profileHoursUnit": "h",
+  "profileShortMinutesUnit": "m",
+  "profileAvatarFormatHint": "JPEG, PNG, or WebP · 2 MB or smaller",
+  "profileCreditsLowWithPermanent": "Today's credits are almost used up · {count} permanent credits left",
+  "@profileCreditsLowWithPermanent": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "speechDnaRetestScoreInvalid": "Enter a score between 0 and 100.",
+  "speechDnaPlayBeforeAction": "Play before",
+  "speechDnaPlayAfterAction": "Play after",
+  "authRequiredCreditsBody": "Sign in with your Enjoy account to view your AI credits and usage history.",
+  "authRequiredSubscriptionBody": "Sign in with your Enjoy account to view plans and manage your subscription.",
+  "authRequiredProfileBody": "Sign in with your Enjoy account to view and manage your profile and learning preferences.",
+  "authRequiredPronunciationBody": "Sign in with your Enjoy account to view your pronunciation checkups and progress.",
+  "@subscriptionAutoRenewEndingSoon": {
+    "placeholders": {
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "creditsUsageClearDateTooltip": "Clear date",
+  "creditsPackageCreditsUnit": "credits",
+  "creditsPackageUnitValue": "{price} per 100k",
+  "@creditsPackageUnitValue": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionTierCatalogMonthlyEquivalent": "{amount} / month, billed yearly",
+  "@subscriptionTierCatalogMonthlyEquivalent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionPurchaseDecreaseMonths": "Decrease months",
+  "subscriptionPurchaseIncreaseMonths": "Increase months",
+  "@hotkeysHintFooter": {
+    "description": "Footer hint inside HotkeysHelpDialog with dynamic help shortcut",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "hotkeysCaptureConflictNamed": "Already used by {action}",
+  "@hotkeysCaptureConflictNamed": {
+    "description": "Conflict message inside HotkeyCaptureDialog naming the conflicting action",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "hotkeysCaptureCurrentLabel": "Current shortcut",
+  "@hotkeysCaptureCurrentLabel": {
+    "description": "Label above the current shortcut chord inside HotkeyCaptureDialog"
+  },
+  "settingsAiProvidersSpeechKindOpenAiTts": "OpenAI TTS",
+  "@settingsAiProvidersSpeechKindOpenAiTts": {
+    "description": "Vendor segment label for OpenAI-compatible TTS BYOK"
+  },
+  "settingsAiProvidersSelectModelHint": "Select a model",
+  "@settingsAiProvidersSelectModelHint": {
+    "description": "Placeholder hint in the fetched LLM models dropdown"
+  },
+  "settingsAiProvidersTestConnection": "Test connection",
+  "@settingsAiProvidersTestConnection": {
+    "description": "Action button to verify BYOK credentials against the configured endpoint"
+  },
+  "settingsAiProvidersTestConnectionSuccess": "Connection succeeded.",
+  "@settingsAiProvidersTestConnectionSuccess": {
+    "description": "Notice shown when BYOK connection test succeeds"
+  },
+  "settingsAiProvidersTestConnectionFailed": "Connection failed. Check your URL, API key, and settings.",
+  "@settingsAiProvidersTestConnectionFailed": {
+    "description": "Notice shown when BYOK connection test fails"
+  },
+  "aiPlaygroundErrorReadFile": "Could not read file bytes.",
+  "@aiPlaygroundErrorReadFile": {
+    "description": "Error logged when picked audio bytes cannot be read in AI playground"
+  },
+  "aiPlaygroundErrorPickAudioFirst": "Pick an audio file first.",
+  "@aiPlaygroundErrorPickAudioFirst": {
+    "description": "Error logged when running ASR without a picked audio file"
+  },
+  "aiPlaygroundErrorPickAudioForAssessment": "Pick an audio file first; assessment uses the same audio file as ASR.",
+  "@aiPlaygroundErrorPickAudioForAssessment": {
+    "description": "Error logged when running assessment without a picked audio file"
+  },
+  "aiPlaygroundErrorEnterReferenceText": "Enter reference text.",
+  "@aiPlaygroundErrorEnterReferenceText": {
+    "description": "Error logged when running assessment with empty reference text"
+  },
+  "aiPlaygroundOutputEmpty": "Run any modality to see output here.",
+  "@aiPlaygroundOutputEmpty": {
+    "description": "Empty-state caption in the AI playground console"
+  }
 }

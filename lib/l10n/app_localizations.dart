@@ -1841,11 +1841,11 @@ abstract class AppLocalizations {
   /// **'Keyboard shortcuts'**
   String get hotkeysTitle;
 
-  /// No description provided for @hotkeysHintFooter.
+  /// Footer hint inside HotkeysHelpDialog with dynamic help shortcut
   ///
   /// In en, this message translates to:
-  /// **'Press Shift+/ (?) to open this list.'**
-  String get hotkeysHintFooter;
+  /// **'Press {key} to open this list.'**
+  String hotkeysHintFooter(String key);
 
   /// No description provided for @hotkeysCustomizedBadge.
   ///
@@ -2471,12 +2471,6 @@ abstract class AppLocalizations {
   /// **'Edit profile'**
   String get profileEditEntry;
 
-  /// No description provided for @profileEditEntryHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Username, avatar, and account IDs'**
-  String get profileEditEntryHint;
-
   /// No description provided for @profileChangeAvatar.
   ///
   /// In en, this message translates to:
@@ -3020,14 +3014,8 @@ abstract class AppLocalizations {
   /// No description provided for @creditsUsageErrorDescription.
   ///
   /// In en, this message translates to:
-  /// **'Check your network and AI API base URL in Settings.'**
+  /// **'Check your network connection and try again.'**
   String get creditsUsageErrorDescription;
-
-  /// No description provided for @creditsUsageRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get creditsUsageRetry;
 
   /// No description provided for @creditsUsageNoRecords.
   ///
@@ -3418,6 +3406,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save API URL'**
   String get settingsApiBaseUrlSave;
+
+  /// Past-tense toast shown after saving an API base URL in Developer settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get settingsApiBaseUrlSaved;
 
   /// No description provided for @settingsAiApiBaseUrl.
   ///
@@ -4366,6 +4360,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading update… {percent}%'**
   String updateDownloading(int percent);
+
+  /// Status label paired with a right-aligned mono percentage during update download.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update…'**
+  String get updateDownloadingStatus;
 
   /// No description provided for @updateVerifying.
   ///
@@ -5582,8 +5582,8 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionAutoRenewCancelConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'You keep Pro until {date}. You will not be charged again for this subscription.'**
-  String subscriptionAutoRenewCancelConfirmMessage(String date);
+  /// **'You keep {tier} until {date}. You will not be charged again for this subscription.'**
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date);
 
   /// No description provided for @subscriptionAutoRenewCancelConfirmAction.
   ///
@@ -5600,8 +5600,8 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionAutoRenewCancelSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Auto-renew canceled. Pro remains until {date}.'**
-  String subscriptionAutoRenewCancelSuccess(String date);
+  /// **'Auto-renew canceled. {tier} remains until {date}.'**
+  String subscriptionAutoRenewCancelSuccess(String tier, String date);
 
   /// No description provided for @subscriptionAutoRenewCancelFailed.
   ///
@@ -5630,8 +5630,8 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionAutoRenewEndingSoon.
   ///
   /// In en, this message translates to:
-  /// **'Auto-renew is off — Pro continues until the date above'**
-  String get subscriptionAutoRenewEndingSoon;
+  /// **'Auto-renew is off — {tier} continues until the date above'**
+  String subscriptionAutoRenewEndingSoon(String tier);
 
   /// No description provided for @creditsPackagesTitle.
   ///
@@ -5810,7 +5810,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionTierCatalogDescription.
   ///
   /// In en, this message translates to:
-  /// **'All tiers include the same AI features. Choose a credit allowance and billing cycle, then pick how you pay.'**
+  /// **'Every tier includes core AI learning tools; paid plans expand daily credits and study exports.'**
   String get subscriptionTierCatalogDescription;
 
   /// No description provided for @subscriptionTierCatalogRecommended.
@@ -5854,12 +5854,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re now Lite — enjoy!'**
   String get subscriptionUpgradedToLite;
-
-  /// No description provided for @subscriptionTierCatalogSelectedInterval.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} / {unit} — billed via Stripe'**
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit);
 
   /// No description provided for @subscriptionTierCatalogIntervalYearSavings.
   ///
@@ -6487,6 +6481,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vocabulary item'**
   String get syncEntityVocabulary;
+
+  /// Sync queue entity type label for vocabulary_context.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary context'**
+  String get syncEntityVocabularyContext;
+
+  /// Sync queue entity type label for craft_entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft entry'**
+  String get syncEntityCraftEntry;
+
+  /// Sync queue entity type label for youtube_transcript.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube transcript'**
+  String get syncEntityYoutubeTranscript;
+
+  /// Sync queue entity type label for youtube_subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel subscription'**
+  String get syncEntityYoutubeSubscription;
+
+  /// Sync queue action label for create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get syncActionCreate;
+
+  /// Sync queue action label for update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get syncActionUpdate;
+
+  /// Sync queue action label for delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get syncActionDelete;
+
+  /// Footer shown on Sync Status queue card when the list is capped.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String syncQueueShowingCount(String shown, String total);
+
+  /// Calm banner surfaced on Sync Status when sync is paused offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — pending changes stay queued and will sync automatically when you\'re back online.'**
+  String get syncOfflineNotice;
+
+  /// Confirmation message before running a full vocabulary re-pull.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-download your full vocabulary list from the cloud? Local changes already in the queue are kept.'**
+  String get syncRepullVocabularyConfirmMessage;
+
+  /// Title of the sheet showing full error details for a sync queue item.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync error details'**
+  String get syncQueueErrorDetailTitle;
 
   /// No description provided for @assessmentMarginOverline.
   ///
@@ -7628,15 +7688,6 @@ abstract class AppLocalizations {
     String multiplier,
   );
 
-  /// No description provided for @subscriptionTierCatalogSelectedIntervalPlain.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} / {unit}'**
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  );
-
   /// No description provided for @subscriptionManageBilling.
   ///
   /// In en, this message translates to:
@@ -8720,7 +8771,7 @@ abstract class AppLocalizations {
   /// No description provided for @speechDnaPauseAudioTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Pause recording'**
+  /// **'Pause playback'**
   String get speechDnaPauseAudioTooltip;
 
   /// No description provided for @speechDnaAudioError.
@@ -9220,6 +9271,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More options'**
   String get mediaMoreActionsTooltip;
+
+  /// No description provided for @profileGoalRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a goal between 1 and 480 minutes.'**
+  String get profileGoalRangeError;
+
+  /// No description provided for @profileGoalPresetMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String profileGoalPresetMinutes(int minutes);
+
+  /// No description provided for @profileLanguagesApplyImmediately.
+  ///
+  /// In en, this message translates to:
+  /// **'Language changes take effect right away.'**
+  String get profileLanguagesApplyImmediately;
+
+  /// No description provided for @profileSectionGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice goal'**
+  String get profileSectionGoal;
+
+  /// No description provided for @profileSectionLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get profileSectionLanguages;
+
+  /// No description provided for @profileCopyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Enjoy ID'**
+  String get profileCopyId;
+
+  /// No description provided for @profileCopyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {field}'**
+  String profileCopyField(String field);
+
+  /// No description provided for @profileHoursUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get profileHoursUnit;
+
+  /// No description provided for @profileShortMinutesUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get profileShortMinutesUnit;
+
+  /// No description provided for @profileAvatarFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'JPEG, PNG, or WebP · 2 MB or smaller'**
+  String get profileAvatarFormatHint;
+
+  /// No description provided for @profileCreditsLowWithPermanent.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s credits are almost used up · {count} permanent credits left'**
+  String profileCreditsLowWithPermanent(String count);
+
+  /// No description provided for @speechDnaRetestScoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a score between 0 and 100.'**
+  String get speechDnaRetestScoreInvalid;
+
+  /// No description provided for @speechDnaPlayBeforeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play before'**
+  String get speechDnaPlayBeforeAction;
+
+  /// No description provided for @speechDnaPlayAfterAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Play after'**
+  String get speechDnaPlayAfterAction;
+
+  /// No description provided for @authRequiredCreditsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view your AI credits and usage history.'**
+  String get authRequiredCreditsBody;
+
+  /// No description provided for @authRequiredSubscriptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view plans and manage your subscription.'**
+  String get authRequiredSubscriptionBody;
+
+  /// No description provided for @authRequiredProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view and manage your profile and learning preferences.'**
+  String get authRequiredProfileBody;
+
+  /// No description provided for @authRequiredPronunciationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Enjoy account to view your pronunciation checkups and progress.'**
+  String get authRequiredPronunciationBody;
+
+  /// No description provided for @creditsUsageClearDateTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get creditsUsageClearDateTooltip;
+
+  /// No description provided for @creditsPackageCreditsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'credits'**
+  String get creditsPackageCreditsUnit;
+
+  /// No description provided for @creditsPackageUnitValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per 100k'**
+  String creditsPackageUnitValue(String price);
+
+  /// No description provided for @subscriptionTierCatalogMonthlyEquivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / month, billed yearly'**
+  String subscriptionTierCatalogMonthlyEquivalent(String amount);
+
+  /// No description provided for @subscriptionPurchaseDecreaseMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease months'**
+  String get subscriptionPurchaseDecreaseMonths;
+
+  /// No description provided for @subscriptionPurchaseIncreaseMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase months'**
+  String get subscriptionPurchaseIncreaseMonths;
+
+  /// Conflict message inside HotkeyCaptureDialog naming the conflicting action
+  ///
+  /// In en, this message translates to:
+  /// **'Already used by {action}'**
+  String hotkeysCaptureConflictNamed(String action);
+
+  /// Label above the current shortcut chord inside HotkeyCaptureDialog
+  ///
+  /// In en, this message translates to:
+  /// **'Current shortcut'**
+  String get hotkeysCaptureCurrentLabel;
+
+  /// Vendor segment label for OpenAI-compatible TTS BYOK
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI TTS'**
+  String get settingsAiProvidersSpeechKindOpenAiTts;
+
+  /// Placeholder hint in the fetched LLM models dropdown
+  ///
+  /// In en, this message translates to:
+  /// **'Select a model'**
+  String get settingsAiProvidersSelectModelHint;
+
+  /// Action button to verify BYOK credentials against the configured endpoint
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get settingsAiProvidersTestConnection;
+
+  /// Notice shown when BYOK connection test succeeds
+  ///
+  /// In en, this message translates to:
+  /// **'Connection succeeded.'**
+  String get settingsAiProvidersTestConnectionSuccess;
+
+  /// Notice shown when BYOK connection test fails
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed. Check your URL, API key, and settings.'**
+  String get settingsAiProvidersTestConnectionFailed;
+
+  /// Error logged when picked audio bytes cannot be read in AI playground
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read file bytes.'**
+  String get aiPlaygroundErrorReadFile;
+
+  /// Error logged when running ASR without a picked audio file
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an audio file first.'**
+  String get aiPlaygroundErrorPickAudioFirst;
+
+  /// Error logged when running assessment without a picked audio file
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an audio file first; assessment uses the same audio file as ASR.'**
+  String get aiPlaygroundErrorPickAudioForAssessment;
+
+  /// Error logged when running assessment with empty reference text
+  ///
+  /// In en, this message translates to:
+  /// **'Enter reference text.'**
+  String get aiPlaygroundErrorEnterReferenceText;
+
+  /// Empty-state caption in the AI playground console
+  ///
+  /// In en, this message translates to:
+  /// **'Run any modality to see output here.'**
+  String get aiPlaygroundOutputEmpty;
 }
 
 class _AppLocalizationsDelegate

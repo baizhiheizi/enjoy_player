@@ -49,13 +49,19 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   @override
   void initState() {
     super.initState();
-    _name = TextEditingController();
+    _name = TextEditingController()..addListener(_onNameChanged);
   }
 
   @override
   void dispose() {
-    _name.dispose();
+    _name
+      ..removeListener(_onNameChanged)
+      ..dispose();
     super.dispose();
+  }
+
+  void _onNameChanged() {
+    if (mounted) setState(() {});
   }
 
   void _applyProfile(UserProfile p) {
@@ -166,6 +172,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
 
     return EnjoyPage(
       kind: EnjoyPageKind.form,
@@ -188,6 +195,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               : l10n.profileMixinNotLinked;
           final mixinCopyable =
               p.mixinId != null && p.mixinId!.trim().isNotEmpty;
+          final isDirty =
+              _name.text.trim() != p.name || _pendingAvatarBytes != null;
 
           final remoteAvatar = rasterAvatarUrl(p.avatarUrl);
           ImageProvider? rawAvatarImage;
@@ -231,11 +240,24 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                         ),
                       ),
                       SizedBox(width: t.space20),
-                      Flexible(
-                        child: EnjoyButton.secondary(
-                          onPressed: _saving ? null : () => _pickAvatar(l10n),
-                          icon: EnjoyIcons.camera,
-                          child: Text(l10n.profileChangeAvatar),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            EnjoyButton.secondary(
+                              onPressed: _saving
+                                  ? null
+                                  : () => _pickAvatar(l10n),
+                              icon: EnjoyIcons.camera,
+                              child: Text(l10n.profileChangeAvatar),
+                            ),
+                            SizedBox(height: t.space8),
+                            Text(
+                              l10n.profileAvatarFormatHint,
+                              style: tt.bodySmall?.copyWith(color: t.ink3),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -253,10 +275,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   ),
                   SizedBox(height: t.space20),
                   EnjoyCard(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: t.space16,
-                      vertical: t.space4,
-                    ),
+                    padding: EdgeInsets.symmetric(vertical: t.space4),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -278,6 +297,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                           label: l10n.profileFieldMixinId,
                           value: mixinValue,
                           copyable: mixinCopyable,
+                          muted: !mixinCopyable,
                         ),
                       ],
                     ),
@@ -285,6 +305,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   SizedBox(height: t.space32),
                   ProfileFormActions(
                     saving: _saving,
+                    saveEnabled: isDirty,
                     saveLabel: l10n.profileSave,
                     onSave: () => _save(p, l10n),
                   ),

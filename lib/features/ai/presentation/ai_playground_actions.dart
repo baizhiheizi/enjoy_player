@@ -73,7 +73,7 @@ class AiPlaygroundActions {
       bytes = await File(path).readAsBytes();
     }
     if (bytes == null) {
-      output('${l10n.error}: could not read file bytes.', isError: true);
+      output('${l10n.error}: ${l10n.aiPlaygroundErrorReadFile}', isError: true);
       return;
     }
     onPicked(bytes, f.name);
@@ -84,7 +84,10 @@ class AiPlaygroundActions {
     final l10n = AppLocalizations.of(context)!;
     final bytes = inputs.pickedAudio;
     if (bytes == null) {
-      output('${l10n.error}: pick an audio file first.', isError: true);
+      output(
+        '${l10n.error}: ${l10n.aiPlaygroundErrorPickAudioFirst}',
+        isError: true,
+      );
       return;
     }
     await _guard('ASR', () async {
@@ -153,14 +156,17 @@ class AiPlaygroundActions {
     final bytes = inputs.pickedAudio;
     if (bytes == null) {
       output(
-        '${l10n.error}: pick a WAV (or other) file first; assessment uses the same pick as ASR.',
+        '${l10n.error}: ${l10n.aiPlaygroundErrorPickAudioForAssessment}',
         isError: true,
       );
       return;
     }
     final refText = inputs.assessmentReference.text.trim();
     if (refText.isEmpty) {
-      output('${l10n.error}: enter reference text.', isError: true);
+      output(
+        '${l10n.error}: ${l10n.aiPlaygroundErrorEnterReferenceText}',
+        isError: true,
+      );
       return;
     }
     await _guard(

@@ -62,7 +62,7 @@ Widget _themedApp({required List<Override> overrides, required Widget home}) {
 }
 
 /// One harness for both layouts: the width picks the layout (two-pane rail at
-/// ≥900px, phone hub below it), and the override set is identical for both so
+/// ≥660px, phone hub below it), and the override set is identical for both so
 /// a test can compare the two surfaces in one run.
 Widget _settingsHarness(AppDatabase db) {
   return _themedApp(
@@ -146,7 +146,7 @@ void main() {
       final db = AppDatabase(executor: NativeDatabase.memory());
       addTearDown(db.close);
 
-      tester.view.physicalSize = const Size(700, 1400);
+      tester.view.physicalSize = const Size(540, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -186,7 +186,7 @@ void main() {
           .widget<Text>(find.text(_fakeProfile.name))
           .style;
 
-      tester.view.physicalSize = const Size(700, 1400);
+      tester.view.physicalSize = const Size(540, 1400);
       await tester.pumpWidget(_settingsHarness(db));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

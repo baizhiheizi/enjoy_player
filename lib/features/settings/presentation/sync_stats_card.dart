@@ -8,6 +8,7 @@ class _SyncStatsCard extends StatelessWidget {
     required this.onSyncNow,
     required this.onRetryFailed,
     required this.onRepullVocabulary,
+    required this.onRetrySnapshot,
   });
 
   final AsyncValue<String?> lastSyncAsync;
@@ -16,6 +17,7 @@ class _SyncStatsCard extends StatelessWidget {
   final VoidCallback onSyncNow;
   final VoidCallback onRetryFailed;
   final VoidCallback onRepullVocabulary;
+  final VoidCallback onRetrySnapshot;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +71,10 @@ class _SyncStatsCard extends StatelessWidget {
             snapshotAsync.when(
               data: (snap) => _statsAndActions(context, l10n, t, tt, snap),
               loading: () => const SkeletonSettingsList(rowCount: 2),
-              error: (e, _) => Text(l10n.errorGenericLoadFailed),
+              error: (_, _) => ErrorState(
+                message: l10n.errorGenericLoadFailed,
+                onRetry: onRetrySnapshot,
+              ),
             ),
           ],
         ),
@@ -103,13 +108,13 @@ class _SyncStatsCard extends StatelessWidget {
         parsed.year == now.year &&
         parsed.month == now.month &&
         parsed.day == now.day;
+    final dateFmt = parsed.year == now.year
+        ? cachedDateFormat('MMMd', locale)
+        : cachedDateFormat('yMMMd', locale);
     return Text(
       sameDay
           ? l10n.syncLastSyncToday(timeFmt.format(parsed))
-          : (parsed.year == now.year
-                    ? cachedDateFormat('MMMd Hm', locale)
-                    : cachedDateFormat('yMMMd Hm', locale))
-                .format(parsed),
+          : '${dateFmt.format(parsed)} · ${timeFmt.format(parsed)}',
       style: enjoyDisplayStyle(context, size: 24, color: t.ink),
     );
   }
@@ -121,49 +126,69 @@ class _SyncStatsCard extends StatelessWidget {
     TextTheme tt,
     SyncQueueSnapshot snap,
   ) {
-    Widget stat(String figure, String label) => Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: t.ground,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            figure,
-            style: enjoyDisplayStyle(context, size: 30, color: t.ink),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink3),
-          ),
-        ],
-      ),
+    final number = cachedDecimalPattern(
+      Localizations.localeOf(context).toString(),
     );
+
+    Widget stat(String figure, String label, {bool danger = false}) =>
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: ShapeDecoration(
+            color: t.ground,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(
+                color: danger ? t.danger.withValues(alpha: 0.45) : t.line,
+              ),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                figure,
+                style: enjoyDisplayStyle(
+                  context,
+                  size: 30,
+                  color: danger ? t.danger : t.ink,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: tt.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: danger ? t.danger : t.ink3,
+                ),
+              ),
+            ],
+          ),
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: stat(
-                '${snap.retryablePending}',
-                l10n.syncScreenStatRetryable,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: stat(
+                  number.format(snap.retryablePending),
+                  l10n.syncScreenStatRetryable,
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: stat(
-                '${snap.permanentlyFailed}',
-                l10n.syncScreenStatFailed,
+              const SizedBox(width: 12),
+              Expanded(
+                child: stat(
+                  number.format(snap.permanentlyFailed),
+                  l10n.syncScreenStatFailed,
+                  danger: snap.permanentlyFailed > 0,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 20),
         Wrap(
@@ -186,7 +211,7 @@ class _SyncStatsCard extends StatelessWidget {
                 label: l10n.syncScreenRetryFailed,
               ),
             ),
-            EnjoyButton.secondary(
+            EnjoyButton.ghost(
               onPressed: busyAction != null ? null : onRepullVocabulary,
               child: _buttonLabel(
                 busy: busyAction == _SyncAction.repullVocabulary,
@@ -201,6 +226,19 @@ class _SyncStatsCard extends StatelessWidget {
 
   Widget _buttonLabel({required bool busy, required String label}) {
     if (!busy) return Text(label);
-    return const SizedBox(width: 16, height: 16, child: LoadingIcon(size: 16));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Builder(
+          builder: (ctx) => LoadingIcon(
+            size: 15,
+            strokeWidth: 2,
+            color: IconTheme.of(ctx).color ?? EnjoyThemeTokens.of(ctx).ink2,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(label),
+      ],
+    );
   }
 }

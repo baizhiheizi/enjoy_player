@@ -7,10 +7,10 @@ import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
-import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
@@ -138,9 +138,13 @@ void main() {
       expect(find.byType(EnjoyCard), findsNWidgets(7));
       expect(find.byType(EnjoySectionHeader), findsNWidgets(7));
       expect(find.byType(EnjoyIconTile), findsNWidgets(5));
-      expect(find.byType(EnjoyButton), findsNWidgets(7));
+      expect(find.byType(EnjoyButton), findsNWidgets(8));
       expect(find.byType(EnjoyPressable), findsNWidgets(5));
       expect(find.byType(Card), findsNothing);
+      final brandButtons = tester
+          .widgetList<EnjoyButton>(find.byType(EnjoyButton))
+          .where((b) => b.variant == EnjoyButtonVariant.brand);
+      expect(brandButtons, isEmpty);
     });
 
     testWidgets('groups the five modality sections under section headers', (
@@ -206,19 +210,32 @@ void main() {
       );
       expect(
         find.widgetWithText(EnjoyButton, l10n.aiPlaygroundPickAudio),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       expect(
         find.widgetWithText(EnjoyButton, l10n.aiPlaygroundClearOutput),
         findsOneWidget,
       );
+      for (final label in [
+        l10n.aiPlaygroundTranscribe,
+        l10n.aiPlaygroundSendChat,
+        l10n.aiPlaygroundTranslate,
+        l10n.aiPlaygroundDictLookup,
+        l10n.aiPlaygroundAssess,
+      ]) {
+        final btn = tester.widget<EnjoyButton>(
+          find.widgetWithText(EnjoyButton, label),
+        );
+        expect(btn.variant, EnjoyButtonVariant.primary);
+      }
     });
 
     testWidgets('shows the console empty state until a request runs', (
       tester,
     ) async {
       final l10n = await settle(tester, surface: fullPageSurface);
-      expect(find.byType(EnjoyIconOrb), findsOneWidget);
+      expect(find.byType(EnjoyLogoMark), findsOneWidget);
+      expect(find.text(l10n.aiPlaygroundOutputEmpty), findsOneWidget);
       expect(
         tester
             .widget<EnjoyButton>(
@@ -234,7 +251,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fakeLlm.calls, 1);
-      expect(find.byType(EnjoyIconOrb), findsNothing);
+      expect(find.byType(EnjoyLogoMark), findsNothing);
       expect(find.textContaining('fake chat reply'), findsOneWidget);
       expect(
         tester
@@ -251,7 +268,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('fake chat reply'), findsNothing);
-      expect(find.byType(EnjoyIconOrb), findsOneWidget);
+      expect(find.byType(EnjoyLogoMark), findsOneWidget);
     });
 
     testWidgets('appends an error entry when a modality call fails', (
@@ -302,7 +319,7 @@ void main() {
     ) async {
       final l10n = await settle(tester);
       await tester.scrollUntilVisible(
-        find.byType(EnjoyIconOrb),
+        find.byType(EnjoyLogoMark),
         300,
         scrollable: find.byType(Scrollable).first,
       );
@@ -311,7 +328,7 @@ void main() {
         find.widgetWithText(EnjoyButton, l10n.aiPlaygroundClearOutput),
         findsOneWidget,
       );
-      expect(find.byType(EnjoyIconOrb), findsOneWidget);
+      expect(find.byType(EnjoyLogoMark), findsOneWidget);
     });
 
     testWidgets('renders the newest entry first', (tester) async {
@@ -348,9 +365,11 @@ void main() {
       );
 
       await tester.ensureVisible(chatButton);
+      await tester.pumpAndSettle();
       await tester.tap(chatButton);
       await tester.pumpAndSettle();
       await tester.ensureVisible(translateButton);
+      await tester.pumpAndSettle();
       for (var i = 0; i < 206; i++) {
         await tester.tap(translateButton);
         await tester.pumpAndSettle();
@@ -369,7 +388,7 @@ void main() {
       final delegate =
           tester.widget<ListView>(consoleList).childrenDelegate
               as SliverChildBuilderDelegate;
-      expect(delegate.childCount, 200);
+      expect(delegate.childCount, 399);
       expect(find.byType(SelectableText), findsWidgets);
       expect(
         tester.widgetList<SelectableText>(find.byType(SelectableText)).length,

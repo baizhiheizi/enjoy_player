@@ -1,12 +1,7 @@
 /// Discoverable Settings entries — section registry, search matching.
 ///
-/// Pure/UI-free: this file backs the search index, the two-pane rail, and
-/// the single-column default-collapse state (see
-/// docs/features/settings.md). Localized titles/keywords, icons, bodies,
-/// and visibility predicates are resolved separately through the
-/// presentation-layer section specs
-/// (`presentation/settings_section_spec.dart`) so this file has no Flutter
-/// dependency and stays trivially unit-testable.
+/// Pure/UI-free: backs the search index, the two-pane rail, and the
+/// single-column default-collapse state (see docs/features/settings.md).
 library;
 
 /// Stable section identifiers, in Settings hub display order.
@@ -30,14 +25,8 @@ class SettingsEntryDescriptor {
     this.collapsedByDefault = false,
   });
 
-  /// Which section this belongs to (also the rail item id for a header).
   final String sectionId;
-
-  /// `null` for the section header itself; otherwise a stable per-section id.
   final String? rowId;
-
-  /// Whether the *section* starts collapsed in the single-column layout.
-  /// Only meaningful on the header descriptor (`rowId == null`).
   final bool collapsedByDefault;
 
   bool get isSectionHeader => rowId == null;
@@ -52,12 +41,7 @@ class SettingsSearchEntry {
   });
 
   final SettingsEntryDescriptor descriptor;
-
-  /// Resolved display title used both for rendering and for matching.
   final String title;
-
-  /// Extra localized synonyms matched by search but not displayed
-  /// (e.g. "mic" for the Recording row).
   final List<String> keywords;
 
   String get sectionId => descriptor.sectionId;
@@ -66,8 +50,7 @@ class SettingsSearchEntry {
 }
 
 /// Case-insensitive substring match of [query] against each entry's title
-/// and keywords. A blank [query] returns [entries] unfiltered — see
-/// contracts/settings-search.md §1.
+/// and keywords. A blank [query] returns [entries] unfiltered.
 List<SettingsSearchEntry> filterSettingsEntries(
   String query,
   List<SettingsSearchEntry> entries,
@@ -85,16 +68,25 @@ List<SettingsSearchEntry> filterSettingsEntries(
       .toList(growable: false);
 }
 
-/// The single source of truth for what's discoverable in Settings. The
-/// two-pane rail, single-column ordering, default-collapse state, and
-/// search index all derive from this list — see docs/features/settings.md.
-///
-/// Keyboard shortcuts and Developer rows are included unconditionally here;
-/// [SettingsSectionIds.keyboardShortcuts] is hidden on non-desktop platforms
-/// and [SettingsSectionIds.developer] is hidden on release builds by the
-/// presentation layer (FR-005/FR-006), not by this registry.
+/// Single source of truth for what is discoverable in Settings.
 const List<SettingsEntryDescriptor> kSettingsRegistry = [
   SettingsEntryDescriptor(sectionId: SettingsSectionIds.account),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.account,
+    rowId: 'editProfile',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.account,
+    rowId: 'subscription',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.account,
+    rowId: 'creditsUsage',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.account,
+    rowId: 'signOut',
+  ),
   SettingsEntryDescriptor(
     sectionId: SettingsSectionIds.cloudSync,
     collapsedByDefault: true,
@@ -106,6 +98,10 @@ const List<SettingsEntryDescriptor> kSettingsRegistry = [
   SettingsEntryDescriptor(
     sectionId: SettingsSectionIds.appearanceLanguage,
     collapsedByDefault: true,
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.appearanceLanguage,
+    rowId: 'theme',
   ),
   SettingsEntryDescriptor(
     sectionId: SettingsSectionIds.appearanceLanguage,
@@ -178,6 +174,26 @@ const List<SettingsEntryDescriptor> kSettingsRegistry = [
   SettingsEntryDescriptor(
     sectionId: SettingsSectionIds.about,
     collapsedByDefault: true,
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.about,
+    rowId: 'checkForUpdates',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.about,
+    rowId: 'resetProductTips',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.about,
+    rowId: 'diagnosticLogging',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.about,
+    rowId: 'exportDiagnostics',
+  ),
+  SettingsEntryDescriptor(
+    sectionId: SettingsSectionIds.about,
+    rowId: 'openSource',
   ),
   SettingsEntryDescriptor(
     sectionId: SettingsSectionIds.about,

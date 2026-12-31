@@ -6,6 +6,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart'
     as empty_widget;
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/credits/application/credits_usage_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -18,15 +19,10 @@ class PageErrorBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final t = EnjoyThemeTokens.of(context);
-    return Padding(
-      padding: EdgeInsets.all(t.space24),
-      child: empty_widget.EmptyState(
-        title: l10n.creditsUsageError,
-        subtitle: l10n.creditsUsageErrorDescription,
-        action: () => ref.invalidate(creditsUsagePageProvider),
-        actionLabel: l10n.creditsUsageRetry,
-      ),
+    return ErrorState(
+      message:
+          '${l10n.creditsUsageError}\n${l10n.creditsUsageErrorDescription}',
+      onRetry: () => ref.invalidate(creditsUsagePageProvider),
     );
   }
 }

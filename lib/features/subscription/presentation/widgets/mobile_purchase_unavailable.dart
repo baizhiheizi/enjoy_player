@@ -1,6 +1,7 @@
 /// Informational dialog when mobile in-app purchase is not yet available.
 library;
 
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -24,7 +25,7 @@ Future<void> showMobilePurchaseUnavailableDialog(BuildContext context) {
     title: Text(l10n.subscriptionMobilePurchaseTitle),
     content: Text(l10n.subscriptionMobilePurchaseMessage),
     actions: [
-      TextButton(
+      EnjoyButton.primary(
         onPressed: () => Navigator.pop(context),
         child: Text(MaterialLocalizations.of(context).okButtonLabel),
       ),

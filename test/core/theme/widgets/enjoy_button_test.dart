@@ -204,4 +204,29 @@ void main() {
     final text = tester.widget<Text>(find.text('Provider'));
     expect(text.style?.fontWeight, FontWeight.w600);
   });
+
+  testWidgets(
+    'disabled brand button omits gradient so disabled label stays legible',
+    (tester) async {
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        await tester.pumpWidget(
+          _host(
+            brightness: brightness,
+            child: EnjoyButton.brand(
+              onPressed: null,
+              child: const Text('Save'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final gradientBoxes = tester
+            .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+            .where((box) {
+              final dec = box.decoration;
+              return dec is ShapeDecoration && dec.gradient != null;
+            });
+        expect(gradientBoxes, isEmpty);
+      }
+    },
+  );
 }

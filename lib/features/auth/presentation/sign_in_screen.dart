@@ -11,6 +11,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_platform_support.dart';
@@ -71,27 +72,12 @@ class SignInScreen extends ConsumerWidget {
         loading: () => const Center(child: SkeletonAppBootstrap()),
         error: (e, _) => Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: EnjoyThemeTokens.of(context).modalMaxWidth,
-            ),
+            constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
             child: Padding(
-              padding: EdgeInsets.all(t.space32),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(EnjoyIcons.cloudOff, size: 56, color: cs.error),
-                  SizedBox(height: t.space24),
-                  Text(
-                    l10n.errorNetwork,
-                    textAlign: TextAlign.center,
-                    style: tt.titleLarge,
-                  ),
-                  SizedBox(height: t.space24),
-                  EnjoyButton.brand(
-                    onPressed: () => ref.invalidate(authCtrlProvider),
-                    child: Text(l10n.retry),
-                  ),
-                ],
+              padding: EdgeInsets.all(t.space24),
+              child: ErrorState(
+                message: l10n.errorNetwork,
+                onRetry: () => ref.invalidate(authCtrlProvider),
               ),
             ),
           ),
@@ -109,14 +95,18 @@ class _SignInHub extends ConsumerWidget {
     WidgetRef ref,
     Future<void> Function() action,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       await action();
     } on AuthFailure catch (e) {
       if (!context.mounted) return;
-      AppNotice.error(context, e.message);
-    } catch (e) {
+      AppNotice.error(
+        context,
+        e.message.isNotEmpty ? e.message : l10n.errorGenericLoadFailed,
+      );
+    } on Object {
       if (!context.mounted) return;
-      AppNotice.error(context, '$e');
+      AppNotice.error(context, l10n.errorGenericLoadFailed);
     }
   }
 
@@ -127,6 +117,8 @@ class _SignInHub extends ConsumerWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final notifier = ref.read(authCtrlProvider.notifier);
+    final showBrandPanel =
+        MediaQuery.sizeOf(context).width >= kSignInBrandPanelMinWidth;
 
     return Center(
       child: SingleChildScrollView(
@@ -140,34 +132,29 @@ class _SignInHub extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: ShapeDecoration(
-                    color: t.paper,
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(t.radiusXl),
-                      side: BorderSide(color: t.line),
-                    ),
-                    shadows: [
-                      BoxShadow(
-                        color: t.logoEnd.withValues(alpha: 0.35),
-                        blurRadius: 40,
-                        spreadRadius: -6,
-                        offset: const Offset(0, 12),
+                if (!showBrandPanel) ...[
+                  Container(
+                    key: const ValueKey<String>('sign-in-hub-logo'),
+                    width: 72,
+                    height: 72,
+                    decoration: ShapeDecoration(
+                      color: t.paper,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(t.radiusXl),
+                        side: BorderSide(color: t.line),
                       ),
-                      ...t.shadowLift,
-                    ],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SvgPicture.asset(
-                      'assets/logo-light.svg',
-                      fit: BoxFit.contain,
+                      shadows: t.shadowLift,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SvgPicture.asset(
+                        'assets/logo-light.svg',
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
-                ),
-                SizedBox(height: t.space32),
+                  SizedBox(height: t.space32),
+                ],
                 Text(
                   l10n.authSignInTitle,
                   textAlign: TextAlign.center,
@@ -239,10 +226,24 @@ class _SignInHub extends ConsumerWidget {
                 ),
                 SizedBox(height: t.space12),
                 EnjoyButton.ghost(
+                  key: const ValueKey<String>('sign-in-other-options'),
                   expand: true,
                   onPressed: () =>
                       _run(context, ref, notifier.startWebPkceSignIn),
-                  child: Text(l10n.authOtherSignInOptions),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.authOtherSignInOptions,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      SizedBox(width: t.space4),
+                      const Icon(EnjoyIcons.chevronRightDirectional, size: 16),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -256,27 +257,27 @@ class _SignInHub extends ConsumerWidget {
 class EmailEntryScreen extends ConsumerWidget {
   const EmailEntryScreen({super.key});
 
+  void _handleBack(BuildContext context, WidgetRef ref) {
+    ref.read(authCtrlProvider.notifier).cancelSignIn();
+    final router = GoRouter.maybeOf(context);
+    if (router != null && router.canPop()) {
+      router.pop();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final from = router == null
+        ? null
+        : GoRouterState.of(context).uri.queryParameters['from'];
+    router?.go(AppRoutes.signInWithRawFrom(from));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-
     return SignInFlowScaffold(
-      appBar: AppBar(
-        leading: BackButton(
-          onPressed: () {
-            ref.read(authCtrlProvider.notifier).cancelSignIn();
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              final from = GoRouterState.of(context)
-                  .uri
-                  .queryParameters['from'];
-              context.go(AppRoutes.signInWithRawFrom(from));
-            }
-          },
-        ),
-        title: Text(l10n.authContinueWithEmail),
-      ),
+      onBack: () => _handleBack(context, ref),
       child: const EmailOtpSignInFlow(),
     );
   }

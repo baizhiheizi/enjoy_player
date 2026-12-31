@@ -8,20 +8,22 @@ class _SignInBrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final size = compact ? 56.0 : 72.0;
 
     return Center(
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: cs.primaryContainer,
-          borderRadius: BorderRadius.circular(t.radiusXl),
+        decoration: ShapeDecoration(
+          color: t.paper,
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(t.radiusXl),
+            side: BorderSide(color: t.line),
+          ),
+          shadows: t.shadowLift,
         ),
-        clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: EdgeInsets.all(compact ? 10 : 12),
+          padding: EdgeInsets.all(compact ? 12 : 16),
           child: SvgPicture.asset('assets/logo-light.svg', fit: BoxFit.contain),
         ),
       ),
@@ -47,36 +49,44 @@ class _SignInStepCard extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
+    final width = MediaQuery.sizeOf(context).width;
+    final compactPane = width < t.breakpointCompact;
+    final hasDesktopBrandPanel = width >= kSignInBrandPanelMinWidth;
 
-    return EnjoyCard(
-      padding: EdgeInsets.all(t.space24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final body = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!hasDesktopBrandPanel) ...[
           _SignInBrandHeader(compact: compactHeader),
           SizedBox(height: t.space24),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          if (prompt case final prompt?) ...[
-            SizedBox(height: t.space8),
-            Text(
-              prompt,
-              textAlign: TextAlign.center,
-              style: tt.bodyMedium?.copyWith(
-                color: cs.onSurfaceVariant,
-                height: 1.45,
-              ),
-            ),
-            SizedBox(height: t.space24),
-          ] else
-            SizedBox(height: t.space16),
-          ...children,
         ],
-      ),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: tt.titleLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: t.ink,
+          ),
+        ),
+        if (prompt case final prompt?) ...[
+          SizedBox(height: t.space8),
+          Text(
+            prompt,
+            textAlign: TextAlign.center,
+            style: tt.bodyMedium?.copyWith(
+              color: cs.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          SizedBox(height: t.space24),
+        ] else
+          SizedBox(height: t.space16),
+        ...children,
+      ],
     );
+
+    if (compactPane) return body;
+    return EnjoyCard(padding: EdgeInsets.all(t.space24), child: body);
   }
 }

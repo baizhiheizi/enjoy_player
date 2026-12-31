@@ -1,11 +1,14 @@
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_text_highlight.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_audio_button.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_round_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,19 +104,71 @@ void main() {
         final highlightedTexts = [
           for (final rt in richTexts)
             for (final span in _collectLeafSpans(rt.text))
-              if (span.style?.backgroundColor == tokens.originalSoft &&
+              if (span.style?.color == tokens.youInk &&
+                  span.style?.decoration == TextDecoration.underline &&
                   span.style?.fontWeight == FontWeight.w600)
                 span.text,
         ];
         expect(highlightedTexts, ['Think', 'thick']);
+        expect(find.byType(EnjoyCheckbox), findsNWidgets(2));
 
-        await tester.tap(
-          find.byKey(const ValueKey<String>('speech-dna-drill-toggle-3')),
+        final toggleFinder = find.byKey(
+          const ValueKey<String>('speech-dna-drill-toggle-3'),
         );
+        final doneToggleFinder = find.byKey(
+          const ValueKey<String>('speech-dna-drill-toggle-7'),
+        );
+
+        final semanticsHandle = tester.ensureSemantics();
+        try {
+          expect(
+            tester.getSemantics(toggleFinder),
+            matchesSemantics(
+              isButton: true,
+              isEnabled: true,
+              hasEnabledState: true,
+              hasCheckedState: true,
+              isChecked: false,
+              hasTapAction: true,
+              hasFocusAction: true,
+              isFocusable: true,
+              label: 'Mark done',
+            ),
+          );
+          expect(
+            tester.getSemantics(doneToggleFinder),
+            matchesSemantics(
+              isButton: true,
+              isEnabled: true,
+              hasEnabledState: true,
+              hasCheckedState: true,
+              isChecked: true,
+              hasTapAction: true,
+              hasFocusAction: true,
+              isFocusable: true,
+              label: 'Done',
+            ),
+          );
+        } finally {
+          semanticsHandle.dispose();
+        }
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        expect(toggled.map((d) => d.index), [3]);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        expect(toggled.map((d) => d.index), [3, 7]);
+
+        await tester.tap(toggleFinder);
         await tester.pumpAndSettle();
 
-        expect(toggled, hasLength(1));
-        expect(toggled.single.index, 3);
+        expect(toggled.map((d) => d.index), [3, 7, 3]);
       },
     );
 
@@ -160,12 +215,11 @@ void main() {
 
   group('SpeechDnaRoundCard active retest section', () {
     testWidgets(
-      'accepts numeric score, submits null when empty, clamps above 100, and clears on round change',
+      'accepts numeric score, submits null when empty, rejects out-of-range scores, and clears on round change',
       (tester) async {
-        tester.view.physicalSize = const Size(1000, 1800);
+        tester.view.physicalSize = const Size(360, 720);
         tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.reset);
 
         final submitted = <num?>[];
         Widget buildForRound(String roundId) => _wrap(
@@ -188,6 +242,7 @@ void main() {
 
         await tester.pumpWidget(buildForRound('round-1'));
         await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
 
         final fieldFinder = find.byKey(
           const ValueKey<String>('speech-dna-retest-score'),
@@ -211,14 +266,16 @@ void main() {
         await tester.pump();
         await tester.tap(completeFinder);
         await tester.pump();
-        expect(submitted.last, 100);
+        expect(submitted, [null, 84.5]);
+        expect(find.text('Enter a score between 0 and 100.'), findsOneWidget);
 
         await tester.pumpWidget(buildForRound('round-2'));
         await tester.pumpAndSettle();
         expect(tester.widget<TextField>(fieldFinder).controller?.text, '');
+        expect(find.text('Enter a score between 0 and 100.'), findsNothing);
         await tester.tap(completeFinder);
         await tester.pump();
-        expect(submitted, [null, 84.5, 100, null]);
+        expect(submitted, [null, 84.5, null]);
       },
     );
 
@@ -309,12 +366,15 @@ void main() {
           find.byKey(const ValueKey<String>('speech-dna-drill-toggle-0')),
           findsNothing,
         );
-        expect(find.text('Before 58'), findsOneWidget);
-        expect(find.text('After 76'), findsOneWidget);
+        expect(find.text('Before'), findsOneWidget);
+        expect(find.text('58'), findsOneWidget);
+        expect(find.byIcon(EnjoyIcons.arrowRightDirectional), findsOneWidget);
+        expect(find.text('After'), findsOneWidget);
+        expect(find.text('76'), findsOneWidget);
         expect(find.text('+18'), findsOneWidget);
         expect(find.byType(SpeechDnaAudioButton), findsNWidgets(2));
-        expect(find.text('Before'), findsOneWidget);
-        expect(find.text('After'), findsOneWidget);
+        expect(find.text('Play before'), findsOneWidget);
+        expect(find.text('Play after'), findsOneWidget);
       },
     );
 

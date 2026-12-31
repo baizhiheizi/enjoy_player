@@ -1,7 +1,4 @@
-/// Developer row body — API base URL editors + AI playground (debug builds only).
-///
-/// Extracted 1:1 from `settings_screen.dart`'s Developer block. Non-release-
-/// build gating (FR-005) is enforced by the caller, not this widget.
+/// Developer row body — API base URL editors + AI playground (debug builds).
 library;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
@@ -36,6 +33,7 @@ class DeveloperSectionBody extends ConsumerWidget {
             _BaseUrlEditor(
               hint: l10n.settingsApiBaseUrlHint,
               saveLabel: l10n.settingsApiBaseUrlSave,
+              savedNotice: l10n.settingsApiBaseUrlSaved,
               loadUrl: () => ref.read(apiBaseUrlProvider.future),
               saveUrl: (url) =>
                   ref.read(apiBaseUrlProvider.notifier).setBaseUrl(url),
@@ -51,6 +49,7 @@ class DeveloperSectionBody extends ConsumerWidget {
             _BaseUrlEditor(
               hint: l10n.settingsAiApiBaseUrlHint,
               saveLabel: l10n.settingsAiApiBaseUrlSave,
+              savedNotice: l10n.settingsApiBaseUrlSaved,
               loadUrl: () => ref.read(aiApiBaseUrlProvider.future),
               saveUrl: (url) =>
                   ref.read(aiApiBaseUrlProvider.notifier).setBaseUrl(url),
@@ -101,6 +100,7 @@ class _DeveloperDisclosureRowState extends State<_DeveloperDisclosureRow> {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final duration = enjoyMotionDuration(context, t.motionStandard);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,7 +108,7 @@ class _DeveloperDisclosureRowState extends State<_DeveloperDisclosureRow> {
         EnjoyPressable(
           onTap: () => setState(() => _expanded = !_expanded),
           pressedScale: 0.992,
-          borderRadius: BorderRadius.zero,
+          borderRadius: BorderRadius.circular(t.radiusMd),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
@@ -147,7 +147,7 @@ class _DeveloperDisclosureRowState extends State<_DeveloperDisclosureRow> {
                   SizedBox(width: t.space8),
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
-                    duration: t.motionStandard,
+                    duration: duration,
                     curve: Curves.easeOutCubic,
                     child: Icon(
                       EnjoyIcons.chevronDown,
@@ -161,7 +161,7 @@ class _DeveloperDisclosureRowState extends State<_DeveloperDisclosureRow> {
           ),
         ),
         AnimatedSize(
-          duration: t.motionStandard,
+          duration: duration,
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: _expanded
@@ -200,6 +200,7 @@ class _BaseUrlEditor extends ConsumerStatefulWidget {
   const _BaseUrlEditor({
     required this.hint,
     required this.saveLabel,
+    required this.savedNotice,
     required this.loadUrl,
     required this.saveUrl,
     this.resetAction,
@@ -207,10 +208,9 @@ class _BaseUrlEditor extends ConsumerStatefulWidget {
 
   final String hint;
   final String saveLabel;
+  final String savedNotice;
   final Future<String> Function() loadUrl;
   final Future<void> Function(String url) saveUrl;
-
-  /// Use-default/reset affordance; null on variants without an override.
   final _BaseUrlResetAction? resetAction;
 
   @override
@@ -246,7 +246,7 @@ class _BaseUrlEditorState extends ConsumerState<_BaseUrlEditor> {
     try {
       await widget.saveUrl(_controller.text);
       if (mounted) {
-        AppNotice.success(context, widget.saveLabel);
+        AppNotice.success(context, widget.savedNotice);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -261,8 +261,6 @@ class _BaseUrlEditorState extends ConsumerState<_BaseUrlEditor> {
       final url = await widget.loadUrl();
       if (mounted) {
         _controller.text = url;
-      }
-      if (mounted) {
         AppNotice.success(context, action.notice);
       }
     } finally {
@@ -275,8 +273,24 @@ class _BaseUrlEditorState extends ConsumerState<_BaseUrlEditor> {
     final t = EnjoyThemeTokens.of(context);
     final action = widget.resetAction;
     final saveButton = EnjoyButton.primary(
+      size: EnjoyButtonSize.small,
       onPressed: (!_loaded || _saving) ? null : _save,
-      child: _saving ? const LoadingIcon(size: 20) : Text(widget.saveLabel),
+      child: _saving
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Builder(
+                  builder: (ctx) => LoadingIcon(
+                    size: 15,
+                    strokeWidth: 2,
+                    color: IconTheme.of(ctx).color ?? t.onPrimary,
+                  ),
+                ),
+                SizedBox(width: t.space8),
+                Text(widget.saveLabel),
+              ],
+            )
+          : Text(widget.saveLabel),
     );
 
     return Column(
@@ -290,21 +304,19 @@ class _BaseUrlEditorState extends ConsumerState<_BaseUrlEditor> {
           autocorrect: false,
         ),
         SizedBox(height: t.space12),
-        if (action == null)
-          saveButton
-        else
-          Row(
-            children: [
-              Expanded(child: saveButton),
-              SizedBox(width: t.space8),
-              Expanded(
-                child: EnjoyButton.secondary(
-                  onPressed: (!_loaded || _saving) ? null : _reset,
-                  child: Text(action.label),
-                ),
+        Wrap(
+          spacing: t.space8,
+          runSpacing: t.space8,
+          children: [
+            saveButton,
+            if (action != null)
+              EnjoyButton.secondary(
+                size: EnjoyButtonSize.small,
+                onPressed: (!_loaded || _saving) ? null : _reset,
+                child: Text(action.label),
               ),
-            ],
-          ),
+          ],
+        ),
       ],
     );
   }

@@ -3,7 +3,11 @@
 library;
 
 import 'package:enjoy_player/core/notices/app_notice.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_purchase_provider.dart';
@@ -42,6 +46,7 @@ class UnifiedPurchaseSheetBodyState
   late PaymentPath _path;
   late int _months;
   late PaymentProcessor _processor;
+  bool _durationValid = true;
 
   int get _minMonths => widget.initialTier == SubscriptionTier.lite
       ? kSubscriptionSeasonMonths
@@ -85,6 +90,7 @@ class UnifiedPurchaseSheetBodyState
   }
 
   Future<void> _startPrepaidPurchase() async {
+    if (!_durationValid) return;
     final l10n = AppLocalizations.of(context)!;
     try {
       final result = await ref
@@ -113,6 +119,8 @@ class UnifiedPurchaseSheetBodyState
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final isCompact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final plansAsync = ref.watch(subscriptionPlansProvider);
     final busy = ref.watch(subscriptionPurchaseCtrlProvider).isLoading;
     final status = ref.watch(subscriptionStatusViewProvider).value;
@@ -167,21 +175,24 @@ class UnifiedPurchaseSheetBodyState
     );
 
     return SafeArea(
+      top: !isCompact,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             t.space20,
-            t.space16,
+            isCompact ? 0 : t.space20,
             t.space20,
-            t.space24,
+            t.space24 + keyboardInset,
           ),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (isCompact) const PaddedSheetDragHandle(),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
                       child: Text(
@@ -189,19 +200,30 @@ class UnifiedPurchaseSheetBodyState
                           tierLabel,
                           intervalLabel,
                         ),
-                        style: tt.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
+                        style: enjoyDisplayStyle(
+                          context,
+                          size: 24,
+                          color: t.ink,
+                          height: 1.2,
                         ),
                       ),
                     ),
+                    if (!isCompact) ...[
+                      SizedBox(width: t.space12),
+                      EnjoyIconButton(
+                        icon: EnjoyIcons.close,
+                        variant: EnjoyButtonVariant.ghost,
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
                   ],
                 ),
                 SizedBox(height: t.space4),
                 Text(
                   l10n.subscriptionPurchaseModalUnifiedDescription,
-                  style: tt.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                  style: tt.bodyMedium?.copyWith(color: t.ink3),
                 ),
                 SizedBox(height: t.space16),
                 if (hasActiveAutoRenew) ...[
@@ -224,7 +246,12 @@ class UnifiedPurchaseSheetBodyState
                       currency: currency,
                       onChanged: busy
                           ? null
-                          : (path) => setState(() => _path = path),
+                          : (path) => setState(() {
+                              _path = path;
+                              if (path == PaymentPath.autoRenew) {
+                                _durationValid = true;
+                              }
+                            }),
                     );
                   },
                   loading: () => const PlansLoadingPlaceholder(),
@@ -250,11 +277,13 @@ class UnifiedPurchaseSheetBodyState
                       processor: _processor,
                       busy: busy,
                       unitPrice: unitPrice,
-                      totalPrice: prepaidTotal,
+                      totalPrice: _durationValid ? prepaidTotal : null,
                       currency: currency,
                       onMonthsChanged: (m) => setState(() => _months = m),
+                      onDurationValidityChanged: (valid) =>
+                          setState(() => _durationValid = valid),
                       onProcessorChanged: (p) => setState(() => _processor = p),
-                      onContinue: busy || unitPrice == null
+                      onContinue: busy || unitPrice == null || !_durationValid
                           ? null
                           : _startPrepaidPurchase,
                     ),

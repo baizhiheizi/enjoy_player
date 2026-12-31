@@ -68,8 +68,8 @@ void main() {
   });
 
   testWidgets(
-    'tapping the "Contact the developer" row opens a bottom sheet listing '
-    'Email, WeChat, and Mixin',
+    'tapping "Contact the developer" opens a centered dialog on desktop widths '
+    'listing Email, WeChat, and Mixin',
     (tester) async {
       await tester.pumpWidget(_harness(db: db));
       await tester.pumpAndSettle();
@@ -77,18 +77,41 @@ void main() {
         const Locale('en', 'US'),
       );
 
-      expect(find.byType(PaddedSheetDragHandle), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
 
       await tester.tap(find.text(l10n.settingsAboutContactTitle));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
       expect(find.text(l10n.settingsAboutContactEmailLabel), findsOneWidget);
       expect(find.text(l10n.settingsAboutContactWeChatLabel), findsOneWidget);
       expect(find.text(l10n.settingsAboutContactMixinLabel), findsOneWidget);
       expect(find.text(kDeveloperContactEmail), findsOneWidget);
       expect(find.text(kDeveloperContactWeChatId), findsOneWidget);
       expect(find.text(kDeveloperContactMixinId), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'tapping "Contact the developer" opens a bottom sheet on phone widths',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_harness(db: db));
+      await tester.pumpAndSettle();
+      final l10n = await AppLocalizations.delegate.load(
+        const Locale('en', 'US'),
+      );
+
+      await tester.tap(find.text(l10n.settingsAboutContactTitle));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
+      expect(find.text(kDeveloperContactEmail), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

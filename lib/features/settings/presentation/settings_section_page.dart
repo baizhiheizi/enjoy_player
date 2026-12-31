@@ -1,6 +1,4 @@
-/// Drill-in page for one Settings section (phone hub rows, deep links) —
-/// the section body under the shared subpage chrome, mirroring the two-pane
-/// detail pane's Literata title + hint above the card.
+/// Drill-in page for one Settings section (phone hub rows, deep links).
 library;
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
@@ -25,32 +23,29 @@ class SettingsSectionPageScreen extends ConsumerWidget {
 
     return EnjoyPage(
       kind: EnjoyPageKind.hub,
-      title: spec?.title(l10n) ?? l10n.settingsSectionAbout,
+      title: spec?.title(l10n) ?? l10n.settingsTitle,
       showBack: true,
       body: (context, metrics) {
         if (spec == null) {
           return ListView(
-            padding: metrics.padding(bottom: t.space32),
+            padding: metrics.padding(top: t.space16, bottom: t.space32),
             children: [
               Text(
                 l10n.settingsSearchNoResultsTitle,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: t.ink2),
               ),
             ],
           );
         }
         final body = spec.body();
         return ListView(
-          padding: metrics.padding(bottom: t.space32),
+          padding: metrics.padding(top: t.space16, bottom: t.space32),
           children: [
             Text(
               spec.hint(l10n),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                height: 1.4,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: t.ink2, height: 1.4),
             ),
             SizedBox(height: t.space16),
             spec.wrapInCard

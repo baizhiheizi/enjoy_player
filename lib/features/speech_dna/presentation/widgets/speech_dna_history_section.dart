@@ -47,6 +47,7 @@ class SpeechDnaHistorySection extends StatelessWidget {
         else
           EnjoyCard(
             padding: EdgeInsets.zero,
+            clip: true,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -72,72 +73,138 @@ class _HistoryRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final delta = round.effectiveDelta;
     final dateText = formatSpeechDnaDate(round.completedAt, locale);
 
     return Padding(
       key: ValueKey<String>('speech-dna-history-${round.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? t.space16 : t.space20,
+        vertical: t.space16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                formatSpeechDnaPhoneme(round.targetPhoneme),
-                style: enjoyDisplayStyle(context, size: 19, color: t.ink),
+              Expanded(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      formatSpeechDnaPhoneme(round.targetPhoneme),
+                      style: enjoyIpaStyle(
+                        context,
+                        size: 19,
+                        weight: FontWeight.w600,
+                        color: t.ink,
+                      ),
+                    ),
+                    if (dateText.isNotEmpty)
+                      Text(
+                        dateText,
+                        style: tt.bodySmall?.copyWith(color: t.ink3),
+                      ),
+                  ],
+                ),
               ),
-              if (dateText.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Text(dateText, style: tt.bodySmall?.copyWith(color: t.ink3)),
-              ],
-              const Spacer(),
-              if (delta != null)
+              if (delta != null) ...[
+                SizedBox(width: t.space8),
                 EnjoyPillBadge(
                   label: formatSpeechDnaDelta(delta),
                   emphasized: delta > 0,
                 ),
+              ],
             ],
           ),
           if (round.retestSentence case final sentence?) ...[
             const SizedBox(height: 6),
             Text(sentence, style: tt.bodyMedium?.copyWith(color: t.ink2)),
           ],
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Wrap(
-            spacing: 12,
+            spacing: 8,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                '${l10n.speechDnaBeforeLabel} ${formatSpeechDnaScore(round.baselineScore)}',
-                style: enjoyMonoStyle(context, size: 12.5, color: t.ink2),
-              ),
-              Text(
-                '${l10n.speechDnaAfterLabel} ${formatSpeechDnaScore(round.retestScore)}',
-                style: enjoyMonoStyle(
-                  context,
-                  size: 12.5,
-                  weight: FontWeight.w600,
-                  color: t.ink,
-                ),
+              _ScoreProgression(
+                beforeLabel: l10n.speechDnaBeforeLabel,
+                beforeScore: formatSpeechDnaScore(round.baselineScore),
+                afterLabel: l10n.speechDnaAfterLabel,
+                afterScore: formatSpeechDnaScore(round.retestScore),
               ),
               if (round.baselineRecordingUrl case final baselineUrl?)
                 SpeechDnaAudioButton(
                   url: baselineUrl,
-                  label: l10n.speechDnaBeforeLabel,
+                  label: l10n.speechDnaPlayBeforeAction,
                 ),
               if (round.retestRecordingUrl case final retestUrl?)
                 SpeechDnaAudioButton(
                   url: retestUrl,
-                  label: l10n.speechDnaAfterLabel,
+                  label: l10n.speechDnaPlayAfterAction,
                 ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ScoreProgression extends StatelessWidget {
+  const _ScoreProgression({
+    required this.beforeLabel,
+    required this.beforeScore,
+    required this.afterLabel,
+    required this.afterScore,
+  });
+
+  final String beforeLabel;
+  final String beforeScore;
+  final String afterLabel;
+  final String afterScore;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
+    final labelStyle = tt.bodySmall?.copyWith(fontSize: 12.5, color: t.ink3);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(beforeLabel, style: labelStyle),
+        const SizedBox(width: 4),
+        Text(
+          beforeScore,
+          style: enjoyMonoStyle(context, size: 12.5, color: t.ink2),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Icon(
+            EnjoyIcons.arrowRightDirectional,
+            size: 14,
+            color: t.ink3,
+          ),
+        ),
+        Text(afterLabel, style: labelStyle),
+        const SizedBox(width: 4),
+        Text(
+          afterScore,
+          style: enjoyMonoStyle(
+            context,
+            size: 12.5,
+            weight: FontWeight.w600,
+            color: t.ink,
+          ),
+        ),
+      ],
     );
   }
 }

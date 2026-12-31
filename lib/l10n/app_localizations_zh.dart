@@ -80,7 +80,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get librarySearchNoMatchesHint => '没有符合条件的内容。';
 
   @override
-  String get librarySearchHint => '搜索媒体库';
+  String get librarySearchHint => '搜索资料库';
 
   @override
   String get librarySearchClear => '清除搜索';
@@ -939,7 +939,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hotkeysTitle => '键盘快捷键';
 
   @override
-  String get hotkeysHintFooter => '按 Shift+/（?）打开此列表。';
+  String hotkeysHintFooter(String key) {
+    return '按 $key 打开此列表。';
+  }
 
   @override
   String get hotkeysCustomizedBadge => '已自定义';
@@ -975,7 +977,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hotkeysScopeLibrary => '资料库';
 
   @override
-  String get hotkeysScopeCraft => 'Craft';
+  String get hotkeysScopeCraft => '随口练';
 
   @override
   String get hotkeysScopeModal => '弹窗';
@@ -990,7 +992,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hotkeysDescSettings => '打开设置';
 
   @override
-  String get hotkeysDescCraft => '打开 Craft';
+  String get hotkeysDescCraft => '打开随口练';
 
   @override
   String get hotkeysDescTogglePlay => '播放 / 暂停';
@@ -1260,9 +1262,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileEditEntry => '编辑资料';
 
   @override
-  String get profileEditEntryHint => '用户名、头像与账号标识';
-
-  @override
   String get profileChangeAvatar => '更换头像';
 
   @override
@@ -1302,7 +1301,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileSubscriptionFree => '免费';
 
   @override
-  String get profileSubscriptionPro => '专业版';
+  String get profileSubscriptionPro => 'Pro';
 
   @override
   String get profileStatTodayTitle => '今日';
@@ -1320,7 +1319,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileCreditsUsageTile => '积分使用记录';
 
   @override
-  String get profileCreditsUsageSubtitle => '查看 Enjoy AI Worker 上的积分消耗';
+  String get profileCreditsUsageSubtitle => '查看账号的 AI 积分消耗记录';
 
   @override
   String get profileSectionPreferences => '偏好设置';
@@ -1373,13 +1372,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionTierFreePrice => '免费';
 
   @override
-  String get subscriptionTierLiteName => '轻量版';
+  String get subscriptionTierLiteName => 'Lite';
 
   @override
   String get subscriptionTierLiteDescription => '适合每日学习者';
 
   @override
-  String get subscriptionTierProName => '专业版';
+  String get subscriptionTierProName => 'Pro';
 
   @override
   String get subscriptionTierProDescription => '适合认真学习者';
@@ -1538,10 +1537,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creditsUsageError => '无法加载记录';
 
   @override
-  String get creditsUsageErrorDescription => '请检查网络连接及设置中的 AI API 地址。';
-
-  @override
-  String get creditsUsageRetry => '重试';
+  String get creditsUsageErrorDescription => '请检查网络连接后重试。';
 
   @override
   String get creditsUsageNoRecords => '暂无记录';
@@ -1749,6 +1745,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsApiBaseUrlSave => '保存 API 地址';
 
   @override
+  String get settingsApiBaseUrlSaved => '已保存';
+
+  @override
   String get settingsAiApiBaseUrl => 'AI API 基础地址';
 
   @override
@@ -1881,7 +1880,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiPlaygroundIntro =>
-      '使用已保存的基础地址与访问令牌调用 Enjoy API。Flutter 上尚未接入 TTS；登录后发音评测通过原生插件使用 Azure Speech。';
+      '使用 Enjoy Cloud 或「设置 → AI 提供商」中的自备密钥测试各 AI 功能。翻译与词典共用语言模型提供商。';
 
   @override
   String get aiPlaygroundActiveProviders => '当前提供商';
@@ -1941,7 +1940,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aiPlaygroundAssessmentTtsNote =>
-      '本版本暂不提供 TTS（Azure Speech 集成进行中）。';
+      'Enjoy TTS 暂未接入；如需语音合成，请在「AI 提供商」中配置 TTS 自备密钥。发音评测使用上方显示的提供商。';
 
   @override
   String get aiPlaygroundOutput => '输出';
@@ -2098,7 +2097,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String discoverUnsubscribeConfirmMessage(String name) {
-    return '不再关注「$name」？已添加到媒体库的视频会保留。';
+    return '不再关注「$name」？已添加到资料库的视频会保留。';
   }
 
   @override
@@ -2250,6 +2249,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String updateDownloading(int percent) {
     return '正在下载更新… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => '正在下载更新…';
 
   @override
   String get updateVerifying => '正在校验下载…';
@@ -2828,7 +2830,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftFailureTranslate => '无法翻译文本。请重试或切换到直接朗读。';
 
   @override
-  String get libraryProviderCraftBadge => 'Craft';
+  String get libraryProviderCraftBadge => '随口练';
 
   @override
   String get craftScreenTitle => '随口练';
@@ -2885,8 +2887,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionAutoRenewCancelConfirmTitle => '取消自动续订？';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return 'Pro 权益将保留至 $date，之后不会再次扣款。';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return '$tier 权益将保留至 $date，之后不会再次扣款。';
   }
 
   @override
@@ -2896,8 +2898,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => '保持自动续订';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return '已取消自动续订。Pro 权益保留至 $date。';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return '已取消自动续订。$tier 权益保留至 $date。';
   }
 
   @override
@@ -2913,7 +2915,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionProMemberTitle => '你已是 Pro';
 
   @override
-  String get subscriptionAutoRenewEndingSoon => '已关闭自动续订 — Pro 权益保留至上方日期';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return '已关闭自动续订 — $tier 权益保留至上方日期';
+  }
 
   @override
   String get creditsPackagesTitle => '积分包';
@@ -3013,7 +3017,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      '所有方案均包含相同的 AI 功能。选择积分额度与计费周期，下一步选择支付方式。';
+      '所有方案均包含核心 AI 学习工具，付费方案提供更高每日积分额度与闪卡导出等权益。';
 
   @override
   String get subscriptionTierCatalogRecommended => '推荐';
@@ -3035,11 +3039,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => '您已成为 Lite 会员！';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — 通过 Stripe 计费';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -3123,7 +3122,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingTipHomeImportBody => '导入本地文件或 YouTube 视频，开始跟读练习。';
 
   @override
-  String get onboardingTipHomeCraftTitle => 'Craft';
+  String get onboardingTipHomeCraftTitle => '随口练';
 
   @override
   String get onboardingTipHomeCraftBody => '还没有视频时，可以用文字生成练习音频。';
@@ -3170,7 +3169,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsResetProductTipsConfirmBody =>
-      'Craft、导入、字幕与练习相关提示会再次出现。媒体库与账号不受影响。';
+      '随口练、导入、字幕与练习相关提示会再次出现。资料库与账号不受影响。';
 
   @override
   String get settingsResetProductTipsConfirmAction => '重置提示';
@@ -3207,7 +3206,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeContinueAction => '继续';
 
   @override
-  String get homeOpenLibrary => '打开媒体库';
+  String get homeOpenLibrary => '打开资料库';
 
   @override
   String homeContinueLine(int line, int total) {
@@ -3355,7 +3354,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get discoverJustNow => '刚刚';
 
   @override
-  String get discoverAddToLibraryAction => '加入媒体库';
+  String get discoverAddToLibraryAction => '加入资料库';
 
   @override
   String get discoverStripSubscribe => '订阅';
@@ -3410,6 +3409,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => '单词条目';
+
+  @override
+  String get syncEntityVocabularyContext => '词汇语境';
+
+  @override
+  String get syncEntityCraftEntry => '随口练记录';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'YouTube 字幕';
+
+  @override
+  String get syncEntityYoutubeSubscription => '频道订阅';
+
+  @override
+  String get syncActionCreate => '新增';
+
+  @override
+  String get syncActionUpdate => '更新';
+
+  @override
+  String get syncActionDelete => '删除';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return '显示 $shown / 共 $total 项';
+  }
+
+  @override
+  String get syncOfflineNotice => '当前离线 — 待同步更改已保留在队列中，恢复联网后将自动同步。';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      '从云端重新拉取完整生词本？队列中尚未上传的本地更改会保留。';
+
+  @override
+  String get syncQueueErrorDetailTitle => '同步错误详情';
 
   @override
   String get assessmentMarginOverline => '发音评估';
@@ -3830,7 +3865,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAiProvidersCraftCloudNotice =>
-      'Craft（随口练）由 Enjoy Cloud 原生驱动，无需配置自定义密钥。';
+      '随口练由 Enjoy Cloud 原生驱动，无需配置自定义密钥。';
 
   @override
   String craftEchoToday(int count) {
@@ -3869,7 +3904,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftInputPlaceholder => '输入想说的话，或点击紫麦直接说…';
 
   @override
-  String get craftLongTextHint => '长文本将先进入草稿确认，可保存到音频库跟读或提炼重点卡片。';
+  String get craftLongTextHint => '长文本将先进入草稿确认，可保存到资料库跟读或提炼重点卡片。';
 
   @override
   String get craftEmptyTitle => '把此时想说的话，变成脱口而出的地道表达';
@@ -4063,14 +4098,6 @@ class AppLocalizationsZh extends AppLocalizations {
     String multiplier,
   ) {
     return '$count 积分/天（免费版的 $multiplier 倍）';
-  }
-
-  @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
   }
 
   @override
@@ -4298,7 +4325,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeEntryCraftTitle => '有句话想用英语说';
 
   @override
-  String get homeEntryCraftHint => '直接进入 Craft 随口练，无需准备任何视频或音频素材。';
+  String get homeEntryCraftHint => '直接进入随口练，无需准备任何视频或音频素材。';
 
   @override
   String get homeEntryOwnMediaTitle => '导入自己的视频/音频';
@@ -4321,7 +4348,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftUseBorrowedLine => '使用这一句';
 
   @override
-  String get playerMoreCraftCurrentLine => '在 Craft 中练习此句';
+  String get playerMoreCraftCurrentLine => '在随口练中练习此句';
 
   @override
   String get todayFiveOverline => '今日 5 分钟';
@@ -4395,7 +4422,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get todayFiveOpenSample => '打开样片';
 
   @override
-  String get todayFiveOpenInCraft => '在 Craft 中打开';
+  String get todayFiveOpenInCraft => '在随口练中打开';
 
   @override
   String get todayFiveOpenInPlayer => '在播放器中打开';
@@ -4479,7 +4506,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clipSaving => '保存中…';
 
   @override
-  String get clipSavedSuccess => '已保存片段到媒体库。';
+  String get clipSavedSuccess => '已保存片段到资料库。';
 
   @override
   String get clipSaveFailed => '保存片段失败，请重试。';
@@ -4488,10 +4515,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clipSaveFfmpegMissing => '当前设备音频工具不可用。';
 
   @override
-  String get clipSaveSourceUnavailable => '仅支持从本地或云端媒体库文件保存片段。';
+  String get clipSaveSourceUnavailable => '仅支持从本地或云端资料库文件保存片段。';
 
   @override
-  String get clipSaveSignInRequired => '登录后即可保存片段到媒体库。';
+  String get clipSaveSignInRequired => '登录后即可保存片段到资料库。';
 
   @override
   String get remixAction => '换我来说';
@@ -4670,16 +4697,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speechDnaRoundCompletedLabel => '已完成';
 
   @override
-  String get speechDnaSaveToCraftAction => '保存到 Craft';
+  String get speechDnaSaveToCraftAction => '保存到随口练';
 
   @override
-  String get speechDnaSavedToCraft => '已保存到 Craft';
+  String get speechDnaSavedToCraft => '已保存到随口练';
 
   @override
-  String get speechDnaOpenCraftAction => '打开 Craft';
+  String get speechDnaOpenCraftAction => '打开随口练';
 
   @override
-  String get speechDnaSaveToCraftFailed => '无法保存到 Craft，请重试。';
+  String get speechDnaSaveToCraftFailed => '无法保存到随口练，请重试。';
 
   @override
   String get speechDnaHistoryHeading => '前后对比';
@@ -4697,7 +4724,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speechDnaPlayAudioTooltip => '播放录音';
 
   @override
-  String get speechDnaPauseAudioTooltip => '暂停录音';
+  String get speechDnaPauseAudioTooltip => '暂停播放';
 
   @override
   String get speechDnaAudioError => '音频不可用';
@@ -4722,7 +4749,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String craftLiveAsrCreditsEstimate(String credits) {
-    return '约 $credits 额度';
+    return '约 $credits 积分';
   }
 
   @override
@@ -4739,7 +4766,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftDraftReviewLongDescription =>
-      '这段内容超过单张短卡片长度。可翻译保存到音频库跟读，或提炼 3–5 张重点卡片。';
+      '这段内容超过单张短卡片长度。可翻译保存到资料库跟读，或提炼 3–5 张重点卡片。';
 
   @override
   String get craftDraftCleanedLabel => '整理后文稿';
@@ -4782,24 +4809,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String craftEstimateCardCredits(int credits) {
-    return '预计 $credits 额度';
+    return '预计 $credits 积分';
   }
 
   @override
   String craftEstimateLibraryCredits(int credits) {
-    return '音频库跟读：约 $credits 额度';
+    return '资料库音频：约 $credits 积分';
   }
 
   @override
   String craftEstimateExtractCredits(int credits) {
-    return '提炼卡片：约 $credits 额度';
+    return '提炼卡片：约 $credits 积分';
   }
 
   @override
   String get craftDraftConfirmCraftCta => '确认并生成';
 
   @override
-  String get craftDraftTranslateToLibraryCta => '翻译并保存到音频库';
+  String get craftDraftTranslateToLibraryCta => '翻译并保存到资料库';
 
   @override
   String get craftDraftExtractCardsCta => '提炼重点卡片 (3–5)';
@@ -4820,7 +4847,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftTranslatingLongText => '正在翻译长文本…';
 
   @override
-  String get craftSynthesizingLongAudio => '正在为音频库合成语音…';
+  String get craftSynthesizingLongAudio => '正在为资料库合成语音…';
 
   @override
   String craftExtractedCardsSuccess(int count) {
@@ -4980,4 +5007,125 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mediaMoreActionsTooltip => '更多选项';
+
+  @override
+  String get profileGoalRangeError => '请输入 1 到 480 分钟之间的目标。';
+
+  @override
+  String profileGoalPresetMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get profileLanguagesApplyImmediately => '语言设置会立即生效。';
+
+  @override
+  String get profileSectionGoal => '练习目标';
+
+  @override
+  String get profileSectionLanguages => '语言';
+
+  @override
+  String get profileCopyId => '复制 Enjoy ID';
+
+  @override
+  String profileCopyField(String field) {
+    return '复制$field';
+  }
+
+  @override
+  String get profileHoursUnit => '小时';
+
+  @override
+  String get profileShortMinutesUnit => '分';
+
+  @override
+  String get profileAvatarFormatHint => '支持 JPEG、PNG 或 WebP · 不超过 2 MB';
+
+  @override
+  String profileCreditsLowWithPermanent(String count) {
+    return '今日积分即将用完 · 另有 $count 永久积分';
+  }
+
+  @override
+  String get speechDnaRetestScoreInvalid => '请输入 0 到 100 之间的分数。';
+
+  @override
+  String get speechDnaPlayBeforeAction => '听练习前';
+
+  @override
+  String get speechDnaPlayAfterAction => '听练习后';
+
+  @override
+  String get authRequiredCreditsBody => '登录 Enjoy 账号即可查看 AI 积分余额与使用记录。';
+
+  @override
+  String get authRequiredSubscriptionBody => '登录 Enjoy 账号即可查看方案并管理订阅。';
+
+  @override
+  String get authRequiredProfileBody => '登录 Enjoy 账号即可查看并管理你的资料与学习偏好。';
+
+  @override
+  String get authRequiredPronunciationBody => '登录 Enjoy 账号即可查看你的发音体检与进步记录。';
+
+  @override
+  String get creditsUsageClearDateTooltip => '清除日期';
+
+  @override
+  String get creditsPackageCreditsUnit => '积分';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '每 10 万积分 $price';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '折合 $amount / 月，按年计费';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => '减少月数';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => '增加月数';
+
+  @override
+  String hotkeysCaptureConflictNamed(String action) {
+    return '已被「$action」使用';
+  }
+
+  @override
+  String get hotkeysCaptureCurrentLabel => '当前快捷键';
+
+  @override
+  String get settingsAiProvidersSpeechKindOpenAiTts => 'OpenAI TTS';
+
+  @override
+  String get settingsAiProvidersSelectModelHint => '选择模型';
+
+  @override
+  String get settingsAiProvidersTestConnection => '测试连接';
+
+  @override
+  String get settingsAiProvidersTestConnectionSuccess => '连接成功。';
+
+  @override
+  String get settingsAiProvidersTestConnectionFailed => '连接失败，请检查地址、API 密钥和配置。';
+
+  @override
+  String get aiPlaygroundErrorReadFile => '无法读取文件内容。';
+
+  @override
+  String get aiPlaygroundErrorPickAudioFirst => '请先选择音频文件。';
+
+  @override
+  String get aiPlaygroundErrorPickAudioForAssessment =>
+      '请先选择音频文件；发音评测与语音识别共用同一音频。';
+
+  @override
+  String get aiPlaygroundErrorEnterReferenceText => '请输入参考文本。';
+
+  @override
+  String get aiPlaygroundOutputEmpty => '运行任意功能后，结果将显示在此处。';
 }

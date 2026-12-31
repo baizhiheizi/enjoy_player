@@ -6,41 +6,85 @@ import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Window width at which the brand panel joins the form.
-const double kSignInBrandPanelMinWidth = 960;
+const double kSignInBrandPanelMinWidth = 900;
 
 class SignInFlowScaffold extends StatelessWidget {
-  const SignInFlowScaffold({super.key, this.appBar, required this.child});
+  const SignInFlowScaffold({
+    super.key,
+    this.appBar,
+    this.title,
+    this.onBack,
+    required this.child,
+  });
 
   final PreferredSizeWidget? appBar;
+  final String? title;
+  final VoidCallback? onBack;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      backgroundColor: cs.surface,
-      appBar: appBar,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final form = SafeArea(child: child);
-          if (appBar != null ||
-              constraints.maxWidth < kSignInBrandPanelMinWidth) {
-            return form;
-          }
-          return Row(
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide =
+            appBar == null && constraints.maxWidth >= kSignInBrandPanelMinWidth;
+        final resolvedAppBar = wide
+            ? null
+            : appBar ??
+                  (onBack != null
+                      ? EnjoySubpageAppBar(title: title ?? '', onBack: onBack)
+                      : null);
+
+        if (!wide) {
+          return Scaffold(
+            backgroundColor: cs.surface,
+            appBar: resolvedAppBar,
+            body: SafeArea(child: child),
+          );
+        }
+
+        final formColumn = SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (onBack != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      t.space16,
+                      t.space16,
+                      t.space16,
+                      0,
+                    ),
+                    child: EnjoyBackButton(onPressed: onBack!),
+                  ),
+                ),
+              Expanded(child: child),
+            ],
+          ),
+        );
+
+        return Scaffold(
+          backgroundColor: cs.surface,
+          body: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Expanded(flex: 52, child: SignInBrandPanel()),
-              Expanded(flex: 48, child: form),
+              Expanded(flex: 48, child: formColumn),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

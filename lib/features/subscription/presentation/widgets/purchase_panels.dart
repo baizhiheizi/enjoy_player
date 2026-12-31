@@ -33,22 +33,25 @@ class AutoRenewPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final disabled = busy || blocked || plan == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DecoratedBox(
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(t.radiusMd),
+          key: const ValueKey('auto-renew-provider-callout'),
+          decoration: ShapeDecoration(
+            color: t.sunk,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(t.radiusControl),
+              side: BorderSide(color: t.line),
+            ),
           ),
           child: Padding(
             padding: EdgeInsets.all(t.space12),
             child: Text(
               l10n.subscriptionAutoRenewProvider('Stripe'),
-              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+              style: tt.bodySmall?.copyWith(color: t.ink2),
             ),
           ),
         ),
@@ -60,7 +63,7 @@ class AutoRenewPanel extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const LoadingIcon(size: 18, color: Colors.white),
+                    const LoadingIcon(size: 18),
                     SizedBox(width: t.space12),
                     Text(l10n.subscriptionRedirectingToPayment),
                   ],
@@ -84,6 +87,7 @@ class PrepaidPanel extends StatelessWidget {
     required this.onMonthsChanged,
     required this.onProcessorChanged,
     required this.onContinue,
+    this.onDurationValidityChanged,
     this.minMonths = kSubscriptionMinCustomMonths,
     this.currency = 'USD',
     super.key,
@@ -97,6 +101,7 @@ class PrepaidPanel extends StatelessWidget {
   final double? totalPrice;
   final String currency;
   final ValueChanged<int> onMonthsChanged;
+  final ValueChanged<bool>? onDurationValidityChanged;
   final ValueChanged<PaymentProcessor> onProcessorChanged;
   final VoidCallback? onContinue;
 
@@ -104,7 +109,6 @@ class PrepaidPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
     final total = totalPrice;
@@ -116,9 +120,13 @@ class PrepaidPanel extends StatelessWidget {
           minMonths: minMonths,
           enabled: !busy,
           onMonthsChanged: onMonthsChanged,
+          onValidityChanged: onDurationValidityChanged,
         ),
         SizedBox(height: t.space16),
-        Text(l10n.subscriptionPurchasePaymentMethod, style: tt.titleSmall),
+        Text(
+          l10n.subscriptionPurchasePaymentMethod,
+          style: tt.titleSmall?.copyWith(color: t.ink),
+        ),
         SizedBox(height: t.space8),
         PaymentProcessorOption(
           processor: PaymentProcessor.stripe,
@@ -135,16 +143,23 @@ class PrepaidPanel extends StatelessWidget {
         ),
         SizedBox(height: t.space12),
         DecoratedBox(
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(t.radiusMd),
+          key: const ValueKey('prepaid-total-summary'),
+          decoration: ShapeDecoration(
+            color: t.sunk,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(t.radiusControl),
+              side: BorderSide(color: t.line),
+            ),
           ),
           child: Padding(
             padding: EdgeInsets.all(t.space16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(l10n.subscriptionTotalPriceLabel),
+                Text(
+                  l10n.subscriptionTotalPriceLabel,
+                  style: tt.bodyMedium?.copyWith(color: t.ink2),
+                ),
                 Text(
                   l10n.subscriptionTotalPrice(
                     total != null
@@ -155,7 +170,11 @@ class PrepaidPanel extends StatelessWidget {
                           )
                         : '—',
                   ),
-                  style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  style: tt.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),
@@ -165,7 +184,7 @@ class PrepaidPanel extends StatelessWidget {
         EnjoyButton.brand(
           onPressed: onContinue,
           child: busy
-              ? const LoadingIcon(size: 20, color: Colors.white)
+              ? const LoadingIcon(size: 20)
               : Text(l10n.subscriptionContinueToPayment),
         ),
       ],

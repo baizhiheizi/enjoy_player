@@ -5,6 +5,7 @@
 library;
 
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
+import 'package:enjoy_player/core/notices/root_shell_bottom_inset.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -14,11 +15,13 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
+import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
@@ -39,9 +42,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _kCompactPaneWidth = 600;
+const double _kNavValueMaxWidth = 132;
 
-/// The profile view body: hero card, practice stats, account nav card,
-/// unlabeled learning/config sections, and sign-out button.
+/// The profile view body: hero card, practice stats, account nav cards,
+/// and separated sign-out / delete account actions.
 ///
 /// Used exclusively by the Profile tab ([ProfileScreen]). The content is a
 /// scrollable, pull-to-refreshable list sized to the shell body.
@@ -104,12 +108,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
     final auth = ref.watch(authCtrlProvider);
 
     return auth.when(
       data: (state) {
         if (state is! AuthSignedIn) {
-          return Center(child: Text(l10n.authSignInTitle));
+          return const Center(
+            child: AuthRequiredCallout(surface: AuthRequiredSurface.profile),
+          );
         }
         final p = state.profile;
 
@@ -128,11 +135,12 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             credits: _ProfileCreditsCardSlot(),
           ),
           const SizedBox(height: 20),
-          const SpeechDnaProfileEntryCard(),
+          const _ProfileNavSection(
+            rows: [SpeechDnaProfileEntryRow(), _ProfileVocabNavRow()],
+          ),
           const SizedBox(height: 20),
           _ProfileNavSection(
             rows: [
-              const _ProfileVocabNavRow(),
               const _ProfileSubscriptionNavRow(),
               SettingsRow(
                 leadingIcon: EnjoyIcons.receipt,
@@ -145,35 +153,34 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 leadingIcon: EnjoyIcons.tune,
                 title: l10n.profileSectionPreferences,
                 subtitle: l10n.profileSectionPreferencesHint,
-                valueBadge: prefsValue.isEmpty ? null : _RowValue(prefsValue),
+                valueBadge: prefsValue.isEmpty
+                    ? null
+                    : SettingsValuePill(
+                        label: prefsValue,
+                        maxWidth: _kNavValueMaxWidth,
+                      ),
                 onTap: () => context.push(AppRoutes.profilePreferences),
-                responsive: false,
-              ),
-              SettingsRow(
-                leadingIcon: EnjoyIcons.manageAccount,
-                title: l10n.profileEditEntry,
-                subtitle: l10n.profileEditEntryHint,
-                onTap: () => context.push(AppRoutes.profileEdit),
-                responsive: false,
               ),
               const _ProfileSettingsNavRow(),
             ],
           ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              EnjoyButton.secondary(
-                onPressed: _accountActionBusy ? null : _confirmAndSignOut,
-                child: Text(l10n.authSignOut),
-              ),
-              DeleteAccountButton(
-                busy: _deletingAccount,
-                onPressed: _accountActionBusy ? null : _confirmAndDeleteAccount,
-              ),
-            ],
+          SizedBox(height: t.space24),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: EnjoyButton.secondary(
+              onPressed: _accountActionBusy ? null : _confirmAndSignOut,
+              child: Text(l10n.authSignOut),
+            ),
+          ),
+          SizedBox(height: t.space20),
+          Divider(height: 1, thickness: 1, color: t.line),
+          SizedBox(height: t.space12),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: DeleteAccountButton(
+              busy: _deletingAccount,
+              onPressed: _accountActionBusy ? null : _confirmAndDeleteAccount,
+            ),
           ),
         ];
 
@@ -189,7 +196,10 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               onRefresh: _refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: metrics.padding(top: compact ? 16 : 44, bottom: 72),
+                padding: metrics.padding(
+                  top: compact ? 16 : 44,
+                  bottom: rootShellBottomNavClearance(context) + t.space24,
+                ),
                 children: children,
               ),
             );
@@ -197,7 +207,12 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         );
       },
       loading: () => const SkeletonProfile(),
-      error: (e, _) => Center(child: Text(l10n.errorGenericLoadFailed)),
+      error: (e, _) => Center(
+        child: ErrorState(
+          message: l10n.errorGenericLoadFailed,
+          onRetry: _refresh,
+        ),
+      ),
     );
   }
 }
@@ -209,7 +224,7 @@ class _ProfileTopCards extends StatelessWidget {
   final Widget practice;
   final Widget credits;
 
-  static const double _kSplitMinWidth = 640;
+  static const double _kSplitMinWidth = 720;
 
   @override
   Widget build(BuildContext context) {
@@ -225,28 +240,13 @@ class _ProfileTopCards extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: practice),
+              Expanded(flex: 13, child: practice),
               const SizedBox(width: 20),
-              Expanded(child: credits),
+              Expanded(flex: 10, child: credits),
             ],
           ),
         );
       },
-    );
-  }
-}
-
-class _RowValue extends StatelessWidget {
-  const _RowValue(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(fontSize: 13, color: EnjoyThemeTokens.of(context).ink3),
     );
   }
 }
@@ -266,6 +266,7 @@ class _ProfileNavSection extends StatelessWidget {
     }
     return EnjoyCard(
       padding: EdgeInsets.zero,
+      clip: true,
       child: Column(mainAxisSize: MainAxisSize.min, children: children),
     );
   }
@@ -316,7 +317,10 @@ class _ProfileVocabNavRow extends ConsumerWidget {
       title: l10n.vocabularyProfileEntry,
       subtitle: l10n.vocabularyProfileEntryHint,
       valueBadge: dueCount > 0
-          ? _RowValue(l10n.vocabularyReviewDueValue(dueCount))
+          ? SettingsValuePill(
+              label: l10n.vocabularyReviewDueValue(dueCount),
+              maxWidth: _kNavValueMaxWidth,
+            )
           : null,
       onTap: () => context.push(AppRoutes.vocabulary),
       responsive: false,
@@ -336,7 +340,10 @@ class _ProfileSubscriptionNavRow extends ConsumerWidget {
       leadingIconTone: EnjoyIconTileTone.brand,
       title: l10n.profileSubscriptionTile,
       subtitle: l10n.profileSubscriptionSubtitle,
-      valueBadge: _RowValue(subscriptionTierLabel(l10n, tier)),
+      valueBadge: SettingsValuePill(
+        label: subscriptionTierLabel(l10n, tier),
+        maxWidth: _kNavValueMaxWidth,
+      ),
       onTap: () => context.push(kSubscriptionRoutePath),
       responsive: false,
     );

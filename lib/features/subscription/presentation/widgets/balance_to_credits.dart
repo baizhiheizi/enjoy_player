@@ -13,9 +13,11 @@ library;
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -58,8 +60,14 @@ class BalanceToCredits extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final usdLabel = cachedSimpleCurrency(name: 'USD').format(balance);
+    final locale = Localizations.localeOf(context).toString();
+    final usdLabel = cachedSimpleCurrency(
+      locale: locale,
+      name: 'USD',
+    ).format(balance);
     final previewCredits = previewBalanceToCredits(balance);
+    final formattedCredits = cachedDecimalPattern(locale)
+        .format(previewCredits);
 
     return EnjoyCard(
       padding: EdgeInsets.zero,
@@ -70,7 +78,7 @@ class BalanceToCredits extends ConsumerWidget {
             final wide = constraints.maxWidth >= 520;
             final body = _BalanceToCreditsBody(
               usdLabel: usdLabel,
-              previewCredits: previewCredits,
+              formattedCredits: formattedCredits,
               transferable: transferable,
             );
             final cta = _BalanceToCreditsCta(
@@ -112,7 +120,7 @@ class BalanceToCredits extends ConsumerWidget {
         l10n.subscriptionBalanceToCreditsComingSoonMessage(usdLabel),
       ),
       actionsBuilder: (ctx) => [
-        TextButton(
+        EnjoyButton.primary(
           onPressed: () => Navigator.of(ctx).pop(),
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
@@ -124,32 +132,31 @@ class BalanceToCredits extends ConsumerWidget {
 class _BalanceToCreditsBody extends StatelessWidget {
   const _BalanceToCreditsBody({
     required this.usdLabel,
-    required this.previewCredits,
+    required this.formattedCredits,
     required this.transferable,
   });
 
   final String usdLabel;
-  final int previewCredits;
+  final String formattedCredits;
   final bool transferable;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
     final description = transferable
         ? l10n.subscriptionBalanceToCreditsDescriptionWithPreview(
             usdLabel,
-            previewCredits.toString(),
+            formattedCredits,
           )
         : l10n.subscriptionBalanceToCreditsDescriptionEmpty;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _IconBadge(icon: EnjoyIcons.wallet, cs: cs),
+        const _IconBadge(icon: EnjoyIcons.wallet),
         SizedBox(width: t.space12),
         Expanded(
           child: Column(
@@ -164,18 +171,15 @@ class _BalanceToCreditsBody extends StatelessWidget {
                   Text(
                     l10n.subscriptionBalanceToCreditsTitle,
                     style: tt.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
                     ),
                   ),
-                  if (transferable)
-                    _BalanceBadge(label: usdLabel, cs: cs, tt: tt),
+                  if (transferable) _BalanceBadge(label: usdLabel),
                 ],
               ),
               SizedBox(height: t.space4),
-              Text(
-                description,
-                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
+              Text(description, style: tt.bodyMedium?.copyWith(color: t.ink2)),
             ],
           ),
         ),
@@ -202,37 +206,30 @@ class _BalanceToCreditsCta extends StatelessWidget {
 }
 
 class _IconBadge extends StatelessWidget {
-  const _IconBadge({required this.icon, required this.cs});
+  const _IconBadge({required this.icon});
 
   final IconData icon;
-  final ColorScheme cs;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: cs.primaryContainer,
+        color: t.brandSoft,
         borderRadius: BorderRadius.circular(t.radiusFull),
       ),
       child: Padding(
         padding: EdgeInsets.all(t.space12),
-        child: Icon(icon, color: cs.onPrimaryContainer, size: 22),
+        child: Icon(icon, color: t.brandInk, size: 22),
       ),
     );
   }
 }
 
 class _BalanceBadge extends StatelessWidget {
-  const _BalanceBadge({
-    required this.label,
-    required this.cs,
-    required this.tt,
-  });
+  const _BalanceBadge({required this.label});
 
   final String label;
-  final ColorScheme cs;
-  final TextTheme tt;
 
   @override
   Widget build(BuildContext context) {
@@ -240,21 +237,21 @@ class _BalanceBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: ShapeDecoration(
-        color: cs.secondaryContainer,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(t.radiusFull),
-        ),
+        color: t.sunk,
+        shape: StadiumBorder(side: BorderSide(color: t.line)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(EnjoyIcons.savings, size: 12, color: cs.onSecondaryContainer),
+          Icon(EnjoyIcons.savings, size: 12, color: t.ink2),
           const SizedBox(width: 4),
           Text(
             label,
-            style: tt.labelSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: cs.onSecondaryContainer,
+            style: enjoyMonoStyle(
+              context,
+              size: 11.5,
+              weight: FontWeight.w600,
+              color: t.ink2,
             ),
           ),
         ],
@@ -269,55 +266,40 @@ class _BalanceToCreditsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
-    return EnjoyCard(
-      child: Padding(
-        padding: EdgeInsets.all(t.space16),
-        child: Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(t.radiusFull),
-              ),
-            ),
-            SizedBox(width: t.space12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 220,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
+    return SkeletonTickerHost(
+      child: EnjoyCard(
+        child: Padding(
+          padding: EdgeInsets.all(t.space16),
+          child: Row(
+            children: [
+              Skeleton.circle(diameter: 46),
+              SizedBox(width: t.space12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Skeleton.line(
+                      width: 180,
+                      height: 14,
                       borderRadius: BorderRadius.circular(t.radiusSm),
                     ),
-                  ),
-                  SizedBox(height: t.space8),
-                  Container(
-                    width: double.infinity,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
+                    SizedBox(height: t.space8),
+                    Skeleton.line(
+                      width: double.infinity,
+                      height: 10,
                       borderRadius: BorderRadius.circular(t.radiusSm),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox(width: t.space12),
-            Container(
-              width: 140,
-              height: 36,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(t.radiusMd),
+              SizedBox(width: t.space12),
+              Skeleton.line(
+                width: 120,
+                height: 36,
+                borderRadius: BorderRadius.circular(t.radiusControl),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

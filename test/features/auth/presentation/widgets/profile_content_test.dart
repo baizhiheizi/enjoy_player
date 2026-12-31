@@ -187,8 +187,7 @@ void main() {
   });
 
   testWidgets(
-    'free tier at 95% daily credits surfaces the running-low caption and '
-    'upgrade CTA end to end',
+    'free tier at 95% daily credits surfaces running-low caption without duplicate upgrade CTA',
     (tester) async {
       final authCtrl = FakeAuthCtrl.signedIn(profile: _fakeProfile);
       await tester.pumpWidget(
@@ -214,7 +213,8 @@ void main() {
       );
 
       expect(find.text(l10n.profileCreditsRunningLow), findsOneWidget);
-      expect(find.text(l10n.subscriptionUpgradeShort), findsOneWidget);
+      expect(find.text(l10n.subscriptionUpgradeShort), findsNothing);
+      expect(find.text(l10n.profileEditEntry), findsOneWidget);
     },
   );
 

@@ -1,4 +1,5 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/subscription_duration_selector.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -132,39 +133,86 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
     });
 
-    testWidgets('changing the custom field emits clamped months', (
-      tester,
-    ) async {
-      var received = 0;
-      await tester.pumpWidget(
-        _harness(
-          months: 5,
-          onMonthsChanged: (m) => received = m,
-          enabled: true,
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'custom field validates range inline and stepper adjusts cleanly',
+      (tester) async {
+        var received = 0;
+        bool? latestValid;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFF7B61FF),
+              ),
+              useMaterial3: true,
+              extensions: [
+                EnjoyThemeTokens.build(
+                  ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF)),
+                ),
+              ],
+            ),
+            locale: const Locale('en', 'US'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: SubscriptionDurationSelector(
+                  months: 5,
+                  enabled: true,
+                  onMonthsChanged: (m) => received = m,
+                  onValidityChanged: (v) => latestValid = v,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Custom'));
-      await tester.pumpAndSettle();
-      received = 0;
+        await tester.tap(find.text('Custom'));
+        await tester.pumpAndSettle();
+        received = 0;
 
-      await tester.enterText(find.byType(TextField), '99');
-      await tester.pumpAndSettle();
-      expect(received, kSubscriptionMaxCustomMonths);
+        await tester.enterText(find.byType(TextField), '99');
+        await tester.pumpAndSettle();
+        expect(received, 0);
+        expect(latestValid, isFalse);
+        expect(
+          find.byKey(const ValueKey('custom-months-error')),
+          findsOneWidget,
+        );
 
-      received = 0;
-      await tester.enterText(find.byType(TextField), '0');
-      await tester.pumpAndSettle();
-      expect(received, kSubscriptionMinCustomMonths);
+        await tester.enterText(find.byType(TextField), '0');
+        await tester.pumpAndSettle();
+        expect(received, 0);
+        expect(latestValid, isFalse);
 
-      received = 0;
-      await tester.enterText(find.byType(TextField), '');
-      await tester.pumpAndSettle();
-      expect(received, 5);
-    });
+        await tester.enterText(find.byType(TextField), '6');
+        await tester.pumpAndSettle();
+        expect(received, 6);
+        expect(latestValid, isTrue);
+        expect(find.byKey(const ValueKey('custom-months-error')), findsNothing);
 
-    testWidgets('minMonths 3 hides 1 month preset and clamps custom to 3', (
+        final decBtn = tester.widget<EnjoyIconButton>(
+          find.byKey(const ValueKey('custom-months-decrement')),
+        );
+        final incBtn = tester.widget<EnjoyIconButton>(
+          find.byKey(const ValueKey('custom-months-increment')),
+        );
+        expect(decBtn.tooltip, 'Decrease months');
+        expect(incBtn.tooltip, 'Increase months');
+        expect(decBtn.tooltip, isNot(incBtn.tooltip));
+
+        await tester.tap(find.byKey(const ValueKey('custom-months-increment')));
+        await tester.pumpAndSettle();
+        expect(received, 7);
+
+        await tester.tap(find.byKey(const ValueKey('custom-months-decrement')));
+        await tester.pumpAndSettle();
+        expect(received, 6);
+      },
+    );
+
+    testWidgets('minMonths 3 hides 1 month preset and flags <3 as invalid', (
       tester,
     ) async {
       var received = 3;
@@ -190,7 +238,8 @@ void main() {
       received = 0;
       await tester.enterText(find.byType(TextField), '1');
       await tester.pumpAndSettle();
-      expect(received, 3);
+      expect(received, 0);
+      expect(find.byKey(const ValueKey('custom-months-error')), findsOneWidget);
     });
 
     testWidgets(

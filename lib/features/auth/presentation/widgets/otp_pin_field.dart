@@ -2,6 +2,7 @@
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,16 +82,11 @@ class OtpPinFieldState extends State<OtpPinField> {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
     final code = _controller.text;
-    final borderColor = widget.hasError
-        ? cs.error
-        : cs.outlineVariant.withValues(alpha: 0.55);
-    final fillColor = widget.enabled
-        ? cs.surfaceContainerHighest.withValues(alpha: 0.65)
-        : cs.surfaceContainerHighest.withValues(alpha: 0.35);
     final l10n = AppLocalizations.of(context)!;
+    final restBorderColor = widget.hasError ? t.danger : t.line;
+    final focusedBorderColor = widget.hasError ? t.danger : t.brandInk;
+    final restFill = widget.enabled ? t.sunk : t.sunk.withValues(alpha: 0.55);
 
     return Semantics(
       label: l10n.authOtpInputSemantics,
@@ -101,6 +97,7 @@ class OtpPinFieldState extends State<OtpPinField> {
         behavior: HitTestBehavior.opaque,
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final cellHorizontalGap = constraints.maxWidth < 360 ? 3.0 : 4.0;
             return Stack(
               alignment: Alignment.center,
               children: [
@@ -115,29 +112,35 @@ class OtpPinFieldState extends State<OtpPinField> {
                                 code.length == widget.length));
                     return Expanded(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: t.space4),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: cellHorizontalGap,
+                        ),
                         child: AnimatedContainer(
                           duration: enjoyMotionDuration(
                             context,
                             const Duration(milliseconds: 120),
                           ),
-                          height: 52,
+                          height: 54,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: fillColor,
-                            borderRadius: BorderRadius.circular(t.radiusMd),
+                            color: focused ? t.paper : restFill,
+                            borderRadius: BorderRadius.circular(
+                              t.radiusControl,
+                            ),
                             border: Border.all(
-                              color: focused ? cs.primary : borderColor,
+                              color: focused
+                                  ? focusedBorderColor
+                                  : restBorderColor,
                               width: focused ? 2 : 1,
                             ),
                           ),
                           child: Text(
                             digit,
-                            style: tt.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                            style: enjoyMonoStyle(
+                              context,
+                              size: 24,
+                              weight: FontWeight.w600,
+                              color: t.ink,
                             ),
                           ),
                         ),
@@ -146,7 +149,7 @@ class OtpPinFieldState extends State<OtpPinField> {
                   }),
                 ),
                 SizedBox(
-                  height: 52,
+                  height: 54,
                   width: constraints.maxWidth,
                   child: Theme(
                     data: Theme.of(context).copyWith(
@@ -173,6 +176,8 @@ class OtpPinFieldState extends State<OtpPinField> {
                       ],
                       decoration: const InputDecoration(
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         counterText: '',
                         filled: false,
                       ),

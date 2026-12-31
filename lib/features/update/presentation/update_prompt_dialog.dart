@@ -1,9 +1,9 @@
-/// Optional and mandatory update dialogs with Android download progress.
+/// Optional and mandatory update dialogs with download progress.
 library;
 
 import 'dart:async';
 
-import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -68,9 +68,6 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
   UpdateInstallProgress? _progress;
   StreamSubscription<UpdateInstallProgress>? _subscription;
   var _starting = false;
-
-  /// Enables a single programmatic [Navigator.pop] while mandatory prompts keep
-  /// system-back blocked via [PopScope].
   var _allowProgrammaticClose = false;
 
   bool get _mandatory => widget.release.severity == UpdateSeverity.mandatory;
@@ -182,8 +179,9 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
     final notes = widget.release.manifest.notes.trim();
-    final cs = Theme.of(context).colorScheme;
+    final showDismissClose = !_mandatory && !_busy && widget.onDismiss != null;
 
     return PopScope(
       canPop: !_mandatory || _allowProgrammaticClose,
@@ -192,7 +190,21 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const EnjoyLogo(size: 28),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const EnjoyLogo(size: 44),
+                const Spacer(),
+                if (showDismissClose)
+                  EnjoyIconButton(
+                    key: const ValueKey('update-prompt-dismiss'),
+                    icon: EnjoyIcons.close,
+                    variant: EnjoyButtonVariant.ghost,
+                    tooltip: l10n.updateDismiss,
+                    onPressed: () => _closeOptional(after: widget.onDismiss!),
+                  ),
+              ],
+            ),
             SizedBox(height: t.space12),
             Text(
               _mandatory
@@ -203,45 +215,73 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
         ),
         content: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.updateVersionLine(
-                    widget.release.currentVersion,
-                    widget.release.manifest.version,
-                  ),
-                  style: enjoyMonoStyle(context, size: 12.5, color: t.ink2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.updateVersionLine(
+                  widget.release.currentVersion,
+                  widget.release.manifest.version,
                 ),
-                if (notes.isNotEmpty && !_busy && !_failed) ...[
-                  SizedBox(height: t.space12),
-                  Text(notes),
-                ],
-                if (_busy || _failed) ...[
-                  SizedBox(height: t.space16),
-                  DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: t.sunk,
-                      shape: RoundedSuperellipseBorder(
-                        borderRadius: BorderRadius.circular(t.radiusLg),
-                        side: BorderSide(color: t.line),
-                      ),
+                style: tt.bodySmall?.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: t.ink2,
+                ),
+              ),
+              if (notes.isNotEmpty && !_busy && !_failed) ...[
+                SizedBox(height: t.space12),
+                DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: t.ground,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(t.radiusMd),
+                      side: BorderSide(color: t.line),
                     ),
-                    child: Padding(
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 220),
+                    child: SingleChildScrollView(
                       padding: EdgeInsets.all(t.space12),
-                      child: _UpdateProgressBody(
-                        progress: _progress,
-                        l10n: l10n,
-                        colorScheme: cs,
-                        tokens: t,
+                      child: Text(
+                        notes,
+                        style: tt.bodyMedium?.copyWith(
+                          color: t.ink2,
+                          height: 1.48,
+                        ),
                       ),
                     ),
                   ),
-                ],
+                ),
               ],
-            ),
+              if (_busy || _failed) ...[
+                SizedBox(height: t.space16),
+                DecoratedBox(
+                  key: const ValueKey('update-progress-well'),
+                  decoration: ShapeDecoration(
+                    color: t.ground,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(t.radiusLg),
+                      side: BorderSide(
+                        color: _failed
+                            ? t.danger.withValues(alpha: 0.4)
+                            : t.line,
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.all(t.space12),
+                    child: _UpdateProgressBody(
+                      progress: _progress,
+                      l10n: l10n,
+                      tokens: t,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         actions: _buildActions(l10n),
@@ -273,11 +313,6 @@ class _UpdatePromptDialogState extends State<UpdatePromptDialog> {
     }
 
     return [
-      if (!_mandatory && widget.onDismiss != null)
-        EnjoyButton.ghost(
-          onPressed: () => _closeOptional(after: widget.onDismiss!),
-          child: Text(l10n.updateDismiss),
-        ),
       if (!_mandatory)
         EnjoyButton.secondary(
           onPressed: () => _closeOptional(after: widget.onLater),
@@ -292,13 +327,11 @@ class _UpdateProgressBody extends StatelessWidget {
   const _UpdateProgressBody({
     required this.progress,
     required this.l10n,
-    required this.colorScheme,
     required this.tokens,
   });
 
   final UpdateInstallProgress? progress;
   final AppLocalizations l10n;
-  final ColorScheme colorScheme;
   final EnjoyThemeTokens tokens;
 
   @override
@@ -308,48 +341,103 @@ class _UpdateProgressBody extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final t = tokens;
+    final tt = Theme.of(context).textTheme;
+
     if (p.phase == UpdateInstallPhase.failed) {
-      return Text(
-        _failureMessage(l10n, p.failureReason),
-        style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: colorScheme.error),
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(EnjoyIcons.error, size: 18, color: t.danger),
+          ),
+          SizedBox(width: t.space8),
+          Expanded(
+            child: Text(
+              _failureMessage(l10n, p.failureReason),
+              style: tt.bodyMedium?.copyWith(color: t.danger, height: 1.4),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final showDeterminate = p.phase == UpdateInstallPhase.downloading;
+    if (showDeterminate) {
+      final fraction = (p.percent ?? 0).clamp(0.0, 1.0);
+      final pct = (fraction * 100).round().clamp(0, 100);
+      return Semantics(
+        label: l10n.updateDownloading(pct),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.updateDownloadingStatus,
+                    style: tt.bodyMedium?.copyWith(color: t.ink),
+                  ),
+                ),
+                SizedBox(width: t.space8),
+                Text(
+                  '$pct%',
+                  style: enjoyMonoStyle(
+                    context,
+                    size: 12.5,
+                    weight: FontWeight.w600,
+                    color: t.ink2,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: t.space12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: Container(
+                key: const ValueKey('update-determinate-bar'),
+                height: 6,
+                color: t.sunk,
+                alignment: AlignmentDirectional.centerStart,
+                child: FractionallySizedBox(
+                  widthFactor: fraction,
+                  heightFactor: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: t.logo),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
     final statusText = switch (p.phase) {
       UpdateInstallPhase.preparing => l10n.updatePreparing,
-      UpdateInstallPhase.downloading => l10n.updateDownloading(
-        ((p.percent ?? 0) * 100).round().clamp(0, 100),
-      ),
       UpdateInstallPhase.verifying => l10n.updateVerifying,
       UpdateInstallPhase.openingInstaller => l10n.updateOpeningInstaller,
       UpdateInstallPhase.completed => l10n.updateOpeningInstaller,
       UpdateInstallPhase.canceled => l10n.updatePreparing,
+      UpdateInstallPhase.downloading => l10n.updateDownloadingStatus,
       UpdateInstallPhase.failed => l10n.updateErrorGeneric,
     };
-
-    final showDeterminate = p.phase == UpdateInstallPhase.downloading;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            if (!showDeterminate) ...[
-              const LoadingIcon(size: 18),
-              SizedBox(width: tokens.space12),
-            ],
-            Expanded(child: Text(statusText)),
-          ],
-        ),
-        if (showDeterminate) ...[
-          SizedBox(height: tokens.space12),
-          LinearProgressIndicator(value: (p.percent ?? 0).clamp(0.0, 1.0)),
-        ] else if (p.phase == UpdateInstallPhase.preparing ||
+        Text(statusText, style: tt.bodyMedium?.copyWith(color: t.ink)),
+        if (p.phase == UpdateInstallPhase.preparing ||
             p.phase == UpdateInstallPhase.verifying ||
             p.phase == UpdateInstallPhase.openingInstaller) ...[
-          SizedBox(height: tokens.space12),
-          const LinearProgressIndicator(),
+          SizedBox(height: t.space12),
+          LinearProgressIndicator(
+            minHeight: 5,
+            backgroundColor: t.sunk,
+            color: t.brandInk,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ],
       ],
     );

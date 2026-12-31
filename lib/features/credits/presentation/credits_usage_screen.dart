@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 export 'package:enjoy_player/features/credits/presentation/credits_usage_filters.dart'
     show
         FiltersGroup,
+        formatPickedCreditsUsageDate,
         hasActiveCreditsUsageFilters,
         kCreditsUsageServiceTypeValues,
         pickCreditsUsageDate;
@@ -85,7 +86,10 @@ class _CreditsUsageBody extends ConsumerWidget {
                     page: page,
                   ),
                   loading: () => const SliverToBoxAdapter(
-                    child: CreditsUsageLoadingList(),
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 14),
+                      child: CreditsUsageLoadingList(),
+                    ),
                   ),
                   error: (Object e, StackTrace s) =>
                       const SliverToBoxAdapter(child: PageErrorBody()),

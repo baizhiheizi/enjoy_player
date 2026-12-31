@@ -75,7 +75,8 @@ class CreditsCtaButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final label = Text(creditsCtaLabel(l10n));
     return switch (style) {
-      CreditsCtaStyle.text => TextButton(
+      CreditsCtaStyle.text => EnjoyButton.ghost(
+        size: EnjoyButtonSize.small,
         onPressed: () => context.push(kSubscriptionRoutePath),
         child: label,
       ),

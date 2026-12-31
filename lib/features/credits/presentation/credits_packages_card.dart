@@ -8,14 +8,12 @@ import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/typography.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_pill_badge.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
+import 'package:enjoy_player/features/credits/presentation/credits_package_tile.dart';
 import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
@@ -27,6 +25,8 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:material_ui/material_ui.dart';
+
+const double _kPackageRowMinWidth = 640;
 
 class CreditsPackagesCard extends ConsumerWidget {
   const CreditsPackagesCard({super.key});
@@ -113,6 +113,24 @@ class CreditsPackagesCard extends ConsumerWidget {
     };
   }
 
+  String? _unitValueLabel(
+    AppLocalizations l10n, {
+    required num? amount,
+    required int credits,
+    required String? currency,
+    required String locale,
+  }) {
+    if (amount == null || amount <= 0 || credits <= 0) return null;
+    final per100k = amount / (credits / 100000);
+    if (!per100k.isFinite || per100k <= 0) return null;
+    final formatted = formatCurrencyAmount(
+      per100k,
+      currency: currency,
+      locale: locale,
+    );
+    return l10n.creditsPackageUnitValue(formatted);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
@@ -161,25 +179,8 @@ class CreditsPackagesCard extends ConsumerWidget {
                   ],
                 ),
                 summaryAsync.maybeWhen(
-                  data: (s) => Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: ShapeDecoration(
-                      color: t.brandSoft,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(
-                      l10n.creditsPermanentAvailable(
-                        number.format(s.permanentAvailable),
-                      ),
-                      style: enjoyMonoStyle(
-                        context,
-                        size: 13,
-                        color: t.brandInk,
-                      ),
-                    ),
+                  data: (s) => PermanentCreditsPill(
+                    countLabel: number.format(s.permanentAvailable),
                   ),
                   orElse: () => const SizedBox.shrink(),
                 ),
@@ -192,13 +193,20 @@ class CreditsPackagesCard extends ConsumerWidget {
                   .when(
                     skipLoadingOnReload: true,
                     data: (products) {
-                      final tiles = [
+                      final specs = <CreditsPackageSpec>[
                         for (final sku in kIapConsumableSkus)
                           if (products[sku.productId] case final product?)
-                            _PackageTile(
+                            CreditsPackageSpec(
                               name: _skuLabel(l10n, sku),
                               credits: number.format(sku.credits),
                               price: product.price,
+                              unitValue: _unitValueLabel(
+                                l10n,
+                                amount: product.rawPrice,
+                                credits: sku.credits,
+                                currency: product.currencyCode,
+                                locale: locale,
+                              ),
                               bonusPercent: sku.bonusPercent,
                               recommended: sku.recommended,
                               busy: busy,
@@ -207,12 +215,12 @@ class CreditsPackagesCard extends ConsumerWidget {
                               ),
                             ),
                       ];
-                      if (tiles.isEmpty) {
+                      if (specs.isEmpty) {
                         return PlansUnavailableView(
                           onRetry: () => ref.invalidate(storeProductsProvider),
                         );
                       }
-                      return _buildTilesGrid(tiles);
+                      return _buildTilesGrid(specs);
                     },
                     loading: () => const Center(child: LoadingIcon(size: 24)),
                     error: (_, _) => PlansUnavailableView(
@@ -226,11 +234,18 @@ class CreditsPackagesCard extends ConsumerWidget {
                     skipLoadingOnReload: true,
                     data: (packages) => _buildTilesGrid([
                       for (final pkg in packages)
-                        _PackageTile(
+                        CreditsPackageSpec(
                           name: pkg.name,
                           credits: number.format(pkg.credits),
                           price: formatCurrencyAmountString(
                             pkg.amount,
+                            currency: pkg.currency,
+                            locale: locale,
+                          ),
+                          unitValue: _unitValueLabel(
+                            l10n,
+                            amount: num.tryParse(pkg.amount.trim()),
+                            credits: pkg.credits,
                             currency: pkg.currency,
                             locale: locale,
                           ),
@@ -241,7 +256,9 @@ class CreditsPackagesCard extends ConsumerWidget {
                         ),
                     ]),
                     loading: () => const Center(child: LoadingIcon(size: 24)),
-                    error: (_, _) => const SizedBox.shrink(),
+                    error: (_, _) => PlansUnavailableView(
+                      onRetry: () => ref.invalidate(creditsPackagesProvider),
+                    ),
                   ),
           ],
         ),
@@ -249,150 +266,32 @@ class CreditsPackagesCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildTilesGrid(List<Widget> tiles) {
+  Widget _buildTilesGrid(List<CreditsPackageSpec> specs) {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < _kPackageRowMinWidth) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, tile) in tiles.indexed) ...[
+              for (final (i, spec) in specs.indexed) ...[
                 if (i > 0) const SizedBox(height: 12),
-                tile,
+                CreditsPackageTile(spec: spec, stacked: false),
               ],
             ],
           );
         }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (i, tile) in tiles.indexed) ...[
-              if (i > 0) const SizedBox(width: 12),
-              Expanded(child: tile),
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, spec) in specs.indexed) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(child: CreditsPackageTile(spec: spec, stacked: true)),
+              ],
             ],
-          ],
+          ),
         );
       },
-    );
-  }
-}
-
-const double _kPackageRowMinWidth = 600;
-
-class _PackageTile extends StatelessWidget {
-  const _PackageTile({
-    required this.credits,
-    required this.price,
-    required this.busy,
-    required this.onBuy,
-    this.name,
-    this.bonusPercent,
-    this.recommended = false,
-  });
-
-  final String? name;
-  final String credits;
-  final String price;
-  final int? bonusPercent;
-  final bool recommended;
-  final bool busy;
-  final VoidCallback onBuy;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    final hasName = name != null && name!.trim().isNotEmpty;
-    final hasBonus = bonusPercent != null && bonusPercent! > 0;
-    final hasHeader = hasName || recommended || hasBonus;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: ShapeDecoration(
-        color: t.paper,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: recommended ? cs.primary : t.line,
-            width: recommended ? 1.5 : 1,
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (hasHeader) ...[
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (hasName)
-                  Text(
-                    name!,
-                    style: tt.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: t.ink,
-                    ),
-                  ),
-                if (recommended)
-                  EnjoyPillBadge(
-                    label: l10n.subscriptionTierCatalogRecommended,
-                    fillWidth: true,
-                  ),
-                if (hasBonus)
-                  EnjoyPillBadge(
-                    label: l10n.creditsPackageBonusBadge(
-                      bonusPercent.toString(),
-                    ),
-                    fillWidth: true,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        credits,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: enjoyDisplayStyle(
-                          context,
-                          size: 26,
-                          color: t.ink,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      price,
-                      style: enjoyMonoStyle(context, size: 12.5, color: t.ink3),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              EnjoyButton.secondary(
-                size: EnjoyButtonSize.small,
-                onPressed: busy ? null : onBuy,
-                child: Text(l10n.creditsPackageBuy),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

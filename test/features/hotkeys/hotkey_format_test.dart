@@ -1,4 +1,5 @@
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_format.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -174,6 +175,14 @@ void main() {
 
     test('shift+slash special case joins to "?"', () {
       expect(formatHotkeyForDisplay('shift+slash'), '?');
+    });
+  });
+
+  group('hotkeyDisplayTokens (macOS glyphs)', () {
+    test('uses ⌘, ⇧, ⌥ glyphs on macOS', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(hotkeyDisplayTokens('ctrl+shift+alt+k'), ['⌘', '⇧', '⌥', 'K']);
     });
   });
 }

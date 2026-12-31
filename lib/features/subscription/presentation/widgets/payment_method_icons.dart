@@ -40,7 +40,7 @@ class PaymentMethodIcon extends StatelessWidget {
 </svg>''',
     PaymentMethodIconKind.googlePay: '''
 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-  <rect width="24" height="24" rx="6" fill="#fff"/>
+  <rect x="0.5" y="0.5" width="23" height="23" rx="5.5" fill="#fff" stroke="#E3E6EB" stroke-width="1"/>
   <path d="M12 12.2v2.4h3.4c-.15.85-.62 1.56-1.32 2.04l2.14 1.66C17.4 16.98 18 15.3 18 13.5c0-.44-.04-.86-.12-1.28H12z" fill="#4285F4"/>
   <path d="M7.2 14.34l-.72.55-2.1 1.63C6.08 18.86 8.82 20.5 12 20.5c2.02 0 3.72-.67 4.96-1.82l-2.14-1.66c-.6.4-1.36.64-2.22.64-1.7 0-3.14-1.15-3.66-2.7z" fill="#34A853"/>
   <path d="M4.38 7.66C3.54 9.08 3 10.72 3 12.5s.54 3.42 1.38 4.84l2.82-2.18C6.62 14.3 6.5 13.42 6.5 12.5s.12-1.8.7-2.66L4.38 7.66z" fill="#FBBC05"/>

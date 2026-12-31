@@ -13,6 +13,7 @@ import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_commands.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
+import 'package:enjoy_player/features/hotkeys/presentation/hotkey_capture_dialog.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_focus_policy.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.dart';
 import 'package:flutter/services.dart';
@@ -48,6 +49,7 @@ class _AppHotkeysKeyboardListenerState
   bool _onKey(KeyEvent event) {
     if (!mounted) return false;
     if (event is! KeyDownEvent) return false;
+    if (hotkeyCaptureActive.value) return false;
     if (primaryFocusBlocksGlobalHotkeys()) return false;
 
     return dispatchHotkey(

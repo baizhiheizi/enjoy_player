@@ -15,10 +15,10 @@ import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/auth_required_callout.dart';
@@ -108,26 +108,42 @@ class _SubscriptionBody extends ConsumerWidget {
             ],
           );
         },
-        loading: () => ListView(
-          padding: pad,
-          children: [
-            Skeleton.line(width: double.infinity, height: 120),
-            SizedBox(height: t.space16),
-            Skeleton.line(width: double.infinity, height: 160),
-            SizedBox(height: t.space16),
-            Skeleton.line(width: double.infinity, height: 280),
-          ],
+        loading: () => SkeletonTickerHost(
+          child: ListView(
+            padding: pad,
+            children: [
+              Skeleton.line(
+                width: double.infinity,
+                height: 112,
+                borderRadius: BorderRadius.circular(t.radiusCard),
+              ),
+              SizedBox(height: t.space16),
+              Skeleton.line(
+                width: double.infinity,
+                height: 160,
+                borderRadius: BorderRadius.circular(t.radiusCard),
+              ),
+              SizedBox(height: t.space16),
+              Skeleton.line(
+                width: double.infinity,
+                height: 280,
+                borderRadius: BorderRadius.circular(t.radiusCard),
+              ),
+            ],
+          ),
         ),
-        error: (e, _) => ListView(
-          padding: pad,
-          children: [
-            Text(l10n.subscriptionErrorLoading),
-            SizedBox(height: t.space8),
-            Text(l10n.errorGenericLoadFailed),
-            SizedBox(height: t.space16),
-            EnjoyButton.brand(
-              onPressed: () => ref.invalidate(subscriptionStatusProvider),
-              child: Text(l10n.retry),
+        error: (e, _) => CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: pad,
+              sliver: SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorState(
+                  message:
+                      '${l10n.subscriptionErrorLoading}\n${l10n.errorGenericLoadFailed}',
+                  onRetry: () => ref.invalidate(subscriptionStatusProvider),
+                ),
+              ),
             ),
           ],
         ),
@@ -146,6 +162,7 @@ class _PackagesLinkCard extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     return EnjoyCard(
+      clip: true,
       child: EnjoyPressable(
         onTap: () => context.push(kCreditsRoutePath),
         borderRadius: BorderRadius.circular(t.radiusCard),

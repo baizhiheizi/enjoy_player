@@ -188,7 +188,7 @@ void main() {
         expect(harness.outputLines.single.isError, isTrue);
         expect(
           harness.outputLines.single.text,
-          '${l10n.error}: pick an audio file first.',
+          '${l10n.error}: ${l10n.aiPlaygroundErrorPickAudioFirst}',
         );
       },
     );
@@ -204,7 +204,7 @@ void main() {
         expect(harness.outputLines.single.isError, isTrue);
         expect(
           harness.outputLines.single.text,
-          contains('pick a WAV (or other) file first'),
+          '${l10n.error}: ${l10n.aiPlaygroundErrorPickAudioForAssessment}',
         );
         expect(harness.outputLines.single.text, startsWith(l10n.error));
       },
@@ -225,7 +225,7 @@ void main() {
         expect(harness.outputLines.single.isError, isTrue);
         expect(
           harness.outputLines.single.text,
-          '${l10n.error}: enter reference text.',
+          '${l10n.error}: ${l10n.aiPlaygroundErrorEnterReferenceText}',
         );
       },
     );
