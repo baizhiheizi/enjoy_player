@@ -2,7 +2,6 @@
 /// highlight groups (toggle snap, group seeking, and Echo boundary locking).
 library;
 
-import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -94,6 +93,7 @@ Future<HighlightToggleOutcome> toggleHighlightFilterForSession({
   final mediaId = session.mediaId;
   final provider = mediaHighlightsCtrlProvider(mediaId);
   final ctrl = ref.read(provider.notifier);
+  ctrl.invalidateIfLinesChanged(primaryLines);
   final current = ref.read(provider);
   final echo = ref.read(echoModeProvider);
 
@@ -138,21 +138,18 @@ Future<HighlightToggleOutcome> toggleHighlightFilterForSession({
 
   final liveSession = ref.read(playerControllerProvider);
   final liveEcho = ref.read(echoModeProvider);
-  final activeCue = liveEcho.active && liveEcho.startLineIndex >= 0
-      ? liveEcho.startLineIndex
-      : indexOfActiveLine(
-          primaryLines,
-          liveSession?.currentTimeSeconds ?? session.currentTimeSeconds,
-        );
-  final snapped = ctrl.enableFilterAtCue(
-    activeCue < 0 ? 0 : activeCue,
-    lineCount: primaryLines.length,
-  );
-  if (snapped == null) return HighlightToggleOutcome.empty;
-
-  final startSec = primaryLines[snapped.startCueIndex].startSeconds;
-  final endSec = primaryLines[snapped.endCueIndex].endSeconds;
+  final now = liveSession?.currentTimeSeconds ?? session.currentTimeSeconds;
   if (liveEcho.active) {
+    final anchorCue = liveEcho.startLineIndex >= 0
+        ? liveEcho.startLineIndex
+        : 0;
+    final snapped = ctrl.enableFilterAtCue(
+      anchorCue,
+      lineCount: primaryLines.length,
+    );
+    if (snapped == null) return HighlightToggleOutcome.empty;
+    final startSec = primaryLines[snapped.startCueIndex].startSeconds;
+    final endSec = primaryLines[snapped.endCueIndex].endSeconds;
     ref
         .read(echoModeProvider.notifier)
         .activate(
@@ -161,7 +158,6 @@ Future<HighlightToggleOutcome> toggleHighlightFilterForSession({
           startTimeSeconds: startSec,
           endTimeSeconds: endSec,
         );
-    final now = liveSession?.currentTimeSeconds ?? session.currentTimeSeconds;
     if (now < startSec || now >= endSec) {
       await ref
           .read(playerControllerProvider.notifier)
@@ -170,7 +166,14 @@ Future<HighlightToggleOutcome> toggleHighlightFilterForSession({
             echoWindowForSeekClamp: (start: startSec, end: endSec),
           );
     }
-  } else if (!snapped.containsCue(activeCue)) {
+    return HighlightToggleOutcome.enabled;
+  }
+
+  final snapped = ctrl.enableFilterAtTime(now, lineCount: primaryLines.length);
+  if (snapped == null) return HighlightToggleOutcome.empty;
+  final nowMs = (now * 1000).round();
+  if (!snapped.containsMs(nowMs)) {
+    final startSec = primaryLines[snapped.startCueIndex].startSeconds;
     await ref.read(playerControllerProvider.notifier).seekToSeconds(startSec);
   }
   return HighlightToggleOutcome.enabled;

@@ -88,10 +88,11 @@ class HighlightGapSkipper {
     _pausedAtLastEnd = false;
   }
 
-  void onManualSeek(double targetSeconds) {
+  void onManualSeek(double targetSeconds, {bool syncGroup = true}) {
     _gate.cancel();
     _prevPositionSeconds = targetSeconds;
     _pausedAtLastEnd = false;
+    if (!syncGroup) return;
     final mediaId = getSession()?.mediaId;
     if (mediaId == null) return;
     final provider = mediaHighlightsCtrlProvider(mediaId);

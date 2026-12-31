@@ -27,6 +27,28 @@ enum HighlightToggleOutcome {
   failed,
 }
 
+String highlightLinesFingerprint(List<TranscriptLine> lines) {
+  var h1 = 0x811c9dc5;
+  var h2 = 0x00001505;
+  void mix(int value) {
+    h1 = ((h1 ^ value) * 0x01000193) & 0xffffffff;
+    h2 = (((h2 << 5) + h2) + value) & 0xffffffff;
+  }
+
+  mix(lines.length);
+  for (final line in lines) {
+    mix(line.startMs);
+    mix(line.durationMs);
+    final text = line.text;
+    mix(text.length);
+    for (var i = 0; i < text.length; i++) {
+      mix(text.codeUnitAt(i));
+    }
+  }
+  return '${lines.length}:${h1.toRadixString(16).padLeft(8, '0')}'
+      '${h2.toRadixString(16).padLeft(8, '0')}';
+}
+
 int snapHighlightSegmentIndex({
   required List<MediaHighlightSegment> segments,
   required int cueIndex,
@@ -65,6 +87,7 @@ final class MediaHighlightsState {
     this.requiresSignIn = false,
     this.response,
     this.segments = const <MediaHighlightSegment>[],
+    this.linesFingerprint,
     this.activeGroupIndex = 0,
     this.noteExpanded = false,
   });
@@ -75,6 +98,7 @@ final class MediaHighlightsState {
   final bool requiresSignIn;
   final MediaHighlightsResponse? response;
   final List<MediaHighlightSegment> segments;
+  final String? linesFingerprint;
   final int activeGroupIndex;
   final bool noteExpanded;
 
@@ -120,6 +144,8 @@ final class MediaHighlightsState {
     MediaHighlightsResponse? response,
     bool clearResponse = false,
     List<MediaHighlightSegment>? segments,
+    String? linesFingerprint,
+    bool clearLinesFingerprint = false,
     int? activeGroupIndex,
     bool? noteExpanded,
   }) => MediaHighlightsState(
@@ -129,6 +155,9 @@ final class MediaHighlightsState {
     requiresSignIn: requiresSignIn ?? this.requiresSignIn,
     response: clearResponse ? null : (response ?? this.response),
     segments: segments ?? this.segments,
+    linesFingerprint: clearLinesFingerprint
+        ? null
+        : (linesFingerprint ?? this.linesFingerprint),
     activeGroupIndex: activeGroupIndex ?? this.activeGroupIndex,
     noteExpanded: noteExpanded ?? this.noteExpanded,
   );
@@ -143,6 +172,7 @@ final class MediaHighlightsState {
           other.requiresSignIn == requiresSignIn &&
           other.response == response &&
           listEquals(other.segments, segments) &&
+          other.linesFingerprint == linesFingerprint &&
           other.activeGroupIndex == activeGroupIndex &&
           other.noteExpanded == noteExpanded;
 
@@ -154,6 +184,7 @@ final class MediaHighlightsState {
     requiresSignIn,
     response,
     Object.hashAll(segments),
+    linesFingerprint,
     activeGroupIndex,
     noteExpanded,
   );
@@ -169,11 +200,39 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
 
   final String mediaId;
   int _requestGen = 0;
+  String? _inFlightFingerprint;
 
   @override
   MediaHighlightsState build() {
-    ref.onDispose(() => _requestGen++);
+    ref.onDispose(() {
+      _requestGen++;
+      _inFlightFingerprint = null;
+    });
     return const MediaHighlightsState();
+  }
+
+  bool invalidateIfLinesChanged(List<TranscriptLine> primaryLines) {
+    final fingerprint = primaryLines.isEmpty
+        ? null
+        : highlightLinesFingerprint(primaryLines);
+    final staleResponse =
+        state.linesFingerprint != null && state.linesFingerprint != fingerprint;
+    final staleInFlight =
+        _inFlightFingerprint != null && _inFlightFingerprint != fingerprint;
+    if (!staleResponse && !staleInFlight) return false;
+    _requestGen++;
+    _inFlightFingerprint = null;
+    state = state.copyWith(
+      filterEnabled: false,
+      isLoading: false,
+      hasError: false,
+      clearResponse: true,
+      segments: const <MediaHighlightSegment>[],
+      clearLinesFingerprint: true,
+      activeGroupIndex: 0,
+      noteExpanded: false,
+    );
+    return true;
   }
 
   Future<HighlightToggleOutcome> load({
@@ -183,6 +242,8 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
   }) async {
     final userId = ref.read(accountSessionCtrlProvider).userId;
     if (userId == null || userId.isEmpty) {
+      _requestGen++;
+      _inFlightFingerprint = null;
       state = state.copyWith(
         isLoading: false,
         hasError: false,
@@ -192,6 +253,8 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
       return HighlightToggleOutcome.signInRequired;
     }
     if (primaryLines.isEmpty) {
+      _requestGen++;
+      _inFlightFingerprint = null;
       state = state.copyWith(
         isLoading: false,
         hasError: false,
@@ -199,13 +262,16 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
         filterEnabled: false,
         clearResponse: true,
         segments: const <MediaHighlightSegment>[],
+        clearLinesFingerprint: true,
         activeGroupIndex: 0,
         noteExpanded: false,
       );
       return HighlightToggleOutcome.empty;
     }
 
+    final fingerprint = highlightLinesFingerprint(primaryLines);
     final gen = ++_requestGen;
+    _inFlightFingerprint = fingerprint;
     state = state.copyWith(
       isLoading: true,
       hasError: false,
@@ -237,9 +303,12 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
             nativeLanguage: nativeLanguage,
             lines: inputs,
           );
-      if (!ref.mounted || gen != _requestGen) {
+      if (!ref.mounted ||
+          gen != _requestGen ||
+          _inFlightFingerprint != fingerprint) {
         return HighlightToggleOutcome.loading;
       }
+      _inFlightFingerprint = null;
       final grounded = groundMediaHighlightSegments(
         response.segments,
         primaryLines.length,
@@ -250,6 +319,7 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
         requiresSignIn: false,
         response: response,
         segments: grounded,
+        linesFingerprint: fingerprint,
         activeGroupIndex: 0,
         noteExpanded: false,
       );
@@ -258,9 +328,12 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
           : HighlightToggleOutcome.enabled;
     } on Object catch (e, st) {
       _log.warning('highlights load failed for $mediaId: $e', e, st);
-      if (!ref.mounted || gen != _requestGen) {
+      if (!ref.mounted ||
+          gen != _requestGen ||
+          _inFlightFingerprint != fingerprint) {
         return HighlightToggleOutcome.loading;
       }
+      _inFlightFingerprint = null;
       state = state.copyWith(
         isLoading: false,
         hasError: true,
@@ -268,6 +341,33 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
       );
       return HighlightToggleOutcome.failed;
     }
+  }
+
+  MediaHighlightSegment? enableFilterAtTime(
+    double seconds, {
+    required int lineCount,
+  }) {
+    final grounded = groundMediaHighlightSegments(state.segments, lineCount);
+    if (grounded.isEmpty) {
+      state = state.copyWith(
+        filterEnabled: false,
+        segments: grounded,
+        activeGroupIndex: 0,
+        noteExpanded: false,
+      );
+      return null;
+    }
+    final snapped = snapHighlightSegmentIndexForTime(
+      segments: grounded,
+      seconds: seconds,
+    );
+    state = state.copyWith(
+      filterEnabled: true,
+      segments: grounded,
+      activeGroupIndex: snapped,
+      noteExpanded: false,
+    );
+    return grounded[snapped];
   }
 
   MediaHighlightSegment? enableFilterAtCue(
