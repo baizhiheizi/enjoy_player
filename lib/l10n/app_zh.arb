@@ -2008,5 +2008,6 @@
   "craftDraftLimitReachedNotice": "录音已达时长上限，已自动停止。",
   "highlightsClipModeAction": "剪辑",
   "transcriptJumpToCurrentLine": "回到当前句",
-  "remixAudioGenerating": "正在生成音频…"
+  "remixAudioGenerating": "正在生成音频…",
+  "practicePosterPreviewSubtitle": "保存或分享包含跟读金句与练习统计的海报卡片。"
 }

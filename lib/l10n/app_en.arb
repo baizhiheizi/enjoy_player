@@ -3467,5 +3467,9 @@
   "craftDraftLimitReachedNotice": "Recording reached the time limit and stopped automatically.",
   "highlightsClipModeAction": "Clip",
   "transcriptJumpToCurrentLine": "Jump to current line",
-  "remixAudioGenerating": "Generating audio…"
+  "remixAudioGenerating": "Generating audio…",
+  "practicePosterPreviewSubtitle": "Save or share a poster card of your shadow-reading quote and practice stats.",
+  "@practicePosterPreviewSubtitle": {
+    "description": "Subtitle inside the desktop share practice poster preview modal."
+  }
 }

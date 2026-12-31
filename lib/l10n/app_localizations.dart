@@ -9058,6 +9058,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Generating audio…'**
   String get remixAudioGenerating;
+
+  /// Subtitle inside the desktop share practice poster preview modal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or share a poster card of your shadow-reading quote and practice stats.'**
+  String get practicePosterPreviewSubtitle;
 }
 
 class _AppLocalizationsDelegate

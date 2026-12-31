@@ -27,7 +27,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _kDesktopPosterModalWidth = 760;
+const double _kDesktopPosterModalWidth = 640;
 const double _kDesktopPosterColumnWidth = 300;
 const double _kDesktopTwoColumnMinWidth = 560;
 
@@ -346,7 +346,7 @@ class _PracticePosterPreviewSheetState
                         ),
                         SizedBox(height: t.space8),
                         Text(
-                          l10n.shadowReadingHint,
+                          l10n.practicePosterPreviewSubtitle,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: t.ink2, height: 1.55),
                         ),

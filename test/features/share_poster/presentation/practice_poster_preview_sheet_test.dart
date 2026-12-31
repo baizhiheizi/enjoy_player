@@ -366,6 +366,12 @@ void main() {
     expect(find.byType(Dialog), findsOneWidget);
     expect(find.byType(PracticePosterWidget), findsOneWidget);
     expect(
+      find.text(
+        'Save or share a poster card of your shadow-reading quote and practice stats.',
+      ),
+      findsOneWidget,
+    );
+    expect(
       find.byWidgetPredicate(
         (w) => w is FittedBox && w.fit == BoxFit.scaleDown,
       ),

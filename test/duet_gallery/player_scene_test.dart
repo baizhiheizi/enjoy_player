@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:azure_speech/azure_speech.dart';
 import 'package:drift/drift.dart' show Value;
@@ -249,6 +250,35 @@ Future<void> _seedTakes(AppDatabase db) async {
           title: 'The Ferry at Six',
           durationSeconds: const Value(55),
           language: const Value('en'),
+        ),
+      );
+  final timeline = [for (final line in _lines) line.toJson()];
+  await db
+      .into(db.transcripts)
+      .insert(
+        TranscriptsCompanion.insert(
+          createdAt: now,
+          updatedAt: now,
+          id: 'tr-$_mediaId',
+          targetType: 'Audio',
+          targetId: _mediaId,
+          language: 'en',
+          source: 'user',
+          timelineJson: jsonEncode(timeline),
+        ),
+      );
+  await db
+      .into(db.echoSessions)
+      .insert(
+        EchoSessionsCompanion.insert(
+          createdAt: now,
+          updatedAt: now,
+          id: 'echo-$_mediaId',
+          targetType: 'Audio',
+          targetId: _mediaId,
+          transcriptId: const Value('tr-$_mediaId'),
+          startedAt: now,
+          lastActiveAt: now,
         ),
       );
   for (final (n, durationMs, score) in [

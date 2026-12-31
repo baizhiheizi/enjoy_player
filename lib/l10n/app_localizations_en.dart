@@ -5134,4 +5134,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remixAudioGenerating => 'Generating audio…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      'Save or share a poster card of your shadow-reading quote and practice stats.';
 }

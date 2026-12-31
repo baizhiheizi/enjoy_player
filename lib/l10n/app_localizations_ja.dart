@@ -4965,4 +4965,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get remixAudioGenerating => '音声を生成中…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      'シャドーイングのフレーズと練習記録をまとめたポスターを保存・共有できます。';
 }

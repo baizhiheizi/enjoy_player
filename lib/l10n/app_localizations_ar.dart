@@ -5123,4 +5123,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get remixAudioGenerating => 'جارٍ إنشاء الصوت…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      'احفظ أو شارك بطاقة ملصق تتضمن اقتباس الترديد وإحصاءات التدريب.';
 }

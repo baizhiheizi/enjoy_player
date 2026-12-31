@@ -4883,4 +4883,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remixAudioGenerating => '正在生成音频…';
+
+  @override
+  String get practicePosterPreviewSubtitle => '保存或分享包含跟读金句与练习统计的海报卡片。';
 }

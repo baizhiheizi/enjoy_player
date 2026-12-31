@@ -4964,4 +4964,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get remixAudioGenerating => '오디오 생성 중…';
+
+  @override
+  String get practicePosterPreviewSubtitle =>
+      '섀도잉 문장과 연습 기록이 담긴 포스터 카드를 저장하거나 공유하세요.';
 }

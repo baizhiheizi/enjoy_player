@@ -1549,5 +1549,6 @@
   "craftDraftLimitReachedNotice": "録音時間の上限に達したため、自動的に停止しました。",
   "highlightsClipModeAction": "クリップ",
   "transcriptJumpToCurrentLine": "現在の文へ",
-  "remixAudioGenerating": "音声を生成中…"
+  "remixAudioGenerating": "音声を生成中…",
+  "practicePosterPreviewSubtitle": "シャドーイングのフレーズと練習記録をまとめたポスターを保存・共有できます。"
 }

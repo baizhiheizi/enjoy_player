@@ -1549,5 +1549,6 @@
   "craftDraftLimitReachedNotice": "녹음 시간 제한에 도달하여 자동으로 중지되었습니다.",
   "highlightsClipModeAction": "클립",
   "transcriptJumpToCurrentLine": "현재 문장으로",
-  "remixAudioGenerating": "오디오 생성 중…"
+  "remixAudioGenerating": "오디오 생성 중…",
+  "practicePosterPreviewSubtitle": "섀도잉 문장과 연습 기록이 담긴 포스터 카드를 저장하거나 공유하세요."
 }
