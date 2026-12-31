@@ -38,6 +38,9 @@ class _PaidMembershipCard extends StatelessWidget {
     final periodDate =
         _formatDate(context, ar?.currentPeriodEnd) ??
         _formatDate(context, status.subscriptionExpireDate);
+    final tierName = isLite
+        ? l10n.subscriptionTierLiteName
+        : l10n.subscriptionTierProName;
     final tierTitle = isLite
         ? l10n.subscriptionTierLiteName
         : l10n.subscriptionProMemberTitle;
@@ -45,86 +48,77 @@ class _PaidMembershipCard extends StatelessWidget {
         ? l10n.subscriptionTierLiteName
         : l10n.profileSubscriptionPro;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _PlanSummaryStrip(
-          plan: tierTitle,
-          active: status.subscriptionActive,
-          expiration: periodDate ?? l10n.subscriptionNeverExpires,
-          creditsLabel: creditsLabel,
-          trailing: EnjoyPillBadge(
-            label: renewing ? l10n.subscriptionAutoRenewOn : tierBadge,
-            fillWidth: true,
+    final notices = <Widget>[
+      if (endingSoon)
+        Text(
+          l10n.subscriptionAutoRenewEndingSoon(tierName),
+          style: tt.bodySmall?.copyWith(color: t.ink3),
+        ),
+      if (isStoreManaged)
+        Text(
+          l10n.subscriptionStoreManagedMessage(storeName),
+          style: tt.bodySmall?.copyWith(color: t.ink3),
+        ),
+    ];
+
+    final actions = <Widget>[
+      if (isStoreManaged && onOpenStoreManagement != null)
+        EnjoyButton.secondary(
+          onPressed: onOpenStoreManagement,
+          child: Text(l10n.subscriptionManageInStore(storeName)),
+        ),
+      if (onExtend != null)
+        EnjoyButton.secondary(
+          onPressed: onExtend,
+          child: Text(l10n.subscriptionExtend),
+        ),
+      if (onManageBilling != null)
+        EnjoyButton.secondary(
+          onPressed: actionBusy ? null : onManageBilling,
+          child: Text(l10n.subscriptionManageBilling),
+        ),
+      if (onCancel != null)
+        EnjoyButton.ghost(
+          onPressed: actionBusy ? null : onCancel,
+          child: Text(
+            actionBusy
+                ? l10n.subscriptionAutoRenewCancelConfirmAction
+                : l10n.subscriptionAutoRenewCancel,
           ),
         ),
-        if (endingSoon)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              l10n.subscriptionAutoRenewEndingSoon,
-              style: tt.bodySmall?.copyWith(color: t.ink3),
-            ),
-          ),
-        if (isStoreManaged) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              l10n.subscriptionStoreManagedMessage(storeName),
-              style: tt.bodySmall?.copyWith(color: t.ink3),
-            ),
-          ),
-          if (onOpenStoreManagement != null) ...[
-            const SizedBox(height: 12),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: EnjoyButton.secondary(
-                onPressed: onOpenStoreManagement,
-                child: Text(l10n.subscriptionManageInStore(storeName)),
-              ),
-            ),
-          ],
-        ],
-        if (onExtend != null) ...[
-          const SizedBox(height: 16),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: EnjoyButton.brand(
-              onPressed: onExtend,
-              child: Text(l10n.subscriptionExtend),
-            ),
-          ),
-        ],
-        if (onManageBilling != null) ...[
-          const SizedBox(height: 12),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: onExtend == null
-                ? EnjoyButton.brand(
-                    onPressed: actionBusy ? null : onManageBilling,
-                    child: Text(l10n.subscriptionManageBilling),
-                  )
-                : EnjoyButton.secondary(
-                    onPressed: actionBusy ? null : onManageBilling,
-                    child: Text(l10n.subscriptionManageBilling),
-                  ),
-          ),
-        ],
-        if (onCancel != null) ...[
-          const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: EnjoyButton.ghost(
-              onPressed: actionBusy ? null : onCancel,
-              child: Text(
-                actionBusy
-                    ? l10n.subscriptionAutoRenewCancelConfirmAction
-                    : l10n.subscriptionAutoRenewCancel,
-              ),
-            ),
-          ),
-        ],
-      ],
+    ];
+
+    final Widget? footer = notices.isEmpty && actions.isEmpty
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (i, notice) in notices.indexed) ...[
+                if (i > 0) SizedBox(height: t.space4),
+                notice,
+              ],
+              if (notices.isNotEmpty && actions.isNotEmpty)
+                SizedBox(height: t.space12),
+              if (actions.isNotEmpty)
+                Wrap(
+                  spacing: t.space8,
+                  runSpacing: t.space8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: actions,
+                ),
+            ],
+          );
+
+    return _PlanSummaryStrip(
+      plan: tierTitle,
+      active: status.subscriptionActive,
+      expiration: periodDate ?? l10n.subscriptionNeverExpires,
+      creditsLabel: creditsLabel,
+      trailing: EnjoyPillBadge(
+        label: renewing ? l10n.subscriptionAutoRenewOn : tierBadge,
+      ),
+      footer: footer,
     );
   }
 }

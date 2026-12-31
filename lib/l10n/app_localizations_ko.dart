@@ -1562,11 +1562,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get creditsUsageError => '사용량을 불러올 수 없습니다';
 
   @override
-  String get creditsUsageErrorDescription =>
-      'Settings에서 네트워크와 AI API 베이스 URL을 확인하세요.';
-
-  @override
-  String get creditsUsageRetry => '다시 시도';
+  String get creditsUsageErrorDescription => '네트워크 연결을 확인한 후 다시 시도해 주세요.';
 
   @override
   String get creditsUsageNoRecords => '기록 없음';
@@ -2930,8 +2926,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionAutoRenewCancelConfirmTitle => '자동 갱신을 취소할까요?';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return '$date까지 Pro를 유지합니다. 이 구독은 다시 청구되지 않습니다.';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return '$date까지 $tier 혜택을 유지합니다. 이 구독은 다시 청구되지 않습니다.';
   }
 
   @override
@@ -2941,8 +2937,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => '자동 갱신 유지';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return '자동 갱신이 취소되었습니다. Pro는 $date까지 유지됩니다.';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return '자동 갱신이 취소되었습니다. $tier 혜택은 $date까지 유지됩니다.';
   }
 
   @override
@@ -2960,8 +2956,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get subscriptionProMemberTitle => 'Pro 이용 중';
 
   @override
-  String get subscriptionAutoRenewEndingSoon =>
-      '자동 갱신이 꺼져 있습니다. Pro는 위 날짜까지 계속됩니다';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return '자동 갱신이 꺼져 있습니다 — $tier 혜택은 위 날짜까지 계속됩니다';
+  }
 
   @override
   String get creditsPackagesTitle => '크레딧 패키지';
@@ -3063,7 +3060,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      '모든 등급에 같은 AI 기능이 포함됩니다. 크레딧 한도와 청구 주기를 선택한 뒤 결제 방식을 고르세요.';
+      '모든 플랜에 핵심 AI 학습 도구가 포함되며, 유료 플랜은 일일 크레딧과 단어장 내보내기 등을 확장합니다.';
 
   @override
   String get subscriptionTierCatalogRecommended => '추천';
@@ -3085,11 +3082,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => '이제 Lite입니다. 즐기세요!';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$unit당 $amount — Stripe로 청구됨';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -4136,14 +4128,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => '결제 관리';
 
   @override
@@ -5124,4 +5108,26 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get authRequiredPronunciationBody =>
       'Enjoy 계정으로 로그인하여 발음 체크업과 향상 기록을 확인하세요.';
+
+  @override
+  String get creditsUsageClearDateTooltip => '날짜 지우기';
+
+  @override
+  String get creditsPackageCreditsUnit => '크레딧';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '10만 크레딧당 $price';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '월 $amount, 연간 결제';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => '개월 수 줄이기';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => '개월 수 늘리기';
 }

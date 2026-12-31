@@ -1,7 +1,11 @@
 /// Preset and custom month selection for subscription checkout.
 library;
 
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +23,7 @@ class SubscriptionDurationSelector extends StatefulWidget {
     required this.months,
     required this.onMonthsChanged,
     required this.enabled,
+    this.onValidityChanged,
     this.minMonths = kSubscriptionMinCustomMonths,
     super.key,
   });
@@ -26,6 +31,7 @@ class SubscriptionDurationSelector extends StatefulWidget {
   final int months;
   final int minMonths;
   final ValueChanged<int> onMonthsChanged;
+  final ValueChanged<bool>? onValidityChanged;
   final bool enabled;
 
   @override
@@ -37,6 +43,7 @@ class _SubscriptionDurationSelectorState
     extends State<SubscriptionDurationSelector> {
   late SubscriptionDurationPreset _preset;
   late final TextEditingController _customController;
+  bool _customInvalid = false;
 
   int get _effectiveMinMonths => widget.minMonths.clamp(
     kSubscriptionMinCustomMonths,
@@ -82,37 +89,64 @@ class _SubscriptionDurationSelectorState
       SubscriptionDurationPreset.oneMonth => _effectiveMinMonths,
       SubscriptionDurationPreset.oneSeason => kSubscriptionSeasonMonths,
       SubscriptionDurationPreset.oneYear => kSubscriptionYearMonths,
-      SubscriptionDurationPreset.custom => _parseCustomMonths(),
-    };
-  }
-
-  int _parseCustomMonths() {
-    final parsed = int.tryParse(_customController.text.trim());
-    if (parsed == null) {
-      return widget.months.clamp(
+      SubscriptionDurationPreset.custom => widget.months.clamp(
         _effectiveMinMonths,
         kSubscriptionMaxCustomMonths,
-      );
-    }
-    return parsed.clamp(_effectiveMinMonths, kSubscriptionMaxCustomMonths);
+      ),
+    };
   }
 
   void _selectPreset(SubscriptionDurationPreset preset) {
     if (!widget.enabled) return;
-    setState(() => _preset = preset);
+    setState(() {
+      _preset = preset;
+      _customInvalid = false;
+    });
+    widget.onValidityChanged?.call(true);
     if (preset == SubscriptionDurationPreset.custom) {
-      _customController.text = widget.months
-          .clamp(_effectiveMinMonths, kSubscriptionMaxCustomMonths)
-          .toString();
-      widget.onMonthsChanged(_parseCustomMonths());
+      final initial = widget.months.clamp(
+        _effectiveMinMonths,
+        kSubscriptionMaxCustomMonths,
+      );
+      _customController.text = initial.toString();
+      widget.onMonthsChanged(initial);
       return;
     }
     widget.onMonthsChanged(_monthsForPreset(preset));
   }
 
+  void _stepCustom(int delta) {
+    if (!widget.enabled) return;
+    final parsed = int.tryParse(_customController.text.trim()) ?? widget.months;
+    final next = (parsed + delta).clamp(
+      _effectiveMinMonths,
+      kSubscriptionMaxCustomMonths,
+    );
+    _customController.value = TextEditingValue(
+      text: next.toString(),
+      selection: TextSelection.collapsed(offset: next.toString().length),
+    );
+    if (_customInvalid) {
+      setState(() => _customInvalid = false);
+    }
+    widget.onValidityChanged?.call(true);
+    widget.onMonthsChanged(next);
+  }
+
   void _onCustomChanged(String value) {
     if (_preset != SubscriptionDurationPreset.custom) return;
-    widget.onMonthsChanged(_parseCustomMonths());
+    final parsed = int.tryParse(value.trim());
+    final valid =
+        parsed != null &&
+        parsed >= _effectiveMinMonths &&
+        parsed <= kSubscriptionMaxCustomMonths;
+    if (_customInvalid == valid) {
+      setState(() => _customInvalid = !valid);
+    }
+    widget.onValidityChanged?.call(valid);
+    if (valid) {
+      widget.onMonthsChanged(parsed);
+    }
   }
 
   @override
@@ -121,6 +155,18 @@ class _SubscriptionDurationSelectorState
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final min = _effectiveMinMonths;
+    final rangeHelper = min == kSubscriptionMinCustomMonths
+        ? l10n.subscriptionPurchaseCustomMonthsHelper
+        : l10n.subscriptionPurchaseCustomMonthsRangeHelper(
+            min,
+            kSubscriptionMaxCustomMonths,
+          );
+    final parsedCurrent = int.tryParse(_customController.text.trim());
+    final canDecrement =
+        widget.enabled && (parsedCurrent == null || parsedCurrent > min);
+    final canIncrement =
+        widget.enabled &&
+        (parsedCurrent == null || parsedCurrent < kSubscriptionMaxCustomMonths);
 
     final options = <(SubscriptionDurationPreset, String)>[
       if (min <= 1)
@@ -142,7 +188,10 @@ class _SubscriptionDurationSelectorState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.subscriptionPurchaseDuration, style: tt.titleSmall),
+        Text(
+          l10n.subscriptionPurchaseDuration,
+          style: tt.titleSmall?.copyWith(color: t.ink),
+        ),
         SizedBox(height: t.space8),
         Wrap(
           spacing: t.space8,
@@ -159,24 +208,89 @@ class _SubscriptionDurationSelectorState
         ),
         if (_preset == SubscriptionDurationPreset.custom) ...[
           SizedBox(height: t.space12),
-          TextField(
-            controller: _customController,
-            enabled: widget.enabled,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: l10n.subscriptionPurchaseCustomMonthsLabel,
-              hintText: min == kSubscriptionMinCustomMonths
-                  ? l10n.subscriptionPurchaseCustomMonthsHint
-                  : '$min–$kSubscriptionMaxCustomMonths',
-              helperText: min == kSubscriptionMinCustomMonths
-                  ? l10n.subscriptionPurchaseCustomMonthsHelper
-                  : l10n.subscriptionPurchaseCustomMonthsRangeHelper(
-                      min,
-                      kSubscriptionMaxCustomMonths,
+          EnjoyLabeledField(
+            label: l10n.subscriptionPurchaseCustomMonthsLabel,
+            helperText: _customInvalid ? null : rangeHelper,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    EnjoyIconButton(
+                      key: const ValueKey('custom-months-decrement'),
+                      icon: EnjoyIcons.minus,
+                      variant: EnjoyButtonVariant.secondary,
+                      tooltip: l10n.subscriptionPurchaseDecreaseMonths,
+                      onPressed: canDecrement ? () => _stepCustom(-1) : null,
                     ),
+                    SizedBox(width: t.space8),
+                    Expanded(
+                      child: TextField(
+                        controller: _customController,
+                        enabled: widget.enabled,
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        style: enjoyMonoStyle(
+                          context,
+                          size: 15,
+                          weight: FontWeight.w600,
+                          color: t.ink,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: min == kSubscriptionMinCustomMonths
+                              ? l10n.subscriptionPurchaseCustomMonthsHint
+                              : '$min–$kSubscriptionMaxCustomMonths',
+                          enabledBorder: _customInvalid
+                              ? OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    t.radiusControl,
+                                  ),
+                                  borderSide: BorderSide(color: t.danger),
+                                )
+                              : null,
+                          focusedBorder: _customInvalid
+                              ? OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    t.radiusControl,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: t.danger,
+                                    width: 1.5,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        onChanged: _onCustomChanged,
+                      ),
+                    ),
+                    SizedBox(width: t.space8),
+                    EnjoyIconButton(
+                      key: const ValueKey('custom-months-increment'),
+                      icon: EnjoyIcons.add,
+                      variant: EnjoyButtonVariant.secondary,
+                      tooltip: l10n.subscriptionPurchaseIncreaseMonths,
+                      onPressed: canIncrement ? () => _stepCustom(1) : null,
+                    ),
+                  ],
+                ),
+                if (_customInvalid) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    rangeHelper,
+                    key: const ValueKey('custom-months-error'),
+                    style: tt.bodySmall?.copyWith(
+                      fontSize: 12.5,
+                      color: t.danger,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            onChanged: _onCustomChanged,
           ),
         ],
       ],
@@ -215,7 +329,7 @@ class _DurationChip extends StatelessWidget {
         child: Text(
           label,
           style: tt.labelLarge?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? cs.primary : cs.onSurface,
           ),
         ),

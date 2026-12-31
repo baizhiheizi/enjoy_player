@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/empty_state.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/credits_api.dart';
@@ -472,7 +476,9 @@ void main() {
     expect(find.text('Buy credits'), findsNothing);
   });
 
-  testWidgets('error state shows retry button', (tester) async {
+  testWidgets('error state shows ErrorState with retry button and no jargon', (
+    tester,
+  ) async {
     final stub = _StubCreditsApi(_fakeApiClient())
       ..nextError = Exception('boom');
     await tester.pumpWidget(
@@ -482,7 +488,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(EmptyState), findsOneWidget);
+    expect(find.byType(ErrorState), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ErrorState),
+        matching: find.text('Retry'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('AI API'), findsNothing);
+    expect(find.textContaining('Worker'), findsNothing);
   });
 
   testWidgets('filter dropdown shows service type options', (tester) async {
@@ -729,6 +744,174 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('777'), findsNothing);
       expect(find.text('333'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'desktop table uses ground header strip, omits last-row border, and mobile card formats grouped numbers',
+    (tester) async {
+      final log = CreditsUsageLog(
+        id: 'l-big',
+        userId: 'u1',
+        date: '2026-12-31',
+        timestampMs: DateTime.utc(2026, 12, 31, 8, 30).millisecondsSinceEpoch,
+        serviceType: 'asr',
+        tier: 'pro',
+        creditsRequired: 1250,
+        usedBefore: 10000,
+        usedAfter: 11250,
+        allowed: true,
+      );
+      final stub = _StubCreditsApi(_fakeApiClient())
+        ..nextPage = CreditsUsagePage(logs: [log], hasMore: false);
+
+      tester.view.physicalSize = const Size(1100, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _wrap(
+          stub: stub,
+          auth: AuthSignedIn(profile: _stubProfile()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final table = tester.widget<Table>(find.byType(Table));
+      final t = EnjoyThemeTokens.of(tester.element(find.byType(Table)));
+      expect(
+        (table.children.first.decoration! as BoxDecoration).color,
+        t.ground,
+      );
+      expect(table.children.last.decoration, isNull);
+
+      tester.view.physicalSize = const Size(390, 1400);
+      await tester.pumpWidget(
+        _wrap(
+          stub: stub,
+          auth: AuthSignedIn(profile: _stubProfile()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UsageLogCard), findsOneWidget);
+      expect(find.text('1,250'), findsOneWidget);
+      expect(find.text('10,000'), findsOneWidget);
+      expect(find.text('11,250'), findsOneWidget);
+    },
+  );
+
+  testWidgets('active date pill shows calendar glyph and clear button', (
+    tester,
+  ) async {
+    final stub = _StubCreditsApi(_fakeApiClient())
+      ..nextPage = const CreditsUsagePage(logs: [], hasMore: false);
+    final container = ProviderContainer(
+      overrides: [
+        authCtrlProvider.overrideWith(
+          () => _StubAuthController(AuthSignedIn(profile: _stubProfile())),
+        ),
+        creditsApiProvider.overrideWithValue(stub),
+        creditsPackagesProvider.overrideWith((ref) async => const []),
+        storeProductsProvider.overrideWith(
+          (ref) async => const <String, ProductDetails>{},
+        ),
+        creditsSummaryProvider.overrideWith(
+          (ref) async => const CreditsSummary(
+            tier: 'pro',
+            dailyUsed: 0,
+            dailyLimit: 1000,
+            dailyRemaining: 1000,
+            permanentAvailable: 0,
+            resetAt: 0,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CreditsUsageScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(EnjoyIcons.calendar), findsNWidgets(2));
+    container
+        .read(creditsUsageFiltersCtrlProvider.notifier)
+        .setStartDate('2026-12-31');
+    await tester.pumpAndSettle();
+
+    expect(find.text('2026-12-31'), findsOneWidget);
+    final clearBtn = find.byIcon(EnjoyIcons.close);
+    expect(clearBtn, findsOneWidget);
+    await tester.tap(clearBtn);
+    await tester.pumpAndSettle();
+
+    expect(container.read(creditsUsageFiltersCtrlProvider).startDate, isNull);
+  });
+
+  testWidgets(
+    'phone date pill pressable spans full 44px height and desktop ja denied badge fits without overflow',
+    (tester) async {
+      final log = CreditsUsageLog(
+        id: 'l-ja',
+        userId: 'u1',
+        date: '2026-12-31',
+        timestampMs: DateTime.utc(2026, 12, 31, 8, 30).millisecondsSinceEpoch,
+        serviceType: 'asr',
+        tier: 'pro',
+        creditsRequired: 1250,
+        usedBefore: 10000,
+        usedAfter: 11250,
+        allowed: false,
+      );
+      final stub = _StubCreditsApi(_fakeApiClient())
+        ..nextPage = CreditsUsagePage(logs: [log], hasMore: false);
+
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _wrap(
+          stub: stub,
+          auth: AuthSignedIn(profile: _stubProfile()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final startPressable = find
+          .ancestor(
+            of: find.text('Start date'),
+            matching: find.byType(EnjoyPressable),
+          )
+          .first;
+      expect(tester.getSize(startPressable).height, greaterThanOrEqualTo(44));
+
+      tester.view.physicalSize = const Size(820, 900);
+      await tester.pumpWidget(
+        _wrap(
+          stub: stub,
+          auth: AuthSignedIn(profile: _stubProfile()),
+          locale: const Locale('ja'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UsageTable), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

@@ -1006,8 +1006,7 @@
   "creditsUsageServiceType": "Service",
   "creditsUsageClearFilters": "Clear filters",
   "creditsUsageError": "Could not load usage",
-  "creditsUsageErrorDescription": "Check your network and AI API base URL in Settings.",
-  "creditsUsageRetry": "Retry",
+  "creditsUsageErrorDescription": "Check your network connection and try again.",
   "creditsUsageNoRecords": "No records",
   "creditsUsageNoRecordsWithFilters": "Try changing or clearing filters.",
   "creditsUsageNoRecordsDescription": "Usage will appear here after you use AI features while signed in.",
@@ -1700,9 +1699,12 @@
   },
   "subscriptionAutoRenewCancel": "Cancel auto-renew",
   "subscriptionAutoRenewCancelConfirmTitle": "Cancel auto-renew?",
-  "subscriptionAutoRenewCancelConfirmMessage": "You keep Pro until {date}. You will not be charged again for this subscription.",
+  "subscriptionAutoRenewCancelConfirmMessage": "You keep {tier} until {date}. You will not be charged again for this subscription.",
   "@subscriptionAutoRenewCancelConfirmMessage": {
     "placeholders": {
+      "tier": {
+        "type": "String"
+      },
       "date": {
         "type": "String"
       }
@@ -1710,9 +1712,12 @@
   },
   "subscriptionAutoRenewCancelConfirmAction": "Cancel auto-renew",
   "subscriptionAutoRenewCancelKeep": "Keep auto-renew",
-  "subscriptionAutoRenewCancelSuccess": "Auto-renew canceled. Pro remains until {date}.",
+  "subscriptionAutoRenewCancelSuccess": "Auto-renew canceled. {tier} remains until {date}.",
   "@subscriptionAutoRenewCancelSuccess": {
     "placeholders": {
+      "tier": {
+        "type": "String"
+      },
       "date": {
         "type": "String"
       }
@@ -1722,7 +1727,7 @@
   "subscriptionAutoRenewConflict": "You already have an active auto-renew subscription.",
   "subscriptionAutoRenewPlansUnavailable": "Auto-renew plans are not available right now.",
   "subscriptionProMemberTitle": "You're on Pro",
-  "subscriptionAutoRenewEndingSoon": "Auto-renew is off — Pro continues until the date above",
+  "subscriptionAutoRenewEndingSoon": "Auto-renew is off — {tier} continues until the date above",
   "creditsPackagesTitle": "Credits packages",
   "creditsPackagesSubtitle": "One-time permanent credits — not a subscription",
   "creditsPackageBuy": "Buy credits",
@@ -1804,7 +1809,7 @@
   "@assessmentClipUnavailable": {
     "description": "Tooltip when word timing is missing, omitted, or zero duration."
   },
-  "subscriptionTierCatalogDescription": "All tiers include the same AI features. Choose a credit allowance and billing cycle, then pick how you pay.",
+  "subscriptionTierCatalogDescription": "Every tier includes core AI learning tools; paid plans expand daily credits and study exports.",
   "subscriptionTierCatalogRecommended": "Recommended",
   "subscriptionTierCatalogChoosePro": "Choose Pro",
   "subscriptionTierCatalogExtendPro": "Extend Pro",
@@ -1812,17 +1817,6 @@
   "subscriptionTierCatalogExtendLite": "Extend Lite",
   "subscriptionTierCatalogNotSelected": "Downgrade is not available",
   "subscriptionUpgradedToLite": "You're now Lite — enjoy!",
-  "subscriptionTierCatalogSelectedInterval": "{amount} / {unit} — billed via Stripe",
-  "@subscriptionTierCatalogSelectedInterval": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "subscriptionTierCatalogIntervalYearSavings": "Save {percent}%",
   "@subscriptionTierCatalogIntervalYearSavings": {
     "placeholders": {
@@ -2915,17 +2909,6 @@
       }
     }
   },
-  "subscriptionTierCatalogSelectedIntervalPlain": "{amount} / {unit}",
-  "@subscriptionTierCatalogSelectedIntervalPlain": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "subscriptionManageBilling": "Manage billing",
   "subscriptionManageInStore": "Manage in {store}",
   "@subscriptionManageInStore": {
@@ -3616,5 +3599,32 @@
   "authRequiredCreditsBody": "Sign in with your Enjoy account to view your AI credits and usage history.",
   "authRequiredSubscriptionBody": "Sign in with your Enjoy account to view plans and manage your subscription.",
   "authRequiredProfileBody": "Sign in with your Enjoy account to view and manage your profile and learning preferences.",
-  "authRequiredPronunciationBody": "Sign in with your Enjoy account to view your pronunciation checkups and progress."
+  "authRequiredPronunciationBody": "Sign in with your Enjoy account to view your pronunciation checkups and progress.",
+  "@subscriptionAutoRenewEndingSoon": {
+    "placeholders": {
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "creditsUsageClearDateTooltip": "Clear date",
+  "creditsPackageCreditsUnit": "credits",
+  "creditsPackageUnitValue": "{price} per 100k",
+  "@creditsPackageUnitValue": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionTierCatalogMonthlyEquivalent": "{amount} / month, billed yearly",
+  "@subscriptionTierCatalogMonthlyEquivalent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionPurchaseDecreaseMonths": "Decrease months",
+  "subscriptionPurchaseIncreaseMonths": "Increase months"
 }

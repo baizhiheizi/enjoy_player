@@ -3014,14 +3014,8 @@ abstract class AppLocalizations {
   /// No description provided for @creditsUsageErrorDescription.
   ///
   /// In en, this message translates to:
-  /// **'Check your network and AI API base URL in Settings.'**
+  /// **'Check your network connection and try again.'**
   String get creditsUsageErrorDescription;
-
-  /// No description provided for @creditsUsageRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get creditsUsageRetry;
 
   /// No description provided for @creditsUsageNoRecords.
   ///
@@ -5576,8 +5570,8 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionAutoRenewCancelConfirmMessage.
   ///
   /// In en, this message translates to:
-  /// **'You keep Pro until {date}. You will not be charged again for this subscription.'**
-  String subscriptionAutoRenewCancelConfirmMessage(String date);
+  /// **'You keep {tier} until {date}. You will not be charged again for this subscription.'**
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date);
 
   /// No description provided for @subscriptionAutoRenewCancelConfirmAction.
   ///
@@ -5594,8 +5588,8 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionAutoRenewCancelSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Auto-renew canceled. Pro remains until {date}.'**
-  String subscriptionAutoRenewCancelSuccess(String date);
+  /// **'Auto-renew canceled. {tier} remains until {date}.'**
+  String subscriptionAutoRenewCancelSuccess(String tier, String date);
 
   /// No description provided for @subscriptionAutoRenewCancelFailed.
   ///
@@ -5624,8 +5618,8 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionAutoRenewEndingSoon.
   ///
   /// In en, this message translates to:
-  /// **'Auto-renew is off — Pro continues until the date above'**
-  String get subscriptionAutoRenewEndingSoon;
+  /// **'Auto-renew is off — {tier} continues until the date above'**
+  String subscriptionAutoRenewEndingSoon(String tier);
 
   /// No description provided for @creditsPackagesTitle.
   ///
@@ -5804,7 +5798,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionTierCatalogDescription.
   ///
   /// In en, this message translates to:
-  /// **'All tiers include the same AI features. Choose a credit allowance and billing cycle, then pick how you pay.'**
+  /// **'Every tier includes core AI learning tools; paid plans expand daily credits and study exports.'**
   String get subscriptionTierCatalogDescription;
 
   /// No description provided for @subscriptionTierCatalogRecommended.
@@ -5848,12 +5842,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re now Lite — enjoy!'**
   String get subscriptionUpgradedToLite;
-
-  /// No description provided for @subscriptionTierCatalogSelectedInterval.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} / {unit} — billed via Stripe'**
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit);
 
   /// No description provided for @subscriptionTierCatalogIntervalYearSavings.
   ///
@@ -7622,15 +7610,6 @@ abstract class AppLocalizations {
     String multiplier,
   );
 
-  /// No description provided for @subscriptionTierCatalogSelectedIntervalPlain.
-  ///
-  /// In en, this message translates to:
-  /// **'{amount} / {unit}'**
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  );
-
   /// No description provided for @subscriptionManageBilling.
   ///
   /// In en, this message translates to:
@@ -9322,6 +9301,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in with your Enjoy account to view your pronunciation checkups and progress.'**
   String get authRequiredPronunciationBody;
+
+  /// No description provided for @creditsUsageClearDateTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear date'**
+  String get creditsUsageClearDateTooltip;
+
+  /// No description provided for @creditsPackageCreditsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'credits'**
+  String get creditsPackageCreditsUnit;
+
+  /// No description provided for @creditsPackageUnitValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per 100k'**
+  String creditsPackageUnitValue(String price);
+
+  /// No description provided for @subscriptionTierCatalogMonthlyEquivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / month, billed yearly'**
+  String subscriptionTierCatalogMonthlyEquivalent(String amount);
+
+  /// No description provided for @subscriptionPurchaseDecreaseMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease months'**
+  String get subscriptionPurchaseDecreaseMonths;
+
+  /// No description provided for @subscriptionPurchaseIncreaseMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase months'**
+  String get subscriptionPurchaseIncreaseMonths;
 }
 
 class _AppLocalizationsDelegate

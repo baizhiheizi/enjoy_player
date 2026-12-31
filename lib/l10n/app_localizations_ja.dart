@@ -1567,11 +1567,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get creditsUsageError => '使用状況を読み込めませんでした';
 
   @override
-  String get creditsUsageErrorDescription =>
-      '[設定] でネットワークと AI API ベース URL を確認してください。';
-
-  @override
-  String get creditsUsageRetry => 'リトライ';
+  String get creditsUsageErrorDescription => 'ネットワーク接続を確認してもう一度お試しください。';
 
   @override
   String get creditsUsageNoRecords => '記録がありません';
@@ -2934,8 +2930,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionAutoRenewCancelConfirmTitle => '自動更新をキャンセルしますか?';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return '$date まで Pro を維持します。このサブスクリプションに対して再度料金が請求されることはありません。';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return '$date まで $tier を継続してご利用いただけます。次回以降の請求は行われません。';
   }
 
   @override
@@ -2945,8 +2941,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => '自動更新を続ける';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return '自動更新がキャンセルされました。 Proは$dateまで残ります。';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return '自動更新をキャンセルしました。$tier は $date までご利用いただけます。';
   }
 
   @override
@@ -2963,7 +2959,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get subscriptionProMemberTitle => 'あなたはプロです';
 
   @override
-  String get subscriptionAutoRenewEndingSoon => '自動更新はオフです — Pro は上記の日付まで継続します';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return '自動更新はオフです — $tier は上記の日付まで継続します';
+  }
 
   @override
   String get creditsPackagesTitle => 'クレジットパッケージ';
@@ -3065,7 +3063,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      'すべての層に同じ AI 機能が含まれています。クレジット枠と請求サイクルを選択し、支払い方法を選択します。';
+      'すべてのプランに基本の AI 学習ツールが含まれます。有料プランでは毎日のクレジット枠と学習エクスポートが拡張されます。';
 
   @override
   String get subscriptionTierCatalogRecommended => '推奨';
@@ -3087,11 +3085,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => 'これであなたは Lite になりました - 楽しんでください!';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — Stripe 経由で請求されます';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -4137,14 +4130,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => '請求を管理';
 
   @override
@@ -5126,4 +5111,26 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get authRequiredPronunciationBody =>
       'Enjoy アカウントにサインインすると、発音チェックと進捗を確認できます。';
+
+  @override
+  String get creditsUsageClearDateTooltip => '日付をクリア';
+
+  @override
+  String get creditsPackageCreditsUnit => 'クレジット';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '10万クレジットあたり $price';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '月あたり $amount（年額請求）';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => '月数を減らす';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => '月数を増やす';
 }

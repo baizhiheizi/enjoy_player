@@ -1,7 +1,12 @@
 import 'dart:async';
 
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
+import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_purchase_provider.dart';
@@ -10,6 +15,8 @@ import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dar
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/auto_renew_plan_sheet.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/payment_path_selector.dart';
+import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_panels.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
@@ -585,5 +592,131 @@ void main() {
 
       _resetPlatform();
     });
+
+    testWidgets(
+      'desktop modal renders close button, sunk+line callout, EnjoyRadioDot without nested EnjoyCard, and disables Continue on invalid custom months',
+      (tester) async {
+        tester.view.physicalSize = const Size(1100, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          _harness(
+            overrides: [
+              subscriptionPlansProvider.overrideWith((ref) async => _testPlans),
+              subscriptionStatusProvider.overrideWith(
+                (ref) async => const SubscriptionStatus(
+                  subscriptionActive: false,
+                  subscriptionTier: SubscriptionTier.free,
+                ),
+              ),
+            ],
+            child: const _SheetLauncher(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PaddedSheetDragHandle), findsNothing);
+        expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
+        expect(find.byType(EnjoyRadioDot), findsNWidgets(2));
+        expect(
+          find.descendant(
+            of: find.byType(PaymentOptionCard),
+            matching: find.byType(EnjoyCard),
+          ),
+          findsNothing,
+        );
+
+        final callout = tester.widget<DecoratedBox>(
+          find.byKey(const ValueKey('auto-renew-provider-callout')),
+        );
+        final t = EnjoyThemeTokens.of(
+          tester.element(
+            find.byKey(const ValueKey('auto-renew-provider-callout')),
+          ),
+        );
+        final calloutDec = callout.decoration as ShapeDecoration;
+        expect(calloutDec.color, t.sunk);
+
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        await tester.tap(
+          find.text(l10n.subscriptionPurchaseModalOptionPrepaid),
+        );
+        await tester.pumpAndSettle();
+
+        final totalBox = tester.widget<DecoratedBox>(
+          find.byKey(const ValueKey('prepaid-total-summary')),
+        );
+        expect((totalBox.decoration as ShapeDecoration).color, t.sunk);
+
+        await tester.tap(find.text(l10n.subscriptionPurchaseCustomDuration));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), '99');
+        await tester.pumpAndSettle();
+
+        final continueBtn = tester.widget<EnjoyButton>(
+          find.widgetWithText(EnjoyButton, l10n.subscriptionContinueToPayment),
+        );
+        expect(continueBtn.onPressed, isNull);
+
+        _resetPlatform();
+      },
+    );
+
+    testWidgets('compact mobile sheet shows drag handle', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _harness(
+          overrides: [
+            subscriptionPlansProvider.overrideWith((ref) async => _testPlans),
+            subscriptionStatusProvider.overrideWith(
+              (ref) async => const SubscriptionStatus(
+                subscriptionActive: false,
+                subscriptionTier: SubscriptionTier.free,
+              ),
+            ),
+          ],
+          child: const _SheetLauncher(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
+      expect(find.byIcon(EnjoyIcons.close), findsNothing);
+      _resetPlatform();
+    });
+
+    testWidgets(
+      'busy AutoRenewPanel LoadingIcon inherits IconTheme instead of hardcoding white',
+      (tester) async {
+        await tester.pumpWidget(
+          _harness(
+            overrides: const [],
+            child: Scaffold(
+              body: AutoRenewPanel(
+                busy: true,
+                blocked: false,
+                plan: _testPlans.first,
+                onSubscribe: null,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final spinner = tester.widget<LoadingIcon>(find.byType(LoadingIcon));
+        expect(spinner.color, isNull);
+        _resetPlatform();
+      },
+    );
   });
 }

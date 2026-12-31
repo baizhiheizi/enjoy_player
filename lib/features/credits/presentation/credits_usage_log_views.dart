@@ -2,6 +2,8 @@
 /// plus the pagination footer) and the reusable chips the two views share.
 library;
 
+import 'dart:math' as math;
+
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -22,6 +24,7 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _kCellGutter = 16;
+const double _kTableHorizontalInset = 18;
 
 Widget creditsUsageLogsSliverGroup(
   BuildContext context, {
@@ -49,12 +52,13 @@ Widget creditsUsageLogsSliverGroup(
           if (constraints.crossAxisExtent >= t.breakpointMedium) {
             return SliverToBoxAdapter(
               child: EnjoyCard(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                padding: EdgeInsets.zero,
+                clip: true,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minWidth: constraints.crossAxisExtent - 36,
+                      minWidth: math.max(constraints.crossAxisExtent, 720),
                     ),
                     child: UsageTable(logs: page.logs, localeName: localeName),
                   ),
@@ -147,10 +151,17 @@ class UsageTable extends StatelessWidget {
     final cell = enjoyMonoStyle(context, size: 12.5, color: t.ink);
     final cellMuted = enjoyMonoStyle(context, size: 12.5, color: t.ink3);
 
-    Widget headerCell(String label, {bool right = false}) => Padding(
-      padding: EdgeInsetsDirectional.only(
-        start: right ? _kCellGutter : 0,
-        bottom: 12,
+    Widget headerCell(
+      String label, {
+      bool right = false,
+      bool first = false,
+      bool last = false,
+    }) => Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        first ? _kTableHorizontalInset : (right ? _kCellGutter : 0),
+        11,
+        last ? _kTableHorizontalInset : 0,
+        11,
       ),
       child: Align(
         alignment: right
@@ -160,11 +171,17 @@ class UsageTable extends StatelessWidget {
       ),
     );
 
-    Widget cellOf(Widget child, {bool right = false}) => Padding(
-      padding: EdgeInsetsDirectional.only(
-        start: right ? _kCellGutter : 0,
-        top: 10,
-        bottom: 10,
+    Widget cellOf(
+      Widget child, {
+      bool right = false,
+      bool first = false,
+      bool last = false,
+    }) => Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        first ? _kTableHorizontalInset : (right ? _kCellGutter : 0),
+        11,
+        last ? _kTableHorizontalInset : 0,
+        11,
       ),
       child: Align(
         alignment: right
@@ -176,35 +193,40 @@ class UsageTable extends StatelessWidget {
 
     return Table(
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-      defaultColumnWidth: const FlexColumnWidth(),
       columnWidths: const {
-        3: FixedColumnWidth(90),
-        4: FixedColumnWidth(90),
-        5: FixedColumnWidth(92),
-        6: FixedColumnWidth(100),
+        0: FixedColumnWidth(108 + _kTableHorizontalInset),
+        1: FixedColumnWidth(68),
+        2: FlexColumnWidth(1.6),
+        3: FlexColumnWidth(1.0),
+        4: FixedColumnWidth(104),
+        5: FixedColumnWidth(116),
+        6: IntrinsicColumnWidth(),
       },
       children: [
         TableRow(
           decoration: BoxDecoration(
+            color: t.ground,
             border: Border(bottom: BorderSide(color: t.line)),
           ),
           children: [
-            headerCell(l10n.creditsUsageTableDate),
+            headerCell(l10n.creditsUsageTableDate, first: true),
             headerCell(l10n.creditsUsageTableTime),
             headerCell(l10n.creditsUsageTableService),
             headerCell(l10n.creditsUsageTableTier),
             headerCell(l10n.creditsUsageTableRequired, right: true),
             headerCell(l10n.creditsUsageTableUsedAfter, right: true),
-            headerCell(l10n.creditsUsageTableStatus, right: true),
+            headerCell(l10n.creditsUsageTableStatus, right: true, last: true),
           ],
         ),
-        for (final log in logs)
+        for (final (i, log) in logs.indexed)
           TableRow(
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: t.line)),
-            ),
+            decoration: i < logs.length - 1
+                ? BoxDecoration(
+                    border: Border(bottom: BorderSide(color: t.line)),
+                  )
+                : null,
             children: [
-              cellOf(Text(log.date, style: cell)),
+              cellOf(Text(log.date, style: cell), first: true),
               cellOf(
                 Text(
                   tf.format(
@@ -219,6 +241,8 @@ class UsageTable extends StatelessWidget {
               cellOf(
                 Text(
                   serviceTypeLabel(l10n, log.serviceType),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: tt.labelLarge?.copyWith(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -226,7 +250,14 @@ class UsageTable extends StatelessWidget {
                   ),
                 ),
               ),
-              cellOf(Text(tierLabel(l10n, log.tier), style: cellMuted)),
+              cellOf(
+                Text(
+                  tierLabel(l10n, log.tier),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.bodySmall?.copyWith(fontSize: 13, color: t.ink2),
+                ),
+              ),
               cellOf(
                 Text(
                   number.format(log.creditsRequired),
@@ -247,6 +278,7 @@ class UsageTable extends StatelessWidget {
                       : l10n.creditsUsageDenied,
                 ),
                 right: true,
+                last: true,
               ),
             ],
           ),
@@ -265,6 +297,8 @@ class UsageLogCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
+    final number = cachedDecimalPattern(localeName);
     final when = DateTime.fromMillisecondsSinceEpoch(
       log.timestampMs,
       isUtc: true,
@@ -277,7 +311,7 @@ class UsageLogCard extends StatelessWidget {
       context,
       size: 15,
       weight: FontWeight.w600,
-      color: Theme.of(context).colorScheme.onSurface,
+      color: t.ink,
     );
 
     return EnjoyCard(
@@ -296,18 +330,20 @@ class UsageLogCard extends StatelessWidget {
                   children: [
                     Text(
                       whenText,
-                      style: enjoyMonoStyle(
-                        context,
-                        size: 14,
-                        weight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
+                      style: tt.titleSmall?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: t.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     SizedBox(height: t.space4),
                     Text(
                       'UTC · ${log.date}',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: t.ink3),
+                      style: tt.bodySmall?.copyWith(
+                        color: t.ink3,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
@@ -317,24 +353,27 @@ class UsageLogCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: t.space12),
-          Row(
+          Wrap(
+            spacing: t.space8,
+            runSpacing: t.space8,
             children: [
-              Expanded(
-                child: _UsageMetaPill(
-                  label: serviceTypeLabel(l10n, log.serviceType),
-                ),
-              ),
-              SizedBox(width: t.space8),
-              Expanded(child: _UsageMetaPill(label: tierLabel(l10n, log.tier))),
+              _UsageMetaChip(label: serviceTypeLabel(l10n, log.serviceType)),
+              _UsageMetaChip(label: tierLabel(l10n, log.tier)),
             ],
           ),
           SizedBox(height: t.space12),
           Row(
             children: [
               for (final (label, value) in [
-                (l10n.creditsUsageTableRequired, '${log.creditsRequired}'),
-                (l10n.creditsUsageTableUsedBefore, '${log.usedBefore}'),
-                (l10n.creditsUsageTableUsedAfter, '${log.usedAfter}'),
+                (
+                  l10n.creditsUsageTableRequired,
+                  number.format(log.creditsRequired),
+                ),
+                (
+                  l10n.creditsUsageTableUsedBefore,
+                  number.format(log.usedBefore),
+                ),
+                (l10n.creditsUsageTableUsedAfter, number.format(log.usedAfter)),
               ])
                 Expanded(
                   child: Column(
@@ -342,8 +381,7 @@ class UsageLogCard extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: t.ink3),
+                        style: tt.labelSmall?.copyWith(color: t.ink3),
                       ),
                       SizedBox(height: t.space4),
                       Text(value, style: numberStyle),
@@ -358,30 +396,31 @@ class UsageLogCard extends StatelessWidget {
   }
 }
 
-class _UsageMetaPill extends StatelessWidget {
-  const _UsageMetaPill({required this.label});
+class _UsageMetaChip extends StatelessWidget {
+  const _UsageMetaChip({required this.label});
 
   final String label;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
 
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: t.space12, vertical: t.space8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: ShapeDecoration(
-        color: t.fill,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(t.radiusFull),
-          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
-        ),
+        color: t.sunk,
+        shape: StadiumBorder(side: BorderSide(color: t.line)),
       ),
       child: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: enjoyMonoStyle(context, size: 13, color: cs.onSurfaceVariant),
+        style: tt.labelSmall?.copyWith(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+          color: t.ink2,
+        ),
       ),
     );
   }

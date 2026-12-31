@@ -1607,10 +1607,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get creditsUsageErrorDescription =>
-      'تحقق من شبكتك ورابط أساس AI API في الإعدادات.';
-
-  @override
-  String get creditsUsageRetry => 'إعادة المحاولة';
+      'تحقّق من اتصالك بالشبكة وحاول مرة أخرى.';
 
   @override
   String get creditsUsageNoRecords => 'لا سجلات';
@@ -3015,8 +3012,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'إلغاء التجديد التلقائي؟';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return 'تحتفظ بـ Pro حتى $date. لن تُفوتر مرة أخرى لهذا الاشتراك.';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return 'تحتفظ بخطة $tier حتى $date. لن تُفوتر مرة أخرى لهذا الاشتراك.';
   }
 
   @override
@@ -3027,8 +3024,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => 'إبقاء التجديد التلقائي';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return 'أُلغي التجديد التلقائي. يبقى Pro حتى $date.';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return 'أُلغي التجديد التلقائي. تستمر خطة $tier حتى $date.';
   }
 
   @override
@@ -3047,8 +3044,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get subscriptionProMemberTitle => 'أنت على Pro';
 
   @override
-  String get subscriptionAutoRenewEndingSoon =>
-      'التجديد التلقائي معطّل — يستمر Pro حتى التاريخ أعلاه';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return 'التجديد التلقائي معطّل — تستمر خطة $tier حتى التاريخ أعلاه';
+  }
 
   @override
   String get creditsPackagesTitle => 'حزم الرصيد';
@@ -3150,7 +3148,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      'كل الفئات تشمل ميزات الذكاء الاصطناعي نفسها. اختر بدل الرصيد ودورة الفوترة، ثم اختر طريقة الدفع.';
+      'تشمل كل الخطط أدوات التعلّم الأساسية بالذكاء الاصطناعي؛ وتوسّع الخطط المدفوعة الرصيد اليومي وتصدير البطاقات.';
 
   @override
   String get subscriptionTierCatalogRecommended => 'موصى به';
@@ -3172,11 +3170,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => 'أنت الآن Lite — استمتع!';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — يُفوتر عبر Stripe';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -4262,14 +4255,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => 'إدارة الفوترة';
 
   @override
@@ -5288,4 +5273,26 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get authRequiredPronunciationBody =>
       'سجّل الدخول بحساب Enjoy لعرض فحوصات النطق وتقدّمك.';
+
+  @override
+  String get creditsUsageClearDateTooltip => 'مسح التاريخ';
+
+  @override
+  String get creditsPackageCreditsUnit => 'رصيد';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '$price لكل 100 ألف';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '$amount / شهر، يُفوتر سنوياً';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => 'تقليل عدد الأشهر';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => 'زيادة عدد الأشهر';
 }

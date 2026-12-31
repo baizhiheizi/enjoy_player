@@ -1,5 +1,5 @@
 /// Paid-tier (Lite / Pro) card for the tier catalog: interval-aware pricing,
-/// badges, CTA, and the Pro highlight gradient.
+/// badges, CTA, and the Pro highlight border frame.
 library;
 
 import 'package:enjoy_player/core/format/cached_number_format.dart';
@@ -9,7 +9,6 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
-import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
@@ -54,7 +53,6 @@ class TierPaidCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
     final locale = Localizations.localeOf(context).toString();
@@ -84,6 +82,25 @@ class TierPaidCard extends StatelessWidget {
     final unitLabel = resolvedInterval == CatalogInterval.year
         ? l10n.subscriptionTierCatalogPerYear
         : l10n.subscriptionTierCatalogPerMonth;
+
+    final num? rawAmount = storeMode
+        ? storeProduct?.rawPrice
+        : resolved?.amount;
+    final currencyCode = storeMode
+        ? storeProduct?.currencyCode
+        : resolved?.currency;
+    final monthlyEquivLine =
+        resolvedInterval == CatalogInterval.year &&
+            rawAmount != null &&
+            rawAmount > 0
+        ? l10n.subscriptionTierCatalogMonthlyEquivalent(
+            formatCurrencyAmount(
+              rawAmount / 12,
+              currency: currencyCode,
+              locale: locale,
+            ),
+          )
+        : null;
 
     final tierName = _isLite
         ? l10n.subscriptionTierLiteName
@@ -116,34 +133,22 @@ class TierPaidCard extends StatelessWidget {
         ? l10n.subscriptionTierCatalogNotSelected
         : ctaLabel;
 
-    Widget? badges;
-    if (!_isLite) {
-      badges = Wrap(
-        spacing: t.space8,
-        runSpacing: t.space4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          EnjoyTierBadge(
-            label: l10n.subscriptionTierCatalogRecommended,
-            leading: EnjoyIcons.sparkleFill,
-            padding: kCatalogPillPadding,
-          ),
-          if (isCurrent)
-            EnjoyTierBadge(
-              label: l10n.subscriptionCurrentPlan,
-              color: cs.secondaryContainer,
-              textColor: cs.onSecondaryContainer,
-              padding: kCatalogPillPadding,
-            ),
-        ],
-      );
-    } else if (isCurrent) {
+    final Widget? badges;
+    if (isCurrent) {
       badges = EnjoyTierBadge(
         label: l10n.subscriptionCurrentPlan,
-        color: cs.secondaryContainer,
-        textColor: cs.onSecondaryContainer,
+        color: t.brandSoft,
+        textColor: t.brandInk,
         padding: kCatalogPillPadding,
       );
+    } else if (!_isLite) {
+      badges = EnjoyTierBadge(
+        label: l10n.subscriptionTierCatalogRecommended,
+        leading: EnjoyIcons.sparkleFill,
+        padding: kCatalogPillPadding,
+      );
+    } else {
+      badges = null;
     }
 
     final price = Row(
@@ -161,7 +166,7 @@ class TierPaidCard extends StatelessWidget {
                     style: enjoyDisplayStyle(
                       context,
                       size: kTierPriceSize,
-                      color: cs.onSurface,
+                      color: t.ink,
                       height: 1,
                     ),
                   ),
@@ -171,7 +176,7 @@ class TierPaidCard extends StatelessWidget {
                   height: 28,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
+                      color: t.sunk,
                       borderRadius: BorderRadius.circular(t.radiusSm),
                     ),
                   ),
@@ -183,53 +188,55 @@ class TierPaidCard extends StatelessWidget {
           child: Text(
             '/ $unitLabel',
             maxLines: 1,
-            style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+            style: tt.bodyMedium?.copyWith(color: t.ink3),
           ),
         ),
       ],
     );
 
-    final externalCheckout =
-        !storeMode && MembershipActions.current().externalCheckout;
+    final Widget cta;
+    if (!_isLite) {
+      cta = EnjoyButton.brand(
+        expand: true,
+        onPressed: ctaEnabled ? onChoose : null,
+        child: Text(ctaLabelActual),
+      );
+    } else if (ctaEnabled) {
+      cta = EnjoyButton.primary(
+        expand: true,
+        onPressed: onChoose,
+        child: Text(ctaLabelActual),
+      );
+    } else {
+      cta = EnjoyButton.secondary(
+        expand: true,
+        onPressed: null,
+        child: Text(ctaLabelActual),
+      );
+    }
+
     final inner = TierCardScaffold(
       expand: expand,
+      elevated: _isLite,
       badges: badges,
       title: tierName,
       description: tierDescription,
       price: price,
       dailyCredits: dailyCredits,
-      intervalLine: formattedAmount == null
-          ? null
-          : externalCheckout
-          ? l10n.subscriptionTierCatalogSelectedInterval(
-              formattedAmount,
-              unitLabel,
-            )
-          : l10n.subscriptionTierCatalogSelectedIntervalPlain(
-              formattedAmount,
-              unitLabel,
-            ),
+      intervalLine: monthlyEquivLine,
       features: paidTierFeatures(l10n),
       emphasizeFeatures: !_isLite,
-      cta: EnjoyButton.brand(
-        onPressed: ctaEnabled ? onChoose : null,
-        child: Text(ctaLabelActual),
-      ),
+      cta: cta,
     );
 
     if (!_isLite) {
       return DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(t.radiusLg + 2),
+        decoration: ShapeDecoration(
           gradient: t.logo,
-          boxShadow: [
-            BoxShadow(
-              color: t.logoEnd.withValues(alpha: 0.25),
-              blurRadius: 32,
-              spreadRadius: -6,
-              offset: const Offset(0, 12),
-            ),
-          ],
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(t.radiusCard + 2),
+          ),
+          shadows: t.shadowLift,
         ),
         child: Padding(padding: const EdgeInsets.all(1.5), child: inner),
       );

@@ -17,25 +17,26 @@ class ActiveAutoRenewWarning extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.tertiaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(t.radiusMd),
-        border: Border.all(color: cs.tertiary.withValues(alpha: 0.4), width: 1),
+      decoration: ShapeDecoration(
+        color: t.sunk,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(t.radiusControl),
+          side: BorderSide(color: t.line),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.all(t.space12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(EnjoyIcons.warning, color: cs.onTertiaryContainer),
+            Icon(EnjoyIcons.warning, size: 18, color: t.ink2),
             SizedBox(width: t.space12),
             Expanded(
               child: Text(
                 l10n.subscriptionPurchaseModalAutoRenewActiveWarning,
-                style: tt.bodyMedium?.copyWith(color: cs.onTertiaryContainer),
+                style: tt.bodyMedium?.copyWith(color: t.ink2),
               ),
             ),
           ],

@@ -3,6 +3,7 @@
 library;
 
 import 'package:enjoy_player/core/format/cached_number_format.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -26,7 +27,7 @@ class TierFreeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     final locale = Localizations.localeOf(context).toString();
     final freeCredits = cachedDecimalPattern(locale)
         .format(dailyCreditsLimitForTier(SubscriptionTier.free));
@@ -36,8 +37,8 @@ class TierFreeCard extends StatelessWidget {
       badges: isCurrent
           ? EnjoyTierBadge(
               label: l10n.subscriptionCurrentPlan,
-              color: cs.secondaryContainer,
-              textColor: cs.onSecondaryContainer,
+              color: t.sunk,
+              textColor: t.ink2,
               padding: kCatalogPillPadding,
             )
           : null,
@@ -48,7 +49,7 @@ class TierFreeCard extends StatelessWidget {
         style: enjoyDisplayStyle(
           context,
           size: kTierPriceSize,
-          color: Theme.of(context).colorScheme.onSurface,
+          color: t.ink,
           height: 1,
         ),
       ),
@@ -56,6 +57,7 @@ class TierFreeCard extends StatelessWidget {
       features: sharedAiFeatures(l10n),
       emphasizeFeatures: false,
       cta: EnjoyButton.secondary(
+        expand: true,
         onPressed: null,
         child: Text(
           isCurrent

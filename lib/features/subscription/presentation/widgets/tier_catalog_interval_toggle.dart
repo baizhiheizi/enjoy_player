@@ -78,24 +78,24 @@ class TierSavingsBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: t.space8,
         vertical: t.space4 / 2,
       ),
-      decoration: BoxDecoration(
-        color: cs.tertiaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(t.radiusFull),
-        border: Border.all(color: cs.tertiary.withValues(alpha: 0.35)),
+      decoration: ShapeDecoration(
+        color: t.brandSoft,
+        shape: StadiumBorder(
+          side: BorderSide(color: t.brandInk.withValues(alpha: 0.3)),
+        ),
       ),
       child: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: tt.labelSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: cs.onTertiaryContainer,
+          fontWeight: FontWeight.w600,
+          color: t.brandInk,
         ),
       ),
     );

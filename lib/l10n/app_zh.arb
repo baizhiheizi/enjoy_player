@@ -600,13 +600,13 @@
   "profileSave": "保存",
   "profileSaveSuccess": "资料已保存",
   "profileSubscriptionFree": "免费",
-  "profileSubscriptionPro": "专业版",
+  "profileSubscriptionPro": "Pro",
   "profileStatTodayTitle": "今日",
   "profileStatWeekTitle": "本周",
   "profileStatMonthTitle": "本月",
   "profileSectionPractice": "练习",
   "profileCreditsUsageTile": "积分使用记录",
-  "profileCreditsUsageSubtitle": "查看 Enjoy AI Worker 上的积分消耗",
+  "profileCreditsUsageSubtitle": "查看账号的 AI 积分消耗记录",
   "profileSectionPreferences": "偏好设置",
   "profileSectionPreferencesHint": "每日目标与语言设置",
   "profileSignOutConfirmTitle": "退出登录？",
@@ -623,9 +623,9 @@
   "subscriptionTierFreeName": "免费",
   "subscriptionTierFreeDescription": "适合轻度使用",
   "subscriptionTierFreePrice": "免费",
-  "subscriptionTierLiteName": "轻量版",
+  "subscriptionTierLiteName": "Lite",
   "subscriptionTierLiteDescription": "适合每日学习者",
-  "subscriptionTierProName": "专业版",
+  "subscriptionTierProName": "Pro",
   "subscriptionTierProDescription": "适合认真学习者",
   "subscriptionFeatureTranslation": "翻译",
   "subscriptionFeatureSmartTranslation": "智能翻译",
@@ -677,8 +677,7 @@
   "creditsUsageServiceType": "服务",
   "creditsUsageClearFilters": "清除筛选",
   "creditsUsageError": "无法加载记录",
-  "creditsUsageErrorDescription": "请检查网络连接及设置中的 AI API 地址。",
-  "creditsUsageRetry": "重试",
+  "creditsUsageErrorDescription": "请检查网络连接后重试。",
   "creditsUsageNoRecords": "暂无记录",
   "creditsUsageNoRecordsWithFilters": "请尝试调整或清除筛选条件。",
   "creditsUsageNoRecordsDescription": "登录后使用 AI 功能，记录会显示在此处。",
@@ -1237,15 +1236,15 @@
   "subscriptionAutoRenewProvider": "通过 {provider} 扣款",
   "subscriptionAutoRenewCancel": "取消自动续订",
   "subscriptionAutoRenewCancelConfirmTitle": "取消自动续订？",
-  "subscriptionAutoRenewCancelConfirmMessage": "Pro 权益将保留至 {date}，之后不会再次扣款。",
+  "subscriptionAutoRenewCancelConfirmMessage": "{tier} 权益将保留至 {date}，之后不会再次扣款。",
   "subscriptionAutoRenewCancelConfirmAction": "取消自动续订",
   "subscriptionAutoRenewCancelKeep": "保持自动续订",
-  "subscriptionAutoRenewCancelSuccess": "已取消自动续订。Pro 权益保留至 {date}。",
+  "subscriptionAutoRenewCancelSuccess": "已取消自动续订。{tier} 权益保留至 {date}。",
   "subscriptionAutoRenewCancelFailed": "无法取消自动续订，请重试。",
   "subscriptionAutoRenewConflict": "你已有进行中的自动续订。",
   "subscriptionAutoRenewPlansUnavailable": "自动续订方案暂不可用。",
   "subscriptionProMemberTitle": "你已是 Pro",
-  "subscriptionAutoRenewEndingSoon": "已关闭自动续订 — Pro 权益保留至上方日期",
+  "subscriptionAutoRenewEndingSoon": "已关闭自动续订 — {tier} 权益保留至上方日期",
   "creditsPackagesTitle": "积分包",
   "creditsPackagesSubtitle": "一次性永久积分 — 不是订阅",
   "creditsPackageBuy": "购买积分",
@@ -1292,7 +1291,7 @@
   "assessmentPlayMyClip": "播放该词的录音片段",
   "assessmentStopMyClip": "停止该词的录音片段",
   "assessmentClipUnavailable": "该词没有可用的录音片段",
-  "subscriptionTierCatalogDescription": "所有方案均包含相同的 AI 功能。选择积分额度与计费周期，下一步选择支付方式。",
+  "subscriptionTierCatalogDescription": "所有方案均包含核心 AI 学习工具，付费方案提供更高每日积分额度与闪卡导出等权益。",
   "subscriptionTierCatalogRecommended": "推荐",
   "subscriptionTierCatalogChoosePro": "选择 Pro",
   "subscriptionTierCatalogExtendPro": "续费 Pro",
@@ -1300,17 +1299,6 @@
   "subscriptionTierCatalogExtendLite": "续费 Lite",
   "subscriptionTierCatalogNotSelected": "暂不支持降级",
   "subscriptionUpgradedToLite": "您已成为 Lite 会员！",
-  "subscriptionTierCatalogSelectedInterval": "{amount} / {unit} — 通过 Stripe 计费",
-  "@subscriptionTierCatalogSelectedInterval": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "unit": {
-        "type": "String"
-      }
-    }
-  },
   "subscriptionTierCatalogIntervalYearSavings": "节省 {percent}%",
   "@subscriptionTierCatalogIntervalYearSavings": {
     "placeholders": {
@@ -1742,7 +1730,6 @@
   "settingsLanguageSyncConfirmAction": "确认更新",
   "subscriptionTierDailyCredits": "{count} 积分/天",
   "subscriptionTierDailyCreditsWithMultiplier": "{count} 积分/天（免费版的 {multiplier} 倍）",
-  "subscriptionTierCatalogSelectedIntervalPlain": "{amount} / {unit}",
   "subscriptionManageBilling": "管理账单",
   "subscriptionManageInStore": "前往 {store} 管理",
   "subscriptionStoreApple": "App Store",
@@ -2052,5 +2039,11 @@
   "authRequiredCreditsBody": "登录 Enjoy 账号即可查看 AI 积分余额与使用记录。",
   "authRequiredSubscriptionBody": "登录 Enjoy 账号即可查看方案并管理订阅。",
   "authRequiredProfileBody": "登录 Enjoy 账号即可查看并管理你的资料与学习偏好。",
-  "authRequiredPronunciationBody": "登录 Enjoy 账号即可查看你的发音体检与进步记录。"
+  "authRequiredPronunciationBody": "登录 Enjoy 账号即可查看你的发音体检与进步记录。",
+  "creditsUsageClearDateTooltip": "清除日期",
+  "creditsPackageCreditsUnit": "积分",
+  "creditsPackageUnitValue": "每 10 万积分 {price}",
+  "subscriptionTierCatalogMonthlyEquivalent": "折合 {amount} / 月，按年计费",
+  "subscriptionPurchaseDecreaseMonths": "减少月数",
+  "subscriptionPurchaseIncreaseMonths": "增加月数"
 }

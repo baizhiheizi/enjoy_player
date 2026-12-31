@@ -96,12 +96,14 @@ class StoreComplianceFooter extends ConsumerWidget {
             spacing: t.space12,
             runSpacing: t.space4,
             children: [
-              TextButton(
+              EnjoyButton.ghost(
+                size: EnjoyButtonSize.small,
                 onPressed: () =>
                     unawaited(_launchExternal(context, kEnjoyPrivacyPolicyUrl)),
                 child: Text(l10n.subscriptionPrivacyPolicy),
               ),
-              TextButton(
+              EnjoyButton.ghost(
+                size: EnjoyButtonSize.small,
                 onPressed: () => unawaited(
                   _launchExternal(context, kEnjoyTermsOfServiceUrl),
                 ),
@@ -122,20 +124,21 @@ class StoreStripeConflictBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: cs.tertiaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(t.radiusMd),
-        border: Border.all(color: cs.tertiary.withValues(alpha: 0.4)),
+      decoration: ShapeDecoration(
+        color: t.sunk,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(t.radiusControl),
+          side: BorderSide(color: t.line),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.all(t.space12),
         child: Text(
           l10n.subscriptionStoreConflictStripeActive,
-          style: tt.bodySmall?.copyWith(color: cs.onTertiaryContainer),
+          style: tt.bodySmall?.copyWith(color: t.ink2),
         ),
       ),
     );

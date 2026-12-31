@@ -1619,10 +1619,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get creditsUsageErrorDescription =>
-      'Check your network and AI API base URL in Settings.';
-
-  @override
-  String get creditsUsageRetry => 'Retry';
+      'Check your network connection and try again.';
 
   @override
   String get creditsUsageNoRecords => 'No records';
@@ -3032,8 +3029,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionAutoRenewCancelConfirmTitle => 'Cancel auto-renew?';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return 'You keep Pro until $date. You will not be charged again for this subscription.';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return 'You keep $tier until $date. You will not be charged again for this subscription.';
   }
 
   @override
@@ -3043,8 +3040,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => 'Keep auto-renew';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return 'Auto-renew canceled. Pro remains until $date.';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return 'Auto-renew canceled. $tier remains until $date.';
   }
 
   @override
@@ -3063,8 +3060,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionProMemberTitle => 'You\'re on Pro';
 
   @override
-  String get subscriptionAutoRenewEndingSoon =>
-      'Auto-renew is off — Pro continues until the date above';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return 'Auto-renew is off — $tier continues until the date above';
+  }
 
   @override
   String get creditsPackagesTitle => 'Credits packages';
@@ -3168,7 +3166,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      'All tiers include the same AI features. Choose a credit allowance and billing cycle, then pick how you pay.';
+      'Every tier includes core AI learning tools; paid plans expand daily credits and study exports.';
 
   @override
   String get subscriptionTierCatalogRecommended => 'Recommended';
@@ -3190,11 +3188,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => 'You\'re now Lite — enjoy!';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — billed via Stripe';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -4269,14 +4262,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => 'Manage billing';
 
   @override
@@ -5304,4 +5289,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authRequiredPronunciationBody =>
       'Sign in with your Enjoy account to view your pronunciation checkups and progress.';
+
+  @override
+  String get creditsUsageClearDateTooltip => 'Clear date';
+
+  @override
+  String get creditsPackageCreditsUnit => 'credits';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '$price per 100k';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '$amount / month, billed yearly';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => 'Decrease months';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => 'Increase months';
 }

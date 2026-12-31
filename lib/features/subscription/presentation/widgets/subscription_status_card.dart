@@ -42,6 +42,9 @@ class SubscriptionStatusCard extends ConsumerWidget {
     AutoRenewBilling ar,
   ) async {
     final l10n = AppLocalizations.of(context)!;
+    final tierName = status.isLite
+        ? l10n.subscriptionTierLiteName
+        : l10n.subscriptionTierProName;
     final dateLabel =
         _formatDate(context, ar.currentPeriodEnd) ??
         _formatDate(context, status.subscriptionExpireDate) ??
@@ -49,7 +52,10 @@ class SubscriptionStatusCard extends ConsumerWidget {
     final ok = await showEnjoyConfirmDialog(
       context: context,
       title: l10n.subscriptionAutoRenewCancelConfirmTitle,
-      message: l10n.subscriptionAutoRenewCancelConfirmMessage(dateLabel),
+      message: l10n.subscriptionAutoRenewCancelConfirmMessage(
+        tierName,
+        dateLabel,
+      ),
       confirmLabel: l10n.subscriptionAutoRenewCancelConfirmAction,
       cancelLabel: l10n.subscriptionAutoRenewCancelKeep,
       deemphasizeConfirm: true,
@@ -63,7 +69,7 @@ class SubscriptionStatusCard extends ConsumerWidget {
       if (!context.mounted) return;
       AppNotice.success(
         context,
-        l10n.subscriptionAutoRenewCancelSuccess(dateLabel),
+        l10n.subscriptionAutoRenewCancelSuccess(tierName, dateLabel),
       );
     } catch (e) {
       if (!context.mounted) return;
@@ -122,14 +128,15 @@ class SubscriptionStatusCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final isPaid = status.isPaidTier;
     final ar = status.autoRenew;
     final actionBusy = ref.watch(
       subscriptionPurchaseCtrlProvider.select((s) => s.isLoading),
     );
-    final creditsLabel = l10n.subscriptionDailyCredits(
-      cachedDecimalPattern().format(status.dailyCreditsLimit),
-    );
+    final creditsCount = cachedDecimalPattern(locale)
+        .format(status.dailyCreditsLimit);
+    final creditsLabel = l10n.subscriptionDailyCredits(creditsCount);
 
     if (isPaid) {
       final actions = MembershipActions.current().forStatus(status);

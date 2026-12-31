@@ -1299,7 +1299,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileSubscriptionFree => '免费';
 
   @override
-  String get profileSubscriptionPro => '专业版';
+  String get profileSubscriptionPro => 'Pro';
 
   @override
   String get profileStatTodayTitle => '今日';
@@ -1317,7 +1317,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileCreditsUsageTile => '积分使用记录';
 
   @override
-  String get profileCreditsUsageSubtitle => '查看 Enjoy AI Worker 上的积分消耗';
+  String get profileCreditsUsageSubtitle => '查看账号的 AI 积分消耗记录';
 
   @override
   String get profileSectionPreferences => '偏好设置';
@@ -1370,13 +1370,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionTierFreePrice => '免费';
 
   @override
-  String get subscriptionTierLiteName => '轻量版';
+  String get subscriptionTierLiteName => 'Lite';
 
   @override
   String get subscriptionTierLiteDescription => '适合每日学习者';
 
   @override
-  String get subscriptionTierProName => '专业版';
+  String get subscriptionTierProName => 'Pro';
 
   @override
   String get subscriptionTierProDescription => '适合认真学习者';
@@ -1535,10 +1535,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get creditsUsageError => '无法加载记录';
 
   @override
-  String get creditsUsageErrorDescription => '请检查网络连接及设置中的 AI API 地址。';
-
-  @override
-  String get creditsUsageRetry => '重试';
+  String get creditsUsageErrorDescription => '请检查网络连接后重试。';
 
   @override
   String get creditsUsageNoRecords => '暂无记录';
@@ -2882,8 +2879,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionAutoRenewCancelConfirmTitle => '取消自动续订？';
 
   @override
-  String subscriptionAutoRenewCancelConfirmMessage(String date) {
-    return 'Pro 权益将保留至 $date，之后不会再次扣款。';
+  String subscriptionAutoRenewCancelConfirmMessage(String tier, String date) {
+    return '$tier 权益将保留至 $date，之后不会再次扣款。';
   }
 
   @override
@@ -2893,8 +2890,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionAutoRenewCancelKeep => '保持自动续订';
 
   @override
-  String subscriptionAutoRenewCancelSuccess(String date) {
-    return '已取消自动续订。Pro 权益保留至 $date。';
+  String subscriptionAutoRenewCancelSuccess(String tier, String date) {
+    return '已取消自动续订。$tier 权益保留至 $date。';
   }
 
   @override
@@ -2910,7 +2907,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionProMemberTitle => '你已是 Pro';
 
   @override
-  String get subscriptionAutoRenewEndingSoon => '已关闭自动续订 — Pro 权益保留至上方日期';
+  String subscriptionAutoRenewEndingSoon(String tier) {
+    return '已关闭自动续订 — $tier 权益保留至上方日期';
+  }
 
   @override
   String get creditsPackagesTitle => '积分包';
@@ -3010,7 +3009,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subscriptionTierCatalogDescription =>
-      '所有方案均包含相同的 AI 功能。选择积分额度与计费周期，下一步选择支付方式。';
+      '所有方案均包含核心 AI 学习工具，付费方案提供更高每日积分额度与闪卡导出等权益。';
 
   @override
   String get subscriptionTierCatalogRecommended => '推荐';
@@ -3032,11 +3031,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subscriptionUpgradedToLite => '您已成为 Lite 会员！';
-
-  @override
-  String subscriptionTierCatalogSelectedInterval(String amount, String unit) {
-    return '$amount / $unit — 通过 Stripe 计费';
-  }
 
   @override
   String subscriptionTierCatalogIntervalYearSavings(String percent) {
@@ -4063,14 +4057,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String subscriptionTierCatalogSelectedIntervalPlain(
-    String amount,
-    String unit,
-  ) {
-    return '$amount / $unit';
-  }
-
-  @override
   String get subscriptionManageBilling => '管理账单';
 
   @override
@@ -5037,4 +5023,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authRequiredPronunciationBody => '登录 Enjoy 账号即可查看你的发音体检与进步记录。';
+
+  @override
+  String get creditsUsageClearDateTooltip => '清除日期';
+
+  @override
+  String get creditsPackageCreditsUnit => '积分';
+
+  @override
+  String creditsPackageUnitValue(String price) {
+    return '每 10 万积分 $price';
+  }
+
+  @override
+  String subscriptionTierCatalogMonthlyEquivalent(String amount) {
+    return '折合 $amount / 月，按年计费';
+  }
+
+  @override
+  String get subscriptionPurchaseDecreaseMonths => '减少月数';
+
+  @override
+  String get subscriptionPurchaseIncreaseMonths => '增加月数';
 }

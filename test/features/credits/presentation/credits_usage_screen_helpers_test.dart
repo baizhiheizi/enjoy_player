@@ -57,11 +57,23 @@ void main() {
       expect(DateTime.tryParse('not-a-date'), isNull);
     });
 
-    test('format helper emits canonical YMD', () {
-      final picked = DateTime.utc(2026, 4, 15);
-      final formatted = picked.toUtc().toIso8601String().split('T').first;
-      expect(formatted, '2026-04-15');
-    });
+    test(
+      'formatPickedCreditsUsageDate keeps local calendar day without UTC shift',
+      () {
+        expect(
+          formatPickedCreditsUsageDate(DateTime(2026, 12, 31)),
+          '2026-12-31',
+        );
+        expect(
+          formatPickedCreditsUsageDate(DateTime(2026, 1, 5)),
+          '2026-01-05',
+        );
+        expect(
+          formatPickedCreditsUsageDate(DateTime.utc(2026, 12, 31)),
+          '2026-12-31',
+        );
+      },
+    );
 
     test('firstDate / lastDate clamps build the expected range', () {
       final first = DateTime.utc(2020);

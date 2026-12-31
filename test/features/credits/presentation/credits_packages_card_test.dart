@@ -1,10 +1,14 @@
 import 'dart:async';
 
-import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/app_theme.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
+import 'package:enjoy_player/features/credits/presentation/credits_package_tile.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_packages_card.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
@@ -59,12 +63,14 @@ Widget _harness({
   TargetPlatform platform = TargetPlatform.linux,
   Future<Map<String, ProductDetails>>? storeProducts,
   Future<Map<String, ProductDetails>> Function(Ref ref)? storeProductsBuilder,
+  Future<List<CreditsPackage>> Function(Ref ref)? packagesBuilder,
 }) {
   debugDefaultTargetPlatformOverride = platform;
-  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
   return ProviderScope(
     overrides: [
-      creditsPackagesProvider.overrideWith((ref) async => _sgdPackages),
+      creditsPackagesProvider.overrideWith(
+        packagesBuilder ?? (ref) async => _sgdPackages,
+      ),
       creditsSummaryProvider.overrideWith((ref) async => _summary),
       if (storeProductsBuilder != null)
         storeProductsProvider.overrideWith(storeProductsBuilder)
@@ -74,11 +80,7 @@ Widget _harness({
     child: MaterialApp(
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: ThemeData(
-        colorScheme: scheme,
-        useMaterial3: true,
-        extensions: [EnjoyThemeTokens.build(scheme)],
-      ),
+      theme: buildAppTheme(Brightness.light),
       home: const Scaffold(
         body: SingleChildScrollView(child: CreditsPackagesCard()),
       ),
@@ -224,6 +226,84 @@ void main() {
 
       expect(attempts, 2);
       expect(find.byType(PlansUnavailableView), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'non-store error shows PlansUnavailableView and retries cleanly',
+    (tester) async {
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      var attempts = 0;
+      await tester.pumpWidget(
+        _harness(
+          packagesBuilder: (ref) async {
+            attempts++;
+            throw StateError('network_down');
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.byType(PlansUnavailableView), findsOneWidget);
+      expect(attempts, 1);
+
+      await tester.tap(find.text(l10n.retry));
+      await tester.pumpAndSettle();
+      expect(attempts, 2);
+    },
+  );
+
+  testWidgets(
+    'desktop 3-column tiles keep compact badges, unit-value clarity, primary CTA on recommended, and mono-only permanent count',
+    (tester) async {
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1100, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_harness());
+      await tester.pumpAndSettle();
+
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      expect(find.text(l10n.creditsPackageCreditsUnit), findsNWidgets(3));
+      expect(find.textContaining('per 100k'), findsNWidgets(3));
+
+      final tileWidth = tester
+          .getSize(find.byType(CreditsPackageTile).at(1))
+          .width;
+      final recBadgeWidth = tester
+          .getSize(
+            find.widgetWithText(
+              EnjoyTierBadge,
+              l10n.subscriptionTierCatalogRecommended,
+            ),
+          )
+          .width;
+      expect(recBadgeWidth, lessThan(tileWidth * 0.7));
+
+      final buyButtons = tester
+          .widgetList<EnjoyButton>(
+            find.widgetWithText(EnjoyButton, l10n.creditsPackageBuy),
+          )
+          .toList();
+      expect(buyButtons[0].variant, EnjoyButtonVariant.secondary);
+      expect(buyButtons[1].variant, EnjoyButtonVariant.primary);
+      expect(buyButtons[2].variant, EnjoyButtonVariant.secondary);
+
+      final pillRich = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('permanent-credits-pill')),
+          matching: find.byType(Text),
+        ),
+      );
+      final rootSpan = pillRich.textSpan! as TextSpan;
+      final spans = rootSpan.children!.cast<TextSpan>();
+      final monoSpans = spans
+          .where((s) => s.style?.fontFamily == kGeistMonoFamily)
+          .toList();
+      expect(monoSpans, hasLength(1));
+      expect(monoSpans.single.text, '50,000');
     },
   );
 }
