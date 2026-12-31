@@ -32,16 +32,28 @@ Future<void> showDailyGoalSheet(
   WidgetRef ref, {
   required int? currentGoal,
 }) {
+  final fallbackErrorMessage = AppLocalizations.of(context)!
+      .errorGenericLoadFailed;
   return showEnjoyAdaptiveSheet<void>(
     context: context,
-    builder: (_) => _DailyGoalSheetBody(initialGoal: currentGoal),
+    builder: (_) => _DailyGoalSheetBody(
+      initialGoal: currentGoal,
+      hostContext: context,
+      fallbackErrorMessage: fallbackErrorMessage,
+    ),
   );
 }
 
 class _DailyGoalSheetBody extends ConsumerStatefulWidget {
-  const _DailyGoalSheetBody({required this.initialGoal});
+  const _DailyGoalSheetBody({
+    required this.initialGoal,
+    required this.hostContext,
+    required this.fallbackErrorMessage,
+  });
 
   final int? initialGoal;
+  final BuildContext hostContext;
+  final String fallbackErrorMessage;
 
   @override
   ConsumerState<_DailyGoalSheetBody> createState() =>
@@ -88,6 +100,15 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
     return parsed;
   }
 
+  void _showErrorOnSurvivingContext(Object error) {
+    final target = appScaffoldMessengerKey.currentContext ?? widget.hostContext;
+    if (!target.mounted) return;
+    final message = error is AuthFailure && error.message.isNotEmpty
+        ? error.message
+        : widget.fallbackErrorMessage;
+    AppNotice.error(target, message);
+  }
+
   void _flushPendingOnDismiss() {
     _debounce?.cancel();
     _debounce = null;
@@ -99,10 +120,10 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
       unawaited(
         _authNotifier
             .updateProfile(UpdateProfileRequest(goal: goal))
-            .catchError((Object _) {}),
+            .catchError(_showErrorOnSurvivingContext),
       );
-    } on Object {
-      return;
+    } on Object catch (e) {
+      _showErrorOnSurvivingContext(e);
     }
   }
 
@@ -187,16 +208,24 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
         _popIfCurrent();
       }
     } on AuthFailure catch (e) {
-      if (!mounted || token != _saveToken) return;
-      _inFlightGoal = null;
-      AppNotice.error(
-        context,
-        e.message.isNotEmpty ? e.message : l10n.errorGenericLoadFailed,
-      );
-    } on Object {
-      if (!mounted || token != _saveToken) return;
-      _inFlightGoal = null;
-      AppNotice.error(context, l10n.errorGenericLoadFailed);
+      if (token != _saveToken) return;
+      if (mounted) {
+        _inFlightGoal = null;
+        AppNotice.error(
+          context,
+          e.message.isNotEmpty ? e.message : l10n.errorGenericLoadFailed,
+        );
+      } else {
+        _showErrorOnSurvivingContext(e);
+      }
+    } on Object catch (e) {
+      if (token != _saveToken) return;
+      if (mounted) {
+        _inFlightGoal = null;
+        AppNotice.error(context, l10n.errorGenericLoadFailed);
+      } else {
+        _showErrorOnSurvivingContext(e);
+      }
     } finally {
       if (mounted && token == _saveToken) {
         setState(() => _saving = false);

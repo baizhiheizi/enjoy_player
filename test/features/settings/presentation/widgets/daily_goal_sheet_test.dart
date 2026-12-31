@@ -141,6 +141,35 @@ void main() {
   });
 
   testWidgets(
+    'flushed pending save failure after dismissal surfaces error notice',
+    (tester) async {
+      final auth = FakeAuthCtrl.signedIn(
+        profile: _profile,
+        updateProfileError: const AuthFailure(
+          'save failed offline',
+          code: AuthFailureCode.serverError,
+        ),
+      );
+      await tester.pumpWidget(_harness(auth: auth));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      final input = find.byKey(const ValueKey<String>('daily-goal-input'));
+      await tester.enterText(input, '25');
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(auth.lastUpdateRequest()?.goal, 25);
+      expect(find.text('save failed offline'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'completing a delayed save during dismissal does not pop the underlying route',
     (tester) async {
       final gate = Completer<void>();
