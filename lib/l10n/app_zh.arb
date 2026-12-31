@@ -778,6 +778,7 @@
   "settingsApiBaseUrl": "API 基础地址",
   "settingsApiBaseUrlHint": "示例：https://enjoy.bot",
   "settingsApiBaseUrlSave": "保存 API 地址",
+  "settingsApiBaseUrlSaved": "已保存",
   "settingsAiApiBaseUrl": "AI API 基础地址",
   "settingsAiApiBaseUrlHint": "示例：https://enjoy.bot",
   "settingsAiApiBaseUrlSave": "保存 AI API 地址",
@@ -983,6 +984,7 @@
   "updateRetry": "重试",
   "updatePreparing": "正在准备下载…",
   "updateDownloading": "正在下载更新… {percent}%",
+  "updateDownloadingStatus": "正在下载更新…",
   "@updateDownloading": {
     "placeholders": {
       "percent": {
@@ -1437,6 +1439,17 @@
   "syncRowRetries": "{count} 次尝试",
   "syncEntityRecording": "录音",
   "syncEntityVocabulary": "单词条目",
+  "syncEntityVocabularyContext": "词汇语境",
+  "syncEntityCraftEntry": "随口练记录",
+  "syncEntityYoutubeTranscript": "YouTube 字幕",
+  "syncEntityYoutubeSubscription": "频道订阅",
+  "syncActionCreate": "新增",
+  "syncActionUpdate": "更新",
+  "syncActionDelete": "删除",
+  "syncQueueShowingCount": "显示 {shown} / 共 {total} 项",
+  "syncOfflineNotice": "当前离线 — 待同步更改已保留在队列中，恢复联网后将自动同步。",
+  "syncRepullVocabularyConfirmMessage": "从云端重新拉取完整生词本？队列中尚未上传的本地更改会保留。",
+  "syncQueueErrorDetailTitle": "同步错误详情",
   "assessmentMarginOverline": "发音评估",
   "assessmentLevelExcellent": "优秀",
   "assessmentLevelGood": "良好",

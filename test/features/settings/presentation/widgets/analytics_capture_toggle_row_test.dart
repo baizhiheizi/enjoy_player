@@ -68,4 +68,21 @@ void main() {
     );
     expect(await container.read(analyticsCapturePrefProvider.future), isFalse);
   });
+
+  testWidgets('tapping the row title toggles the switch', (tester) async {
+    final container = ProviderContainer(
+      overrides: [deviceGlobalAppDatabaseProvider.overrideWithValue(db)],
+    );
+    addTearDown(container.dispose);
+
+    await _pumpRow(tester, container);
+    await tester.tap(find.text('Usage analytics'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widgetList<EnjoySwitch>(find.byType(EnjoySwitch)).single.value,
+      isFalse,
+    );
+    expect(await container.read(analyticsCapturePrefProvider.future), isFalse);
+  });
 }

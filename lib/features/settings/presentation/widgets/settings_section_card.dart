@@ -1,10 +1,6 @@
 /// A Settings section card wrapping child rows in an [EnjoyCard].
-///
-/// Formerly included a section header (icon/title/hint) above the card;
-/// the header has been removed to keep the UI clean.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,16 +20,13 @@ class SettingsSectionCard extends StatelessWidget {
   final IconData icon;
   final Widget child;
   final EdgeInsetsGeometry? padding;
-
-  /// Optional control shown at the trailing edge of the header row.
   final Widget? headerTrailing;
 
   @override
   Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-
     return EnjoyCard(
-      padding: padding ?? EdgeInsets.all(t.space16),
+      padding: padding ?? EdgeInsets.zero,
+      clip: true,
       child: child,
     );
   }

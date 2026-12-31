@@ -1,16 +1,18 @@
-/// Settings → Account (the `Settings` board's first rail row): one card with
-/// the signed-in identity row (logo-ring avatar, name, email, tier chip) and
-/// Edit profile / Subscription / Credits usage rows, then Sign out and Delete
-/// account below the card; a Sign in button when signed out.
+/// Settings → Account: signed-in identity card, billing rows, and actions.
 library;
 
 import 'package:enjoy_player/core/format/cached_number_format.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.dart';
@@ -47,11 +49,51 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     final auth = ref.watch(authCtrlProvider).value;
 
     if (auth is! AuthSignedIn) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: EnjoyButton.secondary(
-          onPressed: () => context.go('/sign-in'),
-          child: Text(l10n.settingsAccountSignIn),
+      return EnjoyCard(
+        padding: EdgeInsets.all(t.space20),
+        clip: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const EnjoyIconTile(
+                  icon: EnjoyIcons.person,
+                  tone: EnjoyIconTileTone.brand,
+                  size: 40,
+                ),
+                SizedBox(width: t.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.settingsSectionAccount,
+                        style: tt.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: t.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.settingsSectionAccountHint,
+                        style: tt.bodySmall?.copyWith(color: t.ink2),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: t.space16),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: EnjoyButton.primary(
+                onPressed: () => context.go('/sign-in'),
+                child: Text(l10n.settingsAccountSignIn),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -64,18 +106,14 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     final number = cachedDecimalPattern(
       Localizations.localeOf(context).toString(),
     );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        DecoratedBox(
-          decoration: ShapeDecoration(
-            color: t.paper,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(t.radiusCard),
-              side: BorderSide(color: t.line),
-            ),
-          ),
+        EnjoyCard(
+          padding: EdgeInsets.zero,
+          clip: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -87,24 +125,11 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
                 ),
                 child: SettingsProfileIdentityRow(
                   name: profile.name,
+                  avatarUrl: profile.avatarUrl,
                   secondaryText: profile.email,
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: ShapeDecoration(
-                      color: t.sunk,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(
-                      tierLabel,
-                      style: tt.labelSmall?.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: t.ink2,
-                      ),
-                    ),
+                  trailing: EnjoyTierBadge(
+                    label: tierLabel,
+                    muted: tier == SubscriptionTier.free,
                   ),
                 ),
               ),
@@ -145,9 +170,24 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             EnjoyButton.secondary(
-              icon: EnjoyIcons.signOut,
+              icon: _signingOut ? null : EnjoyIcons.signOut,
               onPressed: _accountActionBusy ? null : _confirmAndSignOut,
-              child: Text(l10n.authSignOut),
+              child: _signingOut
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Builder(
+                          builder: (ctx) => LoadingIcon(
+                            size: 15,
+                            strokeWidth: 2,
+                            color: IconTheme.of(ctx).color ?? t.ink2,
+                          ),
+                        ),
+                        SizedBox(width: t.space8),
+                        Text(l10n.authSignOut),
+                      ],
+                    )
+                  : Text(l10n.authSignOut),
             ),
             DeleteAccountButton(
               busy: _deletingAccount,

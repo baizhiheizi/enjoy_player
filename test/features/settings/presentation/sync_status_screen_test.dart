@@ -1,5 +1,6 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -163,11 +164,11 @@ void main() {
 
       expect(find.text(l10n.syncScreenLastSyncNever), findsNothing);
       expect(find.textContaining('2025'), findsOneWidget);
+      final local = DateTime.tryParse('2025-01-15T10:30:00.000Z')!.toLocal();
       expect(
         find.text(
-          DateFormat.yMMMd('en')
-              .add_Hm()
-              .format(DateTime.tryParse('2025-01-15T10:30:00.000Z')!.toLocal()),
+          '${DateFormat.yMMMd('en').format(local)} · '
+          '${DateFormat.Hm('en').format(local)}',
         ),
         findsOneWidget,
       );
@@ -199,8 +200,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final parsed = DateTime.tryParse(sameYearIso)!;
-      final shortStamp = DateFormat.MMMd('en').add_Hm().format(parsed);
-      final yearStamp = DateFormat.yMMMd('en').add_Hm().format(parsed);
+      final shortStamp =
+          '${DateFormat.MMMd('en').format(parsed)} · '
+          '${DateFormat.Hm('en').format(parsed)}';
+      final yearStamp =
+          '${DateFormat.yMMMd('en').format(parsed)} · '
+          '${DateFormat.Hm('en').format(parsed)}';
       if (parsed.year == DateTime.now().year) {
         expect(find.text(shortStamp), findsOneWidget);
         expect(find.text(yearStamp), findsNothing);
@@ -362,38 +367,127 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('re-pull vocabulary button triggers pullVocabularyFresh', (
-      tester,
-    ) async {
-      final fakeSyncCtrl = _FakeSyncCtrl();
-      await tester.pumpWidget(
-        _harness(
-          overrides: [
-            authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
-            syncCtrlProvider.overrideWith(() => fakeSyncCtrl),
-            syncQueueSnapshotProvider.overrideWith(
-              (ref) => Stream.value(
-                const SyncQueueSnapshot(
-                  retryablePending: 0,
-                  permanentlyFailed: 0,
-                  detailItems: [],
+    testWidgets(
+      're-pull vocabulary button confirms before triggering pullVocabularyFresh',
+      (tester) async {
+        final fakeSyncCtrl = _FakeSyncCtrl();
+        await tester.pumpWidget(
+          _harness(
+            overrides: [
+              authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+              syncCtrlProvider.overrideWith(() => fakeSyncCtrl),
+              syncQueueSnapshotProvider.overrideWith(
+                (ref) => Stream.value(
+                  const SyncQueueSnapshot(
+                    retryablePending: 0,
+                    permanentlyFailed: 0,
+                    detailItems: [],
+                  ),
                 ),
               ),
-            ),
-            syncLastFullSyncAtProvider.overrideWith((ref) async => null),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
+              syncLastFullSyncAtProvider.overrideWith((ref) async => null),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      final l10n = lookupAppLocalizations(const Locale('en'));
-      await tester.tap(find.text(l10n.syncScreenRepullVocabulary));
-      await tester.pumpAndSettle();
+        final l10n = lookupAppLocalizations(const Locale('en'));
+        await tester.tap(find.text(l10n.syncScreenRepullVocabulary));
+        await tester.pumpAndSettle();
 
-      expect(fakeSyncCtrl.pullFreshCalls(), 1);
-      expect(find.text(l10n.syncSnackSuccess), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        expect(
+          find.text(l10n.syncRepullVocabularyConfirmMessage),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(fakeSyncCtrl.pullFreshCalls(), 0);
+
+        await tester.tap(find.text(l10n.syncScreenRepullVocabulary));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l10n.syncScreenRepullVocabulary).last);
+        await tester.pumpAndSettle();
+
+        expect(fakeSyncCtrl.pullFreshCalls(), 1);
+        expect(find.text(l10n.syncSnackSuccess), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'mounts pull-to-refresh, offline callout, localized entity types, truncation footer, and error detail sheet',
+      (tester) async {
+        final detailItems = [
+          SyncQueueDetailItem(
+            id: 10,
+            entityType: 'craft_entry',
+            entityId: 'craft-1',
+            action: 'create',
+            retryCount: 1,
+            error: 'HTTP 503 service unavailable from upstream proxy',
+            createdAt: DateTime(2025, 2, 1),
+            isPermanentlyFailed: false,
+          ),
+          SyncQueueDetailItem(
+            id: 11,
+            entityType: 'youtube_transcript',
+            entityId: 'yt-99',
+            action: 'update',
+            retryCount: 3,
+            error: null,
+            createdAt: DateTime(2025, 2, 2),
+            isPermanentlyFailed: true,
+          ),
+        ];
+
+        await tester.pumpWidget(
+          _harness(
+            overrides: [
+              authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+              syncStatusOfflineProvider.overrideWithValue(true),
+              syncQueueSnapshotProvider.overrideWith(
+                (ref) => Stream.value(
+                  SyncQueueSnapshot(
+                    retryablePending: 50,
+                    permanentlyFailed: 25,
+                    detailItems: detailItems,
+                  ),
+                ),
+              ),
+              syncLastFullSyncAtProvider.overrideWith((ref) async => null),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final l10n = lookupAppLocalizations(const Locale('en'));
+
+        expect(find.byType(EnjoyRefreshIndicator), findsOneWidget);
+        expect(find.text(l10n.syncOfflineNotice), findsOneWidget);
+        expect(find.textContaining(l10n.syncEntityCraftEntry), findsOneWidget);
+        expect(
+          find.textContaining(l10n.syncEntityYoutubeTranscript),
+          findsOneWidget,
+        );
+        expect(find.textContaining(l10n.syncActionCreate), findsOneWidget);
+        expect(find.textContaining(l10n.syncActionUpdate), findsOneWidget);
+        expect(
+          find.text(l10n.syncQueueShowingCount('2', '75')),
+          findsOneWidget,
+        );
+
+        final errorFinder = find.text(
+          'HTTP 503 service unavailable from upstream proxy',
+        );
+        await tester.ensureVisible(errorFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(errorFinder);
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.syncQueueErrorDetailTitle), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
 

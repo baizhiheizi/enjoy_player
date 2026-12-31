@@ -1,9 +1,4 @@
 /// Settings hub — searchable, single-column on mobile, two-pane on desktop.
-///
-/// See docs/features/settings.md. Section
-/// content lives in `widgets/sections/*.dart`; layout composition lives in
-/// `widgets/settings_layout_single_column.dart` and
-/// `widgets/settings_layout_two_pane.dart`.
 library;
 
 import 'dart:math' as math;
@@ -11,12 +6,17 @@ import 'dart:math' as math;
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_hub.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_two_pane.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_search_field.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Minimum content pane width for the two-pane desktop Settings layout
+/// (220px rail + 24px gap + >= 416px detail pane).
+const double kSettingsTwoPaneMinWidth = 660;
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -33,19 +33,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final searchField = SettingsSearchField(key: _searchFieldKey);
+    final l10n = AppLocalizations.of(context)!;
+    final canPop = Navigator.of(context).canPop();
 
-    return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final metrics = EnjoyPageMetrics.of(
-            context,
-            kind: EnjoyPageKind.hub,
-            paneWidth: constraints.maxWidth,
-          );
-          final twoPane = constraints.maxWidth >= t.breakpointRail;
-          if (!twoPane) {
-            return CustomScrollView(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final metrics = EnjoyPageMetrics.of(
+          context,
+          kind: EnjoyPageKind.hub,
+          paneWidth: constraints.maxWidth,
+        );
+        final twoPane = constraints.maxWidth >= kSettingsTwoPaneMinWidth;
+        final searchField = SettingsSearchField(
+          key: _searchFieldKey,
+          padding: twoPane ? EdgeInsets.zero : null,
+        );
+
+        if (!twoPane) {
+          return Scaffold(
+            appBar: canPop
+                ? EnjoySubpageAppBar(title: l10n.settingsTitle)
+                : null,
+            body: CustomScrollView(
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.symmetric(
@@ -53,25 +62,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   sliver: SliverMainAxisGroup(
                     slivers: [
-                      SliverToBoxAdapter(
-                        child: _EditorialHeaderSlot(metrics: metrics),
-                      ),
+                      if (canPop)
+                        SliverToBoxAdapter(child: SizedBox(height: t.space12))
+                      else
+                        SliverToBoxAdapter(
+                          child: _EditorialHeaderSlot(metrics: metrics),
+                        ),
                       SliverToBoxAdapter(child: searchField),
                       const SliverToBoxAdapter(child: SettingsLayoutHub()),
                     ],
                   ),
                 ),
               ],
-            );
-          }
-
-          final twoPaneMaxWidth = t.hubMaxWidth + t.sidebarWidth;
-          final hPad = math.max(
-            metrics.gutter,
-            (constraints.maxWidth - twoPaneMaxWidth) / 2,
+            ),
           );
+        }
 
-          return Column(
+        final twoPaneMaxWidth = t.hubMaxWidth + t.sidebarWidth;
+        final hPad = math.max(
+          metrics.gutter,
+          (constraints.maxWidth - twoPaneMaxWidth) / 2,
+        );
+
+        return Scaffold(
+          body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
@@ -88,18 +102,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// Thin slot so [EditorialHeader] resolves [AppLocalizations] without adding
-/// a nested [LayoutBuilder]; [metrics] supplies the width while `padding:`
-/// controls the horizontal insets in column mode. On desktop two-pane layouts
-/// [searchField] rides the header row so the same keyed field survives
-/// breakpoint resizes.
 class _EditorialHeaderSlot extends ConsumerWidget {
   const _EditorialHeaderSlot({required this.metrics, this.searchField});
 
@@ -110,15 +119,18 @@ class _EditorialHeaderSlot extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final trailingSearch = searchField;
     return EditorialHeader(
       metrics: metrics,
       title: l10n.settingsTitle,
-      widthMode: EditorialHeaderWidthMode.column,
-      columnMaxWidth: t.hubMaxWidth,
+      widthMode: trailingSearch != null
+          ? EditorialHeaderWidthMode.gutter
+          : EditorialHeaderWidthMode.column,
+      columnMaxWidth: trailingSearch != null ? null : t.hubMaxWidth,
       padding: EdgeInsets.fromLTRB(0, t.space24, 0, t.space16),
-      trailing: searchField == null
+      trailing: trailingSearch == null
           ? null
-          : SizedBox(width: _kHeaderSearchWidth, child: searchField),
+          : SizedBox(width: _kHeaderSearchWidth, child: trailingSearch),
     );
   }
 }

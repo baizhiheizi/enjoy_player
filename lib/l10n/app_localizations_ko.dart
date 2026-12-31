@@ -1771,6 +1771,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsApiBaseUrlSave => 'API URL 저장';
 
   @override
+  String get settingsApiBaseUrlSaved => '저장됨';
+
+  @override
   String get settingsAiApiBaseUrl => 'AI API 베이스 URL';
 
   @override
@@ -2278,6 +2281,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String updateDownloading(int percent) {
     return '업데이트 다운로드 중… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => '업데이트 다운로드 중…';
 
   @override
   String get updateVerifying => '다운로드 확인 중…';
@@ -3466,6 +3472,43 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => '단어장 항목';
+
+  @override
+  String get syncEntityVocabularyContext => '단어 문맥';
+
+  @override
+  String get syncEntityCraftEntry => '크래프트 항목';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'YouTube 자막';
+
+  @override
+  String get syncEntityYoutubeSubscription => '채널 구독';
+
+  @override
+  String get syncActionCreate => '생성';
+
+  @override
+  String get syncActionUpdate => '업데이트';
+
+  @override
+  String get syncActionDelete => '삭제';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return '$total개 중 $shown개 표시';
+  }
+
+  @override
+  String get syncOfflineNotice =>
+      '오프라인 상태입니다 — 대기 중인 변경 사항은 큐에 유지되며 온라인 복귀 시 자동 동기화됩니다.';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      '클라우드에서 전체 단어장을 다시 가져올까요? 대기열의 로컬 변경 사항은 유지됩니다.';
+
+  @override
+  String get syncQueueErrorDetailTitle => '동기화 오류 세부 정보';
 
   @override
   String get assessmentMarginOverline => '발음';

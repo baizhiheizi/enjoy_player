@@ -11,7 +11,9 @@ import 'package:material_ui/material_ui.dart';
 export 'package:enjoy_player/core/theme/widgets/settings_search_input.dart';
 
 class SettingsSearchField extends ConsumerStatefulWidget {
-  const SettingsSearchField({super.key});
+  const SettingsSearchField({super.key, this.padding});
+
+  final EdgeInsetsGeometry? padding;
 
   @override
   ConsumerState<SettingsSearchField> createState() =>
@@ -53,7 +55,7 @@ class _SettingsSearchFieldState extends ConsumerState<SettingsSearchField> {
     );
 
     return Padding(
-      padding: EdgeInsets.only(bottom: t.space16),
+      padding: widget.padding ?? EdgeInsets.only(bottom: t.space16),
       child: SettingsSearchInput(
         controller: _controller,
         hint: l10n.settingsSearchHint,

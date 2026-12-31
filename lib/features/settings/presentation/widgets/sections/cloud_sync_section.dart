@@ -1,8 +1,4 @@
 /// Cloud sync row body — status pill, sign-in prompt, loading/error states.
-///
-/// Extracted 1:1 from `settings_screen.dart`'s inline Cloud sync `Consumer`;
-/// preserves the sync queue status pill states. Rendered inside a
-/// [SettingsSectionCard] by the layout, not wrapped here.
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -25,7 +21,6 @@ class CloudSyncSectionBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final auth = ref.watch(authCtrlProvider);
     final queueCounts = ref.watch(
@@ -50,7 +45,7 @@ class CloudSyncSectionBody extends ConsumerWidget {
               valueBadge: SettingsValuePill(
                 icon: EnjoyIcons.error,
                 label: l10n.error,
-                foregroundColor: cs.error,
+                foregroundColor: t.danger,
               ),
               onTap: () => context.push('/settings/sync'),
             );
@@ -88,30 +83,37 @@ class CloudSyncSectionBody extends ConsumerWidget {
         );
       },
       loading: () => SettingsRow(
-        leading: Skeleton.circle(diameter: 48),
+        leading: Skeleton.circle(diameter: kSettingsRowLeadingSize),
         title: l10n.syncSettingsTileTitle,
+        enabled: true,
         showChevron: false,
       ),
       error: (Object e, StackTrace s) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: t.space8),
+        padding: EdgeInsets.all(t.space16),
         child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: cs.errorContainer.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(t.radiusLg),
-            border: Border.all(color: cs.error.withValues(alpha: 0.25)),
+          decoration: ShapeDecoration(
+            color: t.ground,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(t.radiusLg),
+              side: BorderSide(color: t.danger.withValues(alpha: 0.35)),
+            ),
           ),
           child: Padding(
             padding: EdgeInsets.all(t.space16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   l10n.settingsAuthLoadFailed,
-                  style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                  style: tt.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                  ),
                 ),
                 SizedBox(height: t.space12),
-                EnjoyButton.tonal(
+                EnjoyButton.secondary(
+                  size: EnjoyButtonSize.small,
                   onPressed: () => ref.invalidate(authCtrlProvider),
                   child: Text(l10n.retry),
                 ),
@@ -125,8 +127,6 @@ class CloudSyncSectionBody extends ConsumerWidget {
 }
 
 /// Sync queue status pill — up-to-date check, waiting/failed counts.
-///
-/// Also serves as the phone hub row's trailing value source via [label].
 class SyncQueueStatusPill extends StatelessWidget {
   const SyncQueueStatusPill({
     super.key,
@@ -151,19 +151,19 @@ class SyncQueueStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     if (retryablePending == 0 && permanentlyFailed == 0) {
       return SettingsValuePill(
         icon: EnjoyIcons.checkCircle,
         label: label,
-        foregroundColor: cs.primary,
+        foregroundColor: t.brandInk,
       );
     }
     final hasFailed = permanentlyFailed > 0;
     return SettingsValuePill(
       icon: hasFailed ? EnjoyIcons.warning : EnjoyIcons.hourglass,
       label: label,
-      foregroundColor: hasFailed ? cs.error : cs.onSurface,
+      foregroundColor: hasFailed ? t.danger : t.ink,
     );
   }
 }

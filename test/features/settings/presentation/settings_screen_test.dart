@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_subpage_app_bar.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -8,6 +9,8 @@ import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/settings/application/settings_selected_section_provider.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_screen.dart';
+import 'package:enjoy_player/features/settings/presentation/settings_section_page.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/sections/account_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_hub.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_single_column.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_layout_two_pane.dart';
@@ -59,7 +62,11 @@ List<Override> _settingsTestOverrides(AppDatabase db) => [
   syncLastFullSyncAtProvider.overrideWith((ref) async => null),
 ];
 
-Widget _harness({required AppDatabase db}) {
+Widget _harness({
+  required AppDatabase db,
+  Locale locale = const Locale('en'),
+  Widget? home,
+}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF7B61FF),
     brightness: Brightness.dark,
@@ -73,9 +80,10 @@ Widget _harness({required AppDatabase db}) {
         brightness: Brightness.dark,
         extensions: [EnjoyThemeTokens.build(scheme)],
       ),
+      locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const SettingsScreen(),
+      home: home ?? const SettingsScreen(),
     ),
   );
 }
@@ -101,8 +109,10 @@ void main() {
   });
 
   group('SettingsScreen layout', () {
-    testWidgets('renders phone hub below the rail breakpoint', (tester) async {
-      tester.view.physicalSize = const Size(700, 900);
+    testWidgets('renders phone hub below the two-pane breakpoint', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(540, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -115,6 +125,23 @@ void main() {
       expect(find.byType(SettingsLayoutTwoPane), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'renders two-pane layout at 680px so desktop windows beside the sidebar stay two-pane',
+      (tester) async {
+        tester.view.physicalSize = const Size(680, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(_harness(db: db));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsLayoutTwoPane), findsOneWidget);
+        expect(find.byType(SettingsLayoutHub), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('renders two-pane layout at/above the rail breakpoint', (
       tester,
@@ -129,6 +156,48 @@ void main() {
 
       expect(find.byType(SettingsLayoutTwoPane), findsOneWidget);
       expect(find.byType(SettingsLayoutSingleColumn), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows a back button on compact screens when pushed', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(540, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        _harness(
+          db: db,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SettingsScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EnjoySubpageAppBar), findsOneWidget);
+      expect(find.byType(EnjoyBackButton), findsOneWidget);
+      await tester.tap(find.byType(EnjoyBackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -172,7 +241,7 @@ void main() {
           final wide = i.isEven;
           tester.view.physicalSize = wide
               ? const Size(1200, 900)
-              : const Size(700, 900);
+              : const Size(540, 900);
           await tester.pumpAndSettle();
         }
 
@@ -188,7 +257,7 @@ void main() {
       'resizing across the rail breakpoint preserves search text, selection, '
       'and focus',
       (tester) async {
-        tester.view.physicalSize = const Size(700, 900);
+        tester.view.physicalSize = const Size(540, 900);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -230,7 +299,7 @@ void main() {
           isTrue,
         );
 
-        tester.view.physicalSize = const Size(700, 900);
+        tester.view.physicalSize = const Size(540, 900);
         await tester.pumpAndSettle();
 
         final narrowField = tester.widget<TextField>(fieldFinder);
@@ -257,7 +326,7 @@ void main() {
       'the phone hub lists section rows; search renders matching sections '
       'inline without collapse headers',
       (tester) async {
-        tester.view.physicalSize = const Size(700, 2400);
+        tester.view.physicalSize = const Size(540, 2400);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -276,6 +345,82 @@ void main() {
         expect(find.text(l10n.settingsAiPlaygroundTileTitle), findsOneWidget);
         expect(find.text(l10n.settingsApiBaseUrl), findsOneWidget);
 
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'expanded search registry matches Theme, Account, and About queries',
+      (tester) async {
+        tester.view.physicalSize = const Size(540, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(_harness(db: db));
+        await tester.pumpAndSettle();
+
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+
+        await tester.enterText(find.byType(TextField), 'dark');
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.settingsAppearanceTheme), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'update');
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.settingsAboutContactTitle), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'sign out');
+        await tester.pumpAndSettle();
+        expect(find.byType(AccountSection), findsOneWidget);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('localized Chinese search finds Theme and About rows', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(540, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_harness(db: db, locale: const Locale('zh')));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+
+      await tester.enterText(find.byType(TextField), '深色');
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.settingsAppearanceTheme), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '更新');
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.settingsAboutContactTitle), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'SettingsSectionPageScreen falls back to settingsTitle for unknown ids',
+      (tester) async {
+        tester.view.physicalSize = const Size(540, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          _harness(
+            db: db,
+            home: const SettingsSectionPageScreen(sectionId: 'unknownSection'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        expect(find.text(l10n.settingsTitle), findsOneWidget);
+        expect(find.text('unknownSection'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

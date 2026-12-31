@@ -3407,6 +3407,12 @@ abstract class AppLocalizations {
   /// **'Save API URL'**
   String get settingsApiBaseUrlSave;
 
+  /// Past-tense toast shown after saving an API base URL in Developer settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get settingsApiBaseUrlSaved;
+
   /// No description provided for @settingsAiApiBaseUrl.
   ///
   /// In en, this message translates to:
@@ -4354,6 +4360,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading update… {percent}%'**
   String updateDownloading(int percent);
+
+  /// Status label paired with a right-aligned mono percentage during update download.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update…'**
+  String get updateDownloadingStatus;
 
   /// No description provided for @updateVerifying.
   ///
@@ -6469,6 +6481,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vocabulary item'**
   String get syncEntityVocabulary;
+
+  /// Sync queue entity type label for vocabulary_context.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocabulary context'**
+  String get syncEntityVocabularyContext;
+
+  /// Sync queue entity type label for craft_entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Craft entry'**
+  String get syncEntityCraftEntry;
+
+  /// Sync queue entity type label for youtube_transcript.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube transcript'**
+  String get syncEntityYoutubeTranscript;
+
+  /// Sync queue entity type label for youtube_subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel subscription'**
+  String get syncEntityYoutubeSubscription;
+
+  /// Sync queue action label for create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get syncActionCreate;
+
+  /// Sync queue action label for update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get syncActionUpdate;
+
+  /// Sync queue action label for delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get syncActionDelete;
+
+  /// Footer shown on Sync Status queue card when the list is capped.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}'**
+  String syncQueueShowingCount(String shown, String total);
+
+  /// Calm banner surfaced on Sync Status when sync is paused offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — pending changes stay queued and will sync automatically when you\'re back online.'**
+  String get syncOfflineNotice;
+
+  /// Confirmation message before running a full vocabulary re-pull.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-download your full vocabulary list from the cloud? Local changes already in the queue are kept.'**
+  String get syncRepullVocabularyConfirmMessage;
+
+  /// Title of the sheet showing full error details for a sync queue item.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync error details'**
+  String get syncQueueErrorDetailTitle;
 
   /// No description provided for @assessmentMarginOverline.
   ///

@@ -112,7 +112,7 @@ void main() {
     'with reduced motion and the largest text scale, the phone hub renders '
     'with no overflow and every row is reachable',
     (tester) async {
-      tester.view.physicalSize = const Size(700, 2200);
+      tester.view.physicalSize = const Size(540, 2200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

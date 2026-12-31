@@ -1,28 +1,23 @@
-/// Two-pane Settings desktop layout (at/above the rail breakpoint).
-///
-/// Rail of [SettingsSectionRailItem]s + a detail pane rendering the selected
-/// section's rows via the same `sections/*.dart` widgets used by
-/// [SettingsLayoutSingleColumn]. Reads/writes
-/// [settingsSelectedSectionProvider] so the selection survives a breakpoint
-/// resize. The rail is exactly [visibleSettingsSections] — registry order
-/// with the platform/build gates and search filter applied once, shared with
-/// the single-column layout — see
-/// docs/features/settings.md.
+/// Two-pane Settings desktop layout (at/above [kSettingsTwoPaneMinWidth]).
 library;
 
+import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/settings/application/settings_search_query_provider.dart';
 import 'package:enjoy_player/features/settings/application/settings_selected_section_provider.dart';
+import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
 import 'package:enjoy_player/features/settings/presentation/settings_section_spec.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_no_results.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_section_card.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_section_rail_item.dart';
+import 'package:enjoy_player/features/update/application/update_controller.dart';
+import 'package:enjoy_player/features/update/presentation/update_notification_dot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _kRailWidth = 250;
+const double _kRailWidth = 220;
 
 class SettingsLayoutTwoPane extends ConsumerWidget {
   const SettingsLayoutTwoPane({super.key});
@@ -33,6 +28,8 @@ class SettingsLayoutTwoPane extends ConsumerWidget {
     final t = EnjoyThemeTokens.of(context);
     final query = ref.watch(settingsSearchQueryProvider);
     final selected = ref.watch(settingsSelectedSectionProvider);
+    final hasUpdate =
+        isDirectDistributionChannel && ref.watch(updateAvailableBadgeProvider);
 
     final sections = visibleSettingsSections(l10n, query);
     if (sections.isEmpty) {
@@ -74,6 +71,16 @@ class SettingsLayoutTwoPane extends ConsumerWidget {
                     icon: railSpec.icon,
                     label: railSpec.title(l10n),
                     selected: railSpec.sectionId == effectiveSelected,
+                    trailing:
+                        hasUpdate &&
+                            railSpec.sectionId == SettingsSectionIds.about
+                        ? UpdateNotificationDot(
+                            ringColor: railSpec.sectionId == effectiveSelected
+                                ? t.paper
+                                : t.ground,
+                            semanticsLabel: l10n.updateAvailableBadgeSemantics,
+                          )
+                        : null,
                     onTap: () => ref
                         .read(settingsSelectedSectionProvider.notifier)
                         .select(railSpec.sectionId),
@@ -82,7 +89,7 @@ class SettingsLayoutTwoPane extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(width: 28),
+        const SizedBox(width: 24),
         Expanded(
           child: SingleChildScrollView(
             padding: EdgeInsets.only(bottom: t.space32),
@@ -94,7 +101,7 @@ class SettingsLayoutTwoPane extends ConsumerWidget {
                   style: enjoyDisplayStyle(
                     context,
                     size: 26,
-                    color: Theme.of(context).colorScheme.onSurface,
+                    color: t.ink,
                     height: 1.2,
                   ),
                 ),

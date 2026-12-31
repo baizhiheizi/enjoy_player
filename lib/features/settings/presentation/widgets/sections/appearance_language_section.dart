@@ -1,15 +1,15 @@
-/// Appearance & Language row body — display/learning/native language pickers.
-///
-/// Extracted 1:1 from `settings_screen.dart`'s inline Appearance & Language
-/// `Consumer`; preserves picker behavior and the native-language capability
-/// gate (disabled with an explanatory subtitle when only one choice exists).
+/// Appearance & Language row body — theme and display/learning/native pickers.
 library;
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/language_choice_sheet.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
@@ -19,6 +19,8 @@ import 'package:enjoy_player/features/settings/presentation/language_preference_
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const double _kThemeStackBelowWidth = 460;
 
 class AppearanceLanguageSectionBody extends ConsumerWidget {
   const AppearanceLanguageSectionBody({super.key});
@@ -44,38 +46,11 @@ class AppearanceLanguageSectionBody extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SettingsRow(
-              leadingIcon: switch (state.themeMode) {
-                ThemeMode.light => EnjoyIcons.sun,
-                ThemeMode.dark => EnjoyIcons.moon,
-                ThemeMode.system => EnjoyIcons.monitor,
-              },
-              title: l10n.settingsAppearanceTheme,
-              subtitle: state.themeMode == ThemeMode.system
-                  ? l10n.settingsThemeDarkLocked
-                  : null,
-              stackBelowWidth: 460,
-              trailing: EnjoySegmentedControl<ThemeMode>(
-                compact: true,
-                segments: [
-                  EnjoySegment(
-                    value: ThemeMode.system,
-                    label: l10n.settingsAppearanceThemeSystem,
-                  ),
-                  EnjoySegment(
-                    value: ThemeMode.light,
-                    label: l10n.settingsAppearanceThemeLight,
-                  ),
-                  EnjoySegment(
-                    value: ThemeMode.dark,
-                    label: l10n.settingsAppearanceThemeDark,
-                  ),
-                ],
-                value: state.themeMode,
-                onChanged: (mode) => ref
-                    .read(appPreferencesCtrlProvider.notifier)
-                    .setThemeMode(mode),
-              ),
+            _ThemePreferenceRow(
+              themeMode: state.themeMode,
+              onChanged: (mode) => ref
+                  .read(appPreferencesCtrlProvider.notifier)
+                  .setThemeMode(mode),
             ),
             const SettingsRowDivider(),
             SettingsRow(
@@ -137,6 +112,7 @@ class AppearanceLanguageSectionBody extends ConsumerWidget {
               subtitle: nativeLocked
                   ? l10n.settingsNativeLanguageGateSubtitle
                   : null,
+              enabled: !nativeLocked,
               valueBadge: SettingsValuePill(label: labelForTag(native)),
               showChevron: !nativeLocked,
               onTap: nativeLocked
@@ -182,7 +158,130 @@ class AppearanceLanguageSectionBody extends ConsumerWidget {
           ],
         ),
       ),
-      error: (e, s) => const SizedBox.shrink(),
+      error: (e, s) => ErrorState(
+        message: l10n.errorGenericLoadFailed,
+        onRetry: () => ref.invalidate(appPreferencesCtrlProvider),
+      ),
+    );
+  }
+}
+
+class _ThemePreferenceRow extends StatelessWidget {
+  const _ThemePreferenceRow({required this.themeMode, required this.onChanged});
+
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
+    final isSystem = themeMode == ThemeMode.system;
+    final icon = switch (themeMode) {
+      ThemeMode.light => EnjoyIcons.sun,
+      ThemeMode.dark => EnjoyIcons.moon,
+      ThemeMode.system => EnjoyIcons.monitor,
+    };
+
+    final segments = [
+      EnjoySegment(
+        value: ThemeMode.system,
+        label: l10n.settingsAppearanceThemeSystem,
+      ),
+      EnjoySegment(
+        value: ThemeMode.light,
+        label: l10n.settingsAppearanceThemeLight,
+      ),
+      EnjoySegment(
+        value: ThemeMode.dark,
+        label: l10n.settingsAppearanceThemeDark,
+      ),
+    ];
+
+    Widget titleBlock() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.settingsAppearanceTheme,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: tt.titleMedium?.copyWith(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w500,
+            letterSpacing: enjoyLetterSpacing(context, -0.15),
+            color: t.ink,
+          ),
+        ),
+        const SizedBox(height: 2),
+        SizedBox(
+          height: 18,
+          child: isSystem
+              ? Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    l10n.settingsThemeDarkLocked,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodySmall?.copyWith(color: t.ink2, height: 1.3),
+                  ),
+                )
+              : null,
+        ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (ctx, constraints) {
+        final stackBelow = MediaQuery.textScalerOf(ctx)
+            .scale(_kThemeStackBelowWidth);
+        final stacked = constraints.maxWidth < stackBelow;
+        final control = EnjoySegmentedControl<ThemeMode>(
+          compact: true,
+          expand: stacked,
+          segments: segments,
+          value: themeMode,
+          onChanged: onChanged,
+        );
+
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: kSettingsRowHorizontalPadding,
+            vertical: t.space12 - 1,
+          ),
+          child: stacked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        EnjoyIconTile(
+                          icon: icon,
+                          size: kSettingsRowLeadingSize,
+                        ),
+                        const SizedBox(width: kSettingsRowLeadingGap),
+                        Expanded(child: titleBlock()),
+                      ],
+                    ),
+                    SizedBox(height: t.space12),
+                    control,
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    EnjoyIconTile(icon: icon, size: kSettingsRowLeadingSize),
+                    const SizedBox(width: kSettingsRowLeadingGap),
+                    Expanded(child: titleBlock()),
+                    SizedBox(width: t.space12),
+                    control,
+                  ],
+                ),
+        );
+      },
     );
   }
 }

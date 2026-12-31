@@ -1743,6 +1743,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsApiBaseUrlSave => '保存 API 地址';
 
   @override
+  String get settingsApiBaseUrlSaved => '已保存';
+
+  @override
   String get settingsAiApiBaseUrl => 'AI API 基础地址';
 
   @override
@@ -2244,6 +2247,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String updateDownloading(int percent) {
     return '正在下载更新… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => '正在下载更新…';
 
   @override
   String get updateVerifying => '正在校验下载…';
@@ -3401,6 +3407,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => '单词条目';
+
+  @override
+  String get syncEntityVocabularyContext => '词汇语境';
+
+  @override
+  String get syncEntityCraftEntry => '随口练记录';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'YouTube 字幕';
+
+  @override
+  String get syncEntityYoutubeSubscription => '频道订阅';
+
+  @override
+  String get syncActionCreate => '新增';
+
+  @override
+  String get syncActionUpdate => '更新';
+
+  @override
+  String get syncActionDelete => '删除';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return '显示 $shown / 共 $total 项';
+  }
+
+  @override
+  String get syncOfflineNotice => '当前离线 — 待同步更改已保留在队列中，恢复联网后将自动同步。';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      '从云端重新拉取完整生词本？队列中尚未上传的本地更改会保留。';
+
+  @override
+  String get syncQueueErrorDetailTitle => '同步错误详情';
 
   @override
   String get assessmentMarginOverline => '发音评估';

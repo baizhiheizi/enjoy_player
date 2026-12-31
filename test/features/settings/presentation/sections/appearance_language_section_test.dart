@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -36,7 +37,17 @@ class _SeededPrefsCtrl extends AppPreferencesCtrl {
   }
 }
 
-Widget _harness({required AppDatabase db, required String learningLanguage}) {
+class _FailingPrefsCtrl extends AppPreferencesCtrl {
+  @override
+  Future<AppPreferencesState> build() async =>
+      Future<AppPreferencesState>.error(StateError('prefs load failed'));
+}
+
+Widget _harness({
+  required AppDatabase db,
+  required String learningLanguage,
+  AppPreferencesCtrl Function()? prefsFactory,
+}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF7B61FF),
     brightness: Brightness.dark,
@@ -47,7 +58,7 @@ Widget _harness({required AppDatabase db, required String learningLanguage}) {
       appDatabaseProvider.overrideWithValue(db),
       authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
       appPreferencesCtrlProvider.overrideWith(
-        () => _SeededPrefsCtrl(learningLanguage),
+        prefsFactory ?? () => _SeededPrefsCtrl(learningLanguage),
       ),
     ],
     child: MaterialApp(
@@ -105,7 +116,7 @@ void main() {
       await tester.tap(find.text(l10n.settingsAppearanceDisplayLanguage));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
 
       await tester.tap(find.text(l10n.settingsLanguageOptionEnUs).last);
       await tester.pumpAndSettle();
@@ -146,7 +157,7 @@ void main() {
 
       await tester.tap(find.text(l10n.settingsAppearanceNativeLanguage));
       await tester.pumpAndSettle();
-      expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
       expect(find.text(l10n.settingsLanguageOptionArEg), findsOneWidget);
       expect(find.text(l10n.settingsLanguageOptionArSa), findsOneWidget);
       expect(find.text(l10n.settingsLanguageOptionJaJp), findsOneWidget);
@@ -352,4 +363,77 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'on narrow screens language picker opens as bottom sheet and theme stacks cleanly',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_harness(db: db, learningLanguage: 'en-US'));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(
+        const Locale('en', 'US'),
+      );
+
+      final titleBottom = tester
+          .getBottomLeft(find.text(l10n.settingsAppearanceTheme))
+          .dy;
+      final segmentTop = tester
+          .getTopLeft(find.text(l10n.settingsAppearanceThemeSystem))
+          .dy;
+      expect(segmentTop, greaterThanOrEqualTo(titleBottom));
+
+      await tester.tap(find.text(l10n.settingsAppearanceDisplayLanguage));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PaddedSheetDragHandle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('theme row keeps steady height across System, Light, and Dark', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_harness(db: db, learningLanguage: 'en-US'));
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('en', 'US'));
+    final initialHeight = tester
+        .getSize(find.byType(AppearanceLanguageSectionBody))
+        .height;
+
+    await tester.tap(find.text(l10n.settingsAppearanceThemeLight));
+    await tester.pumpAndSettle();
+    final lightHeight = tester
+        .getSize(find.byType(AppearanceLanguageSectionBody))
+        .height;
+
+    await tester.tap(find.text(l10n.settingsAppearanceThemeDark));
+    await tester.pumpAndSettle();
+    final darkHeight = tester
+        .getSize(find.byType(AppearanceLanguageSectionBody))
+        .height;
+
+    expect(lightHeight, closeTo(initialHeight, 0.5));
+    expect(darkHeight, closeTo(initialHeight, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows ErrorState when preferences fail to load', (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        db: db,
+        learningLanguage: 'en-US',
+        prefsFactory: _FailingPrefsCtrl.new,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ErrorState), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

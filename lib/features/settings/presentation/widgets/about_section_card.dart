@@ -1,4 +1,4 @@
-/// About card — app identity, version, and open-source link.
+/// About card — app identity, version, update check, diagnostics, and links.
 library;
 
 import 'dart:async';
@@ -29,8 +29,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class AboutSectionCard extends ConsumerWidget {
+class AboutSectionCard extends ConsumerStatefulWidget {
   const AboutSectionCard({super.key});
+
+  @override
+  ConsumerState<AboutSectionCard> createState() => _AboutSectionCardState();
+}
+
+class _AboutSectionCardState extends ConsumerState<AboutSectionCard> {
+  bool _checkingUpdate = false;
 
   Future<void> _openGitHub(BuildContext context) async {
     final uri = Uri.parse(kEnjoyPlayerGitHubUrl);
@@ -43,10 +50,17 @@ class AboutSectionCard extends ConsumerWidget {
     }
   }
 
-  Future<void> _confirmResetProductTips(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> _checkUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      await runManualUpdateCheck(context, ref);
+    } finally {
+      if (mounted) setState(() => _checkingUpdate = false);
+    }
+  }
+
+  Future<void> _confirmResetProductTips() async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showEnjoyConfirmDialog(
       context: context,
@@ -55,19 +69,25 @@ class AboutSectionCard extends ConsumerWidget {
       confirmLabel: l10n.settingsResetProductTipsConfirmAction,
       destructive: true,
     );
-    if (confirmed != true || !context.mounted) return;
+    if (confirmed != true || !mounted) return;
     await ref.read(onboardingProgressProvider.notifier).resetAll();
-    if (!context.mounted) return;
+    if (!mounted) return;
     AppNotice.success(context, l10n.settingsResetProductTipsDone);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final appVersion = ref.watch(
       packageInfoProvider.select((p) => p.value?.version),
+    );
+    final diagnosticsAsync = ref.watch(diagnosticsVerboseProvider);
+    final diagnosticsEnabled = diagnosticsAsync.value;
+
+    void setDiagnostics(bool value) => unawaited(
+      ref.read(diagnosticsVerboseProvider.notifier).setEnabled(value),
     );
 
     return Column(
@@ -129,6 +149,7 @@ class AboutSectionCard extends ConsumerWidget {
         SizedBox(height: t.space16),
         EnjoyCard(
           padding: EdgeInsets.zero,
+          clip: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -137,12 +158,22 @@ class AboutSectionCard extends ConsumerWidget {
                   leadingIcon: EnjoyIcons.update,
                   title: l10n.settingsCheckForUpdatesTitle,
                   subtitle: l10n.settingsCheckForUpdatesSubtitle,
-                  valueBadge: ref.watch(updateAvailableBadgeProvider)
+                  enabled: true,
+                  showChevron: !_checkingUpdate,
+                  valueBadge:
+                      !_checkingUpdate &&
+                          ref.watch(updateAvailableBadgeProvider)
                       ? UpdateNotificationDot(
+                          ringColor: t.paper,
                           semanticsLabel: l10n.updateAvailableBadgeSemantics,
                         )
                       : null,
-                  onTap: () => runManualUpdateCheck(context, ref),
+                  trailing: _checkingUpdate
+                      ? LoadingIcon(size: 18, color: t.brandInk)
+                      : null,
+                  onTap: _checkingUpdate
+                      ? null
+                      : () => unawaited(_checkUpdates()),
                   responsive: false,
                 ),
                 const SettingsRowDivider(),
@@ -151,7 +182,7 @@ class AboutSectionCard extends ConsumerWidget {
                 leadingIcon: EnjoyIcons.lightbulb,
                 title: l10n.settingsResetProductTipsTitle,
                 subtitle: l10n.settingsResetProductTipsSubtitle,
-                onTap: () => _confirmResetProductTips(context, ref),
+                onTap: () => unawaited(_confirmResetProductTips()),
                 responsive: false,
               ),
               const SettingsRowDivider(),
@@ -162,24 +193,20 @@ class AboutSectionCard extends ConsumerWidget {
                     leadingIcon: EnjoyIcons.bug,
                     title: l10n.settingsDiagnosticsLoggingTitle,
                     subtitle: l10n.settingsDiagnosticsLoggingSubtitle,
+                    enabled: true,
                     showChevron: false,
                     responsive: false,
-                    trailing: ref
-                        .watch(diagnosticsVerboseProvider)
-                        .when(
-                          data: (enabled) => EnjoySwitch(
-                            value: enabled,
-                            onChanged: (value) {
-                              unawaited(
-                                ref
-                                    .read(diagnosticsVerboseProvider.notifier)
-                                    .setEnabled(value),
-                              );
-                            },
-                          ),
-                          loading: () => const LoadingIcon(size: 20),
-                          error: (_, _) => const SizedBox.shrink(),
-                        ),
+                    onTap: diagnosticsEnabled == null
+                        ? null
+                        : () => setDiagnostics(!diagnosticsEnabled),
+                    trailing: diagnosticsAsync.when(
+                      data: (enabled) => EnjoySwitch(
+                        value: enabled,
+                        onChanged: setDiagnostics,
+                      ),
+                      loading: () => const LoadingIcon(size: 20),
+                      error: (_, _) => const SizedBox.shrink(),
+                    ),
                   ),
                   Padding(
                     padding: EdgeInsetsDirectional.fromSTEB(

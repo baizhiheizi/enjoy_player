@@ -1133,6 +1133,10 @@
   "settingsApiBaseUrl": "API base URL",
   "settingsApiBaseUrlHint": "Example: https://enjoy.bot",
   "settingsApiBaseUrlSave": "Save API URL",
+  "settingsApiBaseUrlSaved": "Saved",
+  "@settingsApiBaseUrlSaved": {
+    "description": "Past-tense toast shown after saving an API base URL in Developer settings."
+  },
   "settingsAiApiBaseUrl": "AI API base URL",
   "settingsAiApiBaseUrlHint": "Example: https://enjoy.bot",
   "settingsAiApiBaseUrlSave": "Save AI API URL",
@@ -1402,6 +1406,10 @@
         "type": "int"
       }
     }
+  },
+  "updateDownloadingStatus": "Downloading update…",
+  "@updateDownloadingStatus": {
+    "description": "Status label paired with a right-aligned mono percentage during update download."
   },
   "updateVerifying": "Verifying download…",
   "updateOpeningInstaller": "Opening installer…",
@@ -2248,6 +2256,58 @@
   "syncEntityVocabulary": "Vocabulary item",
   "@syncEntityVocabulary": {
     "placeholders": {}
+  },
+  "syncEntityVocabularyContext": "Vocabulary context",
+  "@syncEntityVocabularyContext": {
+    "description": "Sync queue entity type label for vocabulary_context."
+  },
+  "syncEntityCraftEntry": "Craft entry",
+  "@syncEntityCraftEntry": {
+    "description": "Sync queue entity type label for craft_entry."
+  },
+  "syncEntityYoutubeTranscript": "YouTube transcript",
+  "@syncEntityYoutubeTranscript": {
+    "description": "Sync queue entity type label for youtube_transcript."
+  },
+  "syncEntityYoutubeSubscription": "Channel subscription",
+  "@syncEntityYoutubeSubscription": {
+    "description": "Sync queue entity type label for youtube_subscription."
+  },
+  "syncActionCreate": "Create",
+  "@syncActionCreate": {
+    "description": "Sync queue action label for create."
+  },
+  "syncActionUpdate": "Update",
+  "@syncActionUpdate": {
+    "description": "Sync queue action label for update."
+  },
+  "syncActionDelete": "Delete",
+  "@syncActionDelete": {
+    "description": "Sync queue action label for delete."
+  },
+  "syncQueueShowingCount": "Showing {shown} of {total}",
+  "@syncQueueShowingCount": {
+    "description": "Footer shown on Sync Status queue card when the list is capped.",
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "syncOfflineNotice": "Offline — pending changes stay queued and will sync automatically when you're back online.",
+  "@syncOfflineNotice": {
+    "description": "Calm banner surfaced on Sync Status when sync is paused offline."
+  },
+  "syncRepullVocabularyConfirmMessage": "Re-download your full vocabulary list from the cloud? Local changes already in the queue are kept.",
+  "@syncRepullVocabularyConfirmMessage": {
+    "description": "Confirmation message before running a full vocabulary re-pull."
+  },
+  "syncQueueErrorDetailTitle": "Sync error details",
+  "@syncQueueErrorDetailTitle": {
+    "description": "Title of the sheet showing full error details for a sync queue item."
   },
   "assessmentMarginOverline": "Pronunciation",
   "assessmentLevelExcellent": "Excellent",

@@ -1836,6 +1836,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsApiBaseUrlSave => 'Save API URL';
 
   @override
+  String get settingsApiBaseUrlSaved => 'Saved';
+
+  @override
   String get settingsAiApiBaseUrl => 'AI API base URL';
 
   @override
@@ -2359,6 +2362,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateDownloading(int percent) {
     return 'Downloading update… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => 'Downloading update…';
 
   @override
   String get updateVerifying => 'Verifying download…';
@@ -3586,6 +3592,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => 'Vocabulary item';
+
+  @override
+  String get syncEntityVocabularyContext => 'Vocabulary context';
+
+  @override
+  String get syncEntityCraftEntry => 'Craft entry';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'YouTube transcript';
+
+  @override
+  String get syncEntityYoutubeSubscription => 'Channel subscription';
+
+  @override
+  String get syncActionCreate => 'Create';
+
+  @override
+  String get syncActionUpdate => 'Update';
+
+  @override
+  String get syncActionDelete => 'Delete';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return 'Showing $shown of $total';
+  }
+
+  @override
+  String get syncOfflineNotice =>
+      'Offline — pending changes stay queued and will sync automatically when you\'re back online.';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      'Re-download your full vocabulary list from the cloud? Local changes already in the queue are kept.';
+
+  @override
+  String get syncQueueErrorDetailTitle => 'Sync error details';
 
   @override
   String get assessmentMarginOverline => 'Pronunciation';

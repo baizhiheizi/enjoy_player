@@ -1777,6 +1777,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsApiBaseUrlSave => 'API URLを保存';
 
   @override
+  String get settingsApiBaseUrlSaved => '保存しました';
+
+  @override
   String get settingsAiApiBaseUrl => 'AI API ベース URL';
 
   @override
@@ -2282,6 +2285,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String updateDownloading(int percent) {
     return 'アップデートをダウンロード中… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => 'アップデートをダウンロード中…';
 
   @override
   String get updateVerifying => 'ダウンロードを確認しています…';
@@ -3471,6 +3477,43 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => '語彙項目';
+
+  @override
+  String get syncEntityVocabularyContext => '語彙の文脈';
+
+  @override
+  String get syncEntityCraftEntry => 'クラフト項目';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'YouTube 字幕';
+
+  @override
+  String get syncEntityYoutubeSubscription => 'チャンネル購読';
+
+  @override
+  String get syncActionCreate => '作成';
+
+  @override
+  String get syncActionUpdate => '更新';
+
+  @override
+  String get syncActionDelete => '削除';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return '$total 件中 $shown 件を表示';
+  }
+
+  @override
+  String get syncOfflineNotice =>
+      'オフラインです — 保留中の変更はキューに保存され、オンライン復帰後に自動同期されます。';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      'クラウドから単語帳全体を再取得しますか？キュー内のローカル変更は保持されます。';
+
+  @override
+  String get syncQueueErrorDetailTitle => '同期エラーの詳細';
 
   @override
   String get assessmentMarginOverline => '発音';

@@ -1824,6 +1824,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsApiBaseUrlSave => 'حفظ رابط API';
 
   @override
+  String get settingsApiBaseUrlSaved => 'تم الحفظ';
+
+  @override
   String get settingsAiApiBaseUrl => 'رابط أساس AI API';
 
   @override
@@ -2349,6 +2352,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String updateDownloading(int percent) {
     return 'جارٍ تنزيل التحديث… $percent%';
   }
+
+  @override
+  String get updateDownloadingStatus => 'جارٍ تنزيل التحديث…';
 
   @override
   String get updateVerifying => 'جارٍ التحقق من التنزيل…';
@@ -3573,6 +3579,43 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncEntityVocabulary => 'عنصر مفردات';
+
+  @override
+  String get syncEntityVocabularyContext => 'سياق المفردة';
+
+  @override
+  String get syncEntityCraftEntry => 'عنصر التدريب';
+
+  @override
+  String get syncEntityYoutubeTranscript => 'نص YouTube';
+
+  @override
+  String get syncEntityYoutubeSubscription => 'اشتراك قناة';
+
+  @override
+  String get syncActionCreate => 'إنشاء';
+
+  @override
+  String get syncActionUpdate => 'تحديث';
+
+  @override
+  String get syncActionDelete => 'حذف';
+
+  @override
+  String syncQueueShowingCount(String shown, String total) {
+    return 'عرض $shown من $total';
+  }
+
+  @override
+  String get syncOfflineNotice =>
+      'غير متصل — تبقى التغييرات المعلّقة في قائمة الانتظار وستتزامن تلقائيًا عند عودة الاتصال.';
+
+  @override
+  String get syncRepullVocabularyConfirmMessage =>
+      'هل تريد إعادة تنزيل قائمة مفرداتك بالكامل من السحابة؟ ستُحفظ التغييرات المحلية في قائمة الانتظار.';
+
+  @override
+  String get syncQueueErrorDetailTitle => 'تفاصيل خطأ المزامنة';
 
   @override
   String get assessmentMarginOverline => 'النطق';
