@@ -1,4 +1,4 @@
-/// Video stage column, paused title scrim, and identity-stable overlay chrome.
+/// Video stage column and identity-stable overlay chrome.
 library;
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
@@ -6,9 +6,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities_provider.dart';
-import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
-import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_surface_target.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/video_line_info_chip.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/video_paused_gate.dart';
@@ -36,60 +34,6 @@ class VideoColumn extends StatelessWidget {
   }
 }
 
-class VideoPausedTitleOverlay extends ConsumerWidget {
-  const VideoPausedTitleOverlay({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isPlaying = ref.watch(playerIsPlayingProvider).value ?? false;
-    final isBuffering = ref.watch(playerIsBufferingProvider).value ?? false;
-    final chrome = ref.watch(playerControllerProvider.select(playbackChromeOf));
-    final isVisible = !isPlaying || isBuffering;
-    final title = chrome?.mediaTitle ?? '';
-
-    return Align(
-      alignment: Alignment.topCenter,
-      child: IgnorePointer(
-        ignoring: !isVisible,
-        child: AnimatedOpacity(
-          opacity: isVisible ? 1.0 : 0.0,
-          duration: const Duration(milliseconds: 200),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.55),
-                  Colors.black.withValues(alpha: 0.0),
-                ],
-              ),
-            ),
-            child: SizedBox(
-              height: kToolbarHeight,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(54, 0, 12, 0),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class VideoStageWithChrome extends ConsumerStatefulWidget {
   const VideoStageWithChrome({required this.engine, super.key});
 
@@ -105,48 +49,53 @@ class _VideoStageWithChromeState extends ConsumerState<VideoStageWithChrome> {
 
   void _rebuildOverlayBuilder() {
     final isYoutube = ref.read(playerEnginePlaysYoutubeProvider);
-    _overlayBuilder = (ctx) => MouseRegion(
-      opaque: false,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (!isYoutube)
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: Haptics.wrapTap(
-                  ctx,
-                  () =>
-                      ref.read(playerControllerProvider.notifier).togglePlay(),
-                ),
-                child: const ColoredBox(color: Colors.transparent),
-              ),
-            ),
-          const VideoPausedTitleOverlay(),
-          if (isYoutube) ...[
-            const PositionedDirectional(
-              start: 12,
-              bottom: 12,
-              child: VideoLineInfoChip(),
-            ),
-            const PositionedDirectional(
-              bottom: 12,
-              end: 8,
-              child: VideoPausedGate(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    YoutubeOpenInBrowserButton(),
-                    SizedBox(width: 6),
-                    YoutubeLoginVideoFrameButton(),
-                  ],
+    _overlayBuilder = (ctx) {
+      final isCompact =
+          MediaQuery.sizeOf(ctx).width <
+          EnjoyThemeTokens.of(ctx).breakpointCompact;
+      return MouseRegion(
+        opaque: false,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (!isYoutube)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: Haptics.wrapTap(
+                    ctx,
+                    () => ref
+                        .read(playerControllerProvider.notifier)
+                        .togglePlay(),
+                  ),
+                  child: const ColoredBox(color: Colors.transparent),
                 ),
               ),
-            ),
+            if (isYoutube && !isCompact) ...[
+              const PositionedDirectional(
+                top: 10,
+                start: 10,
+                child: VideoLineInfoChip(),
+              ),
+              const PositionedDirectional(
+                top: 10,
+                end: 10,
+                child: VideoPausedGate(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      YoutubeOpenInBrowserButton(),
+                      SizedBox(width: 6),
+                      YoutubeLoginVideoFrameButton(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
-      ),
-    );
+        ),
+      );
+    };
   }
 
   @override

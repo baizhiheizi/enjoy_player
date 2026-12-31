@@ -35,11 +35,15 @@ const _menuTrack = TranscriptTrack(
 );
 
 class _SessionPlayerController extends PlayerController {
+  _SessionPlayerController({this.mediaType = 'video'});
+
+  final String mediaType;
+
   @override
   PlaybackSession? build() => PlaybackSession(
     mediaId: _mediaId,
-    dexieTargetType: 'Video',
-    mediaType: 'video',
+    dexieTargetType: mediaType == 'video' ? 'Video' : 'Audio',
+    mediaType: mediaType,
     mediaTitle: 'Bar media',
     durationSeconds: 120,
     currentTimeSeconds: 0,
@@ -61,12 +65,14 @@ class _SpyInteractions extends PlayerInteractions {
 
 _SpyInteractions? _spy;
 
-List<Override> _overrides({AppDatabase? db}) {
+List<Override> _overrides({AppDatabase? db, String mediaType = 'video'}) {
   final database = db ?? AppDatabase(executor: NativeDatabase.memory());
   return [
     appDatabaseProvider.overrideWithValue(database),
     deviceGlobalAppDatabaseProvider.overrideWithValue(database),
-    playerControllerProvider.overrideWith(_SessionPlayerController.new),
+    playerControllerProvider.overrideWith(
+      () => _SessionPlayerController(mediaType: mediaType),
+    ),
     playerInteractionsProvider.overrideWith(
       (ref) => _spy = _SpyInteractions(ref),
     ),
@@ -92,6 +98,7 @@ List<Override> _overrides({AppDatabase? db}) {
 Future<void> _pumpBar(
   WidgetTester tester, {
   double width = 360,
+  String mediaType = 'video',
   List<Override> overrides = const [],
   AppDatabase? db,
 }) async {
@@ -103,7 +110,7 @@ Future<void> _pumpBar(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ..._overrides(db: db),
+        ..._overrides(db: db, mediaType: mediaType),
         ...overrides,
       ],
       child: MaterialApp(
@@ -130,22 +137,43 @@ void main() {
     expect(echoModeShortcutVisible(), isDesktop);
   });
 
-  testWidgets('phone header holds the title row only, never a cue caption', (
+  testWidgets('phone video header omits row-2 title to avoid video collision', (
     tester,
   ) async {
     await _pumpBar(tester);
+
+    expect(find.text('Bar media'), findsNothing);
+    expect(find.textContaining('Line 3 of 5'), findsNothing);
+    expect(find.byKey(const ValueKey('player-top-bar-subtitles')), findsOne);
+    expect(find.byKey(const ValueKey('player-top-bar-more')), findsOne);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('player-top-bar-more'))).dx,
+      greaterThan(
+        tester
+            .getCenter(find.byKey(const ValueKey('player-top-bar-subtitles')))
+            .dx,
+      ),
+    );
+  });
+
+  testWidgets('phone audio header renders padded row-2 title', (tester) async {
+    await _pumpBar(tester, mediaType: 'audio');
 
     expect(find.text('Bar media'), findsOneWidget);
-    expect(find.textContaining('Line 3 of 5'), findsNothing);
+    expect(find.byKey(const ValueKey('player-top-bar-more')), findsOne);
   });
 
-  testWidgets('phone header has no ⋯ More (actions live in the sheet)', (
-    tester,
-  ) async {
-    await _pumpBar(tester);
+  testWidgets(
+    'desktop mode switch hides keycaps below 900px and icons below 760px',
+    (tester) async {
+      await _pumpBar(tester, width: 820);
+      expect(find.text('H'), findsNothing);
 
-    expect(find.byKey(const ValueKey('player-top-bar-more')), findsNothing);
-  });
+      await _pumpBar(tester, width: 700);
+      expect(find.text('H'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('desktop bar ends with the Subtitles chip and ⋯ More', (
     tester,

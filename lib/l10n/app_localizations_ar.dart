@@ -5114,4 +5114,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get craftDraftLimitReachedNotice =>
       'بلغ التسجيل الحد الأقصى للمدة وتوقف تلقائيًا.';
+
+  @override
+  String get highlightsClipModeAction => 'مقطع';
+
+  @override
+  String get transcriptJumpToCurrentLine => 'العودة للجملة الحالية';
+
+  @override
+  String get remixAudioGenerating => 'جارٍ إنشاء الصوت…';
 }

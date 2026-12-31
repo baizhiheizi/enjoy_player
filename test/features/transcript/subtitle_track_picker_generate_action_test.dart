@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_actions.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -79,7 +80,7 @@ void main() {
       ),
     );
 
-    final tile = find.byType(ListTile).first;
+    final tile = find.byType(EnjoyOptionRow).first;
     await tester.tap(tile);
     await tester.pump();
     await tester.tap(tile);

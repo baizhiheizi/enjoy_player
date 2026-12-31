@@ -1,5 +1,5 @@
 /// Elapsed shadow-recording readout for the echo loop: the fill bar and the
-/// tenths-precision caption row beside it.
+/// tenths-precision caption row beside (or below on narrow widths) it.
 library;
 
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -21,39 +21,56 @@ class _EchoLoopRecordingProgressState extends State<EchoLoopRecordingProgress>
     with
         TickerProviderStateMixin,
         RecordingElapsedTicker<EchoLoopRecordingProgress> {
+  static const double _kSideBySideMinWidth = 460;
+
   @override
   Widget build(BuildContext context) {
     final tok = EnjoyThemeTokens.of(context);
+    final bar = SizedBox(
+      height: 4,
+      width: double.infinity,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _LoopBarPainter(
+            elapsed: elapsedController,
+            targetSec: widget.targetSec,
+            track: tok.youSoft,
+            fill: tok.you,
+          ),
+        ),
+      ),
+    );
+    final caption = ShadowRecordingElapsedCaption(
+      elapsedTenths: elapsedTenths,
+      targetSec: widget.targetSec,
+    );
 
-    return Row(
-      children: [
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: LayoutBuilder(
-              builder: (context, constraints) => SizedBox(
-                height: 4,
-                width: constraints.maxWidth,
-                child: RepaintBoundary(
-                  child: CustomPaint(
-                    painter: _LoopBarPainter(
-                      elapsed: elapsedController,
-                      targetSec: widget.targetSec,
-                      track: tok.youSoft,
-                      fill: tok.you,
-                    ),
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _kSideBySideMinWidth) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [bar, const SizedBox(height: 8), caption],
+          );
+        }
+        return Row(
+          children: [
+            Flexible(
+              fit: FlexFit.tight,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: bar,
                 ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        ShadowRecordingElapsedCaption(
-          elapsedTenths: elapsedTenths,
-          targetSec: widget.targetSec,
-        ),
-      ],
+            const SizedBox(width: 12),
+            Flexible(child: caption),
+          ],
+        );
+      },
     );
   }
 }

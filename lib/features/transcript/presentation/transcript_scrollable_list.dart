@@ -1,8 +1,12 @@
 /// Scrollable transcript list with auto-scroll (active cue, or echo block in echo mode).
 library;
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
@@ -130,10 +134,22 @@ class _TranscriptScrollableListState
     final recordingTake = ref.watch(
       echoPracticeSessionProvider.select((s) => s.isRecordingActive),
     );
-    final hasActiveCue = ref.watch(
-      activeCueIndexProvider(widget.mediaId)
-          .select((cueIndex) => cueIndex >= 0),
-    );
+    final rawActiveCue = ref.watch(activeCueIndexProvider(widget.mediaId));
+    final beforeFirstCue =
+        !echo.active &&
+        rawActiveCue < 0 &&
+        widget.lines.isNotEmpty &&
+        ref.watch(
+          displayPositionProvider.select(
+            (pos) => switch (pos) {
+              AsyncData(:final value) =>
+                value.inMilliseconds / 1000.0 < widget.lines.first.startSeconds,
+              _ => true,
+            },
+          ),
+        );
+    final hasActiveCue = rawActiveCue >= 0 || beforeFirstCue;
+    final playing = ref.watch(playerIsPlayingProvider).value ?? false;
     final density = transcriptDensityOf(context);
     final secondaryAsync = ref.watch(
       secondaryTranscriptLinesForMediaProvider(widget.mediaId),
@@ -162,6 +178,7 @@ class _TranscriptScrollableListState
       lines: widget.lines,
       echo: echo,
       hasActiveCue: hasActiveCue,
+      readyCueZero: beforeFirstCue,
       recordingTake: recordingTake,
       secondaryLines: secondaryLines,
       secondaryMatcher: secondaryMatcher,
@@ -212,32 +229,95 @@ class _TranscriptScrollableListState
       },
     );
 
+    final t = EnjoyThemeTokens.of(context);
+    final list = NotificationListener<ScrollNotification>(
+      onNotification: _autoScroll.handleScrollNotification,
+      child: ListView.builder(
+        scrollCacheExtent: ScrollCacheExtent.pixels(
+          blurPractice
+              ? kTranscriptBlurPracticeCacheExtentPx
+              : kTranscriptScrollCacheExtentPx,
+        ),
+        controller: _autoScroll.scrollController,
+        padding: EdgeInsets.fromLTRB(
+          density.listHorizontalPadding,
+          density.listVerticalPadding,
+          density.listHorizontalPadding,
+          density.listVerticalPadding + MediaQuery.paddingOf(context).bottom,
+        ),
+        itemCount: items.length,
+        findChildIndexCallback: (key) =>
+            _findTranscriptVirtualItemIndex(key, items, echo),
+        itemBuilder: (context, index) =>
+            buildTranscriptListItem(context, scope, items[index]),
+      ),
+    );
+
     return Semantics(
       explicitChildNodes: true,
       label:
           AppLocalizations.of(context)?.transcriptAccessibilityTranscriptList ??
           'Transcript',
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _autoScroll.handleScrollNotification,
-        child: ListView.builder(
-          scrollCacheExtent: ScrollCacheExtent.pixels(
-            blurPractice
-                ? kTranscriptBlurPracticeCacheExtentPx
-                : kTranscriptScrollCacheExtentPx,
-          ),
-          controller: _autoScroll.scrollController,
-          padding: EdgeInsets.fromLTRB(
-            density.listHorizontalPadding,
-            density.listVerticalPadding,
-            density.listHorizontalPadding,
-            density.listVerticalPadding + MediaQuery.paddingOf(context).bottom,
-          ),
-          itemCount: items.length,
-          findChildIndexCallback: (key) =>
-              _findTranscriptVirtualItemIndex(key, items, echo),
-          itemBuilder: (context, index) =>
-              buildTranscriptListItem(context, scope, items[index]),
-        ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          list,
+          if (playing && !echo.active)
+            ValueListenableBuilder<bool>(
+              valueListenable: _autoScroll.autoScrollSuppressed,
+              builder: (context, suppressed, _) {
+                if (!suppressed) return const SizedBox.shrink();
+                return Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: MediaQuery.paddingOf(context).bottom + 14,
+                  child: Center(
+                    child: EnjoyPressable(
+                      key: const ValueKey('transcript-jump-current-chip'),
+                      onTap: () {
+                        _autoScroll.resumeAutoFollow();
+                        _autoScroll.scheduleScrollIntoView(force: true);
+                      },
+                      borderRadius: BorderRadius.circular(t.radiusFull),
+                      pressedScale: 0.96,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: t.raised,
+                          shape: StadiumBorder(side: BorderSide(color: t.line)),
+                          shadows: t.shadowFloat,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              EnjoyIcons.target,
+                              size: 14,
+                              color: t.originalInk,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              l10n?.transcriptJumpToCurrentLine ??
+                                  'Jump to current line',
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.ink,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
       ),
     );
   }

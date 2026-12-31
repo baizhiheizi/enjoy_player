@@ -1,4 +1,4 @@
-import 'package:enjoy_player/core/platform/mobile_platform.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:flutter/widgets.dart';
 
 /// Marks a transcript rendered in the video player's side column.
@@ -22,14 +22,18 @@ enum TranscriptLensSurface { desktop, video, phone }
 class TranscriptLensMetrics {
   const TranscriptLensMetrics._(this.surface);
 
-  factory TranscriptLensMetrics.of(BuildContext context) =>
-      TranscriptLensMetrics.forSurface(
-        TranscriptVideoColumnScope.of(context)
-            ? TranscriptLensSurface.video
-            : isMobilePlatform
-            ? TranscriptLensSurface.phone
-            : TranscriptLensSurface.desktop,
-      );
+  factory TranscriptLensMetrics.of(BuildContext context) {
+    final compact =
+        MediaQuery.sizeOf(context).width <
+        EnjoyThemeTokens.of(context).breakpointCompact;
+    return TranscriptLensMetrics.forSurface(
+      TranscriptVideoColumnScope.of(context)
+          ? TranscriptLensSurface.video
+          : compact
+          ? TranscriptLensSurface.phone
+          : TranscriptLensSurface.desktop,
+    );
+  }
 
   const TranscriptLensMetrics.forSurface(TranscriptLensSurface surface)
     : this._(surface);
@@ -42,9 +46,9 @@ class TranscriptLensMetrics {
   double get gutterWidth => switch (surface) {
     TranscriptLensSurface.desktop => 44,
     TranscriptLensSurface.video => 36,
-    TranscriptLensSurface.phone => 8,
+    TranscriptLensSurface.phone => 0,
   };
-  double get gutterGap => isPhone ? 8 : 10;
+  double get gutterGap => isPhone ? 0 : 10;
 
   /// Phones show the active line's time above it instead of in the gutter.
   bool get timeInGutter => !isPhone;
@@ -76,8 +80,8 @@ class TranscriptLensMetrics {
           : const EdgeInsets.fromLTRB(6, 10, 16, 10),
     TranscriptLensSurface.phone =>
       active
-          ? const EdgeInsets.fromLTRB(8, 16, 16, 16)
-          : const EdgeInsets.fromLTRB(8, 8, 16, 8),
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
   };
 
   double gutterTop({required bool active}) => switch (surface) {
@@ -107,7 +111,10 @@ class TranscriptLensMetrics {
   EdgeInsets get contextPadding => switch (surface) {
     TranscriptLensSurface.video => const EdgeInsets.fromLTRB(4, 3, 10, 3),
     TranscriptLensSurface.desktop => const EdgeInsets.fromLTRB(6, 3, 14, 3),
-    TranscriptLensSurface.phone => const EdgeInsets.fromLTRB(0, 3, 8, 3),
+    TranscriptLensSurface.phone => const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 3,
+    ),
   };
 
   double get contextLineHeight => 1.4;
@@ -157,7 +164,7 @@ class TranscriptLensMetrics {
   double get loopLabelBottomGap => 10;
   double get loopRecordingTopGap => isPhone ? 14 : 16;
   double get pitchTopGap => isPhone ? 16 : 18;
-  double get pitchHeight => isPhone ? 52 : 64;
+  double get pitchHeight => isPhone ? 72 : 88;
 
   /// Left inset of the takes strip, aligned with the loop text column.
   double get takesLeftInset =>

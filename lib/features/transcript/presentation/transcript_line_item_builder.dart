@@ -27,6 +27,7 @@ final class TranscriptListItemScope {
     required this.lines,
     required this.echo,
     required this.hasActiveCue,
+    required this.readyCueZero,
     required this.recordingTake,
     required this.secondaryLines,
     required this.secondaryMatcher,
@@ -41,6 +42,7 @@ final class TranscriptListItemScope {
   final List<TranscriptLine> lines;
   final EchoState echo;
   final bool hasActiveCue;
+  final bool readyCueZero;
   final bool recordingTake;
   final List<TranscriptLine> secondaryLines;
   final TranscriptSecondaryMatcher secondaryMatcher;
@@ -143,10 +145,11 @@ class _TranscriptLineListSlot extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isActive = ref.watch(
+    final isCueActive = ref.watch(
       activeCueIndexProvider(scope.mediaId)
           .select((cueIndex) => cueIndex == lineIndex),
     );
+    final isActive = isCueActive || (scope.readyCueZero && lineIndex == 0);
     final inEcho =
         scope.echo.active &&
         lineIndex >= scope.echo.startLineIndex &&

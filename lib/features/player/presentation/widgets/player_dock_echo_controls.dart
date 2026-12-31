@@ -62,40 +62,48 @@ class DockEchoControls extends StatelessWidget {
       onToggle: onTogglePlay,
     );
     final record = DockRecordButton(phone: phone, onToggle: onRecord);
+    final replay = DockIconButton(
+      icon: EnjoyIcons.replay,
+      tooltip: l10n.replayLine,
+      width: phone ? 48 : 44,
+      onTap: onReplay,
+    );
     final skipBack = DockIconButton(
       icon: EnjoyIcons.skipBack,
       tooltip: l10n.previousLine,
+      width: phone ? 40 : 44,
       onTap: onPrev,
     );
     final skipForward = DockIconButton(
       icon: EnjoyIcons.skipForward,
       tooltip: l10n.nextLine,
+      width: phone ? 40 : 44,
       onTap: onNext,
     );
     if (phone) {
-      return Row(
-        children: [
-          DockIconButton(
-            icon: EnjoyIcons.replay,
-            tooltip: l10n.replayLine,
-            onTap: onReplay,
-          ),
-          const Spacer(),
-          skipBack,
-          const SizedBox(width: 4),
-          playPause,
-          const SizedBox(width: 10),
-          record,
-          const SizedBox(width: 4),
-          skipForward,
-          const Spacer(),
-          DockSpeedButton(rate: playbackRate, onOpen: onSpeed),
-        ],
+      return SizedBox(
+        height: 56,
+        child: Row(
+          children: [
+            replay,
+            const Spacer(),
+            skipBack,
+            const SizedBox(width: 4),
+            playPause,
+            const SizedBox(width: 10),
+            record,
+            const SizedBox(width: 4),
+            skipForward,
+            const Spacer(),
+            DockSpeedButton(rate: playbackRate, onOpen: onSpeed),
+          ],
+        ),
       );
     }
     final center = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        replay,
         skipBack,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -114,7 +122,7 @@ class DockEchoControls extends StatelessWidget {
     );
 
     return SizedBox(
-      height: 76,
+      height: 68,
       child: Row(
         children: [
           Expanded(child: left),

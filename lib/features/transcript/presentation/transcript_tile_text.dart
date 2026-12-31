@@ -32,6 +32,7 @@ class TranscriptTileText extends StatelessWidget {
     required this.loopActive,
     required this.inLens,
     required this.lensDistance,
+    this.focused = true,
     this.loopFontSize,
     this.wavyWordIndexes,
     this.onIpaTap,
@@ -46,6 +47,7 @@ class TranscriptTileText extends StatelessWidget {
   final String primaryPlain;
   final String? secondaryText;
   final Color lineFg;
+  final bool focused;
   final bool isActive;
   final bool selectable;
   final bool useAligned;
@@ -73,6 +75,11 @@ class TranscriptTileText extends StatelessWidget {
         ? metrics.contextFontSize(lensDistance)
         : metrics.lineFontSize(active: isActive);
     final emphasized = (loopActive || isActive) && !inLens;
+    final rawTracking = loopActive
+        ? bodyFontSize * metrics.loopLetterSpacingEm
+        : emphasized
+        ? bodyFontSize * metrics.listenLetterSpacingEm
+        : null;
     final baseBody = typography.bodyStyle.copyWith(
       height: loopActive
           ? metrics.loopLineHeight
@@ -81,11 +88,9 @@ class TranscriptTileText extends StatelessWidget {
           : metrics.plainLineHeight,
       fontSize: bodyFontSize,
       fontWeight: emphasized ? FontWeight.w500 : FontWeight.w400,
-      letterSpacing: loopActive
-          ? bodyFontSize * metrics.loopLetterSpacingEm
-          : emphasized
-          ? bodyFontSize * metrics.listenLetterSpacingEm
-          : null,
+      letterSpacing: rawTracking == null
+          ? null
+          : enjoyLetterSpacing(context, rawTracking),
     );
     final secondaryTypographyStyle = typography.secondaryStyle.copyWith(
       height: loopActive
@@ -148,16 +153,25 @@ class TranscriptTileText extends StatelessWidget {
         baseBody: baseBody,
         lineFg: lineFg,
         karaokeFillColor: tok.original,
+        wavyWordIndexes: wavyWordIndexes,
+        wavyColor: tok.you,
         selectable: selectable,
         onRevealHoldOnly: onRevealHoldOnly,
         onLookupRequested: onLookupRequested,
       );
     } else {
-      final primarySpan = transcriptMarkupToTextSpan(
+      final rawSpan = transcriptMarkupToTextSpan(
         line.text,
         baseBody,
         defaultColor: lineFg,
         emphasize: false,
+      );
+      final primarySpan = applyWavyWordUnderlines(
+        rawSpan,
+        plainText: primaryPlain,
+        timeline: line.timeline,
+        wavyWordIndexes: wavyWordIndexes,
+        wavyColor: tok.you,
       );
       primaryWidget = selectable
           ? TranscriptSelectableRichText(
@@ -179,10 +193,11 @@ class TranscriptTileText extends StatelessWidget {
 
     Widget? secondaryWidget;
     if (secondaryText != null) {
+      final secondaryFg = focused ? tok.ink2 : tok.ink3.withValues(alpha: 0.78);
       final secondarySpan = transcriptMarkupToTextSpan(
         secondaryText!,
         secondaryTypographyStyle,
-        defaultColor: scheme.onSurfaceVariant,
+        defaultColor: secondaryFg,
         emphasize: false,
       );
       final retranslate = onRetranslateSecondary;
@@ -266,6 +281,8 @@ class _ActivePlainKaraokeTextLeaf extends ConsumerStatefulWidget {
     required this.baseBody,
     required this.lineFg,
     required this.karaokeFillColor,
+    required this.wavyWordIndexes,
+    required this.wavyColor,
     required this.selectable,
     required this.onRevealHoldOnly,
     required this.onLookupRequested,
@@ -277,6 +294,8 @@ class _ActivePlainKaraokeTextLeaf extends ConsumerStatefulWidget {
   final TextStyle baseBody;
   final Color lineFg;
   final Color karaokeFillColor;
+  final Set<int>? wavyWordIndexes;
+  final Color wavyColor;
   final bool selectable;
   final VoidCallback? onRevealHoldOnly;
   final ValueChanged<String>? onLookupRequested;
@@ -312,11 +331,18 @@ class _ActivePlainKaraokeTextLeafState
       activeKaraokeWordProvider(widget.mediaId),
       (_, next) => _activeWord.value = next,
     );
-    final primarySpan = transcriptMarkupToTextSpan(
+    final rawSpan = transcriptMarkupToTextSpan(
       widget.line.text,
       widget.baseBody,
       defaultColor: widget.lineFg,
       emphasize: false,
+    );
+    final primarySpan = applyWavyWordUnderlines(
+      rawSpan,
+      plainText: widget.primaryPlain,
+      timeline: widget.line.timeline,
+      wavyWordIndexes: widget.wavyWordIndexes,
+      wavyColor: widget.wavyColor,
     );
     final text = TranscriptKaraokeUnderline(
       plainText: widget.primaryPlain,

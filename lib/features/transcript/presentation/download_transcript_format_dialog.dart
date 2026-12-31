@@ -1,9 +1,10 @@
 /// Shared dialog: pick SRT or VTT before downloading the transcript.
 library;
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:enjoy_player/domain/subtitle/subtitle_serializer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,60 +23,34 @@ Future<SubtitleExportFormat?> showTranscriptExportFormatDialog(
       children: [
         for (final (i, format) in SubtitleExportFormat.values.indexed) ...[
           if (i > 0) SizedBox(height: EnjoyThemeTokens.of(context).space8),
-          _FormatOptionRow(format: format, autofocus: i == 0),
+          _formatOptionRow(context, format),
         ],
       ],
     ),
+    actionsBuilder: (ctx) => [
+      EnjoyButton.secondary(
+        onPressed: () => Navigator.pop(ctx),
+        child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+      ),
+    ],
   );
 }
 
-class _FormatOptionRow extends StatelessWidget {
-  const _FormatOptionRow({required this.format, required this.autofocus});
-
-  final SubtitleExportFormat format;
-  final bool autofocus;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = EnjoyThemeTokens.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final (label, hint) = switch (format) {
-      SubtitleExportFormat.srt => (
-        l10n.transcriptDownloadFormatSrtLabel,
-        l10n.transcriptDownloadFormatSrtHint,
-      ),
-      SubtitleExportFormat.vtt => (
-        l10n.transcriptDownloadFormatVttLabel,
-        l10n.transcriptDownloadFormatVttHint,
-      ),
-    };
-    return EnjoyPressable(
-      onTap: () => Navigator.pop(context, format),
-      autofocus: autofocus,
-      borderRadius: BorderRadius.circular(10),
-      pressedScale: 1,
-      washColor: t.sunk,
-      semanticsLabel: hint,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: Theme.of(context).textTheme.titleSmall
-                  ?.copyWith(color: t.ink, fontWeight: FontWeight.w600),
-            ),
-            SizedBox(height: t.space4),
-            Text(
-              hint,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: t.ink3),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+Widget _formatOptionRow(BuildContext context, SubtitleExportFormat format) {
+  final l10n = AppLocalizations.of(context)!;
+  final (label, hint) = switch (format) {
+    SubtitleExportFormat.srt => (
+      l10n.transcriptDownloadFormatSrtLabel,
+      l10n.transcriptDownloadFormatSrtHint,
+    ),
+    SubtitleExportFormat.vtt => (
+      l10n.transcriptDownloadFormatVttLabel,
+      l10n.transcriptDownloadFormatVttHint,
+    ),
+  };
+  return EnjoyOptionRow(
+    title: label,
+    subtitle: hint,
+    onTap: () => Navigator.pop(context, format),
+  );
 }

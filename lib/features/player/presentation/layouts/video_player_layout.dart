@@ -89,10 +89,13 @@ class _VideoPlayerLayoutState extends State<VideoPlayerLayout> {
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
     final transportInset = MediaQuery.paddingOf(context).bottom;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useSideBySide = constraints.maxWidth > constraints.maxHeight;
+        final useSideBySide =
+            constraints.maxWidth >= t.breakpointMedium &&
+            constraints.maxWidth > constraints.maxHeight;
 
         if (useSideBySide) {
           final total = constraints.maxWidth;
@@ -100,60 +103,66 @@ class _VideoPlayerLayoutState extends State<VideoPlayerLayout> {
             valueListenable: _transcriptWidthNotifier,
             builder: (context, widthPx, child) {
               final tw = _transcriptWidthForTotal(total, widthPx);
-              final vw = math.max(0.0, total - tw - _kSplitterHitWidth);
 
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              return Stack(
+                fit: StackFit.expand,
                 children: [
-                  SizedBox(
-                    width: vw,
-                    child: SafeArea(
-                      top: true,
-                      bottom: false,
-                      left: false,
-                      right: false,
-                      child: VideoColumn(
-                        engine: widget.engine,
-                        bottomInset: transportInset,
-                      ),
-                    ),
-                  ),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: _splitterHovered,
-                    builder: (context, splitterHovered, _) {
-                      return VideoResizeSplitter(
-                        hitWidth: _kSplitterHitWidth,
-                        hovered: splitterHovered,
-                        onHover: (v) => setValueNotifierOutsideMouseTracker(
-                          _splitterHovered,
-                          v,
-                        ),
-                        semanticLabel: AppLocalizations.of(context)!
-                            .playerTranscriptResizeHint,
-                        onDragDelta: (dx) => _applyDragDelta(total, dx),
-                        onDragEnd: () =>
-                            widget.onTranscriptSplitWidthCommitted?.call(
-                              _transcriptWidthForTotal(
-                                total,
-                                _transcriptWidthNotifier.value,
-                              ),
-                            ),
-                      );
-                    },
-                  ),
-                  SizedBox(
-                    width: tw,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: EnjoyThemeTokens.of(context).ground,
-                        border: BorderDirectional(
-                          start: BorderSide(
-                            color: EnjoyThemeTokens.of(context).line,
-                            width: 1,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: SafeArea(
+                          top: true,
+                          bottom: false,
+                          left: false,
+                          right: false,
+                          child: VideoColumn(
+                            engine: widget.engine,
+                            bottomInset: transportInset,
                           ),
                         ),
                       ),
-                      child: child,
+                      SizedBox(
+                        width: tw,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: t.ground,
+                            border: BorderDirectional(
+                              start: BorderSide(color: t.line, width: 1),
+                            ),
+                          ),
+                          child: child,
+                        ),
+                      ),
+                    ],
+                  ),
+                  PositionedDirectional(
+                    top: 0,
+                    bottom: 0,
+                    end: tw - _kSplitterHitWidth / 2,
+                    width: _kSplitterHitWidth,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _splitterHovered,
+                      builder: (context, splitterHovered, _) {
+                        return VideoResizeSplitter(
+                          hitWidth: _kSplitterHitWidth,
+                          hovered: splitterHovered,
+                          onHover: (v) => setValueNotifierOutsideMouseTracker(
+                            _splitterHovered,
+                            v,
+                          ),
+                          semanticLabel: AppLocalizations.of(context)!
+                              .playerTranscriptResizeHint,
+                          onDragDelta: (dx) => _applyDragDelta(total, dx),
+                          onDragEnd: () =>
+                              widget.onTranscriptSplitWidthCommitted?.call(
+                                _transcriptWidthForTotal(
+                                  total,
+                                  _transcriptWidthNotifier.value,
+                                ),
+                              ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -178,10 +187,7 @@ class _VideoPlayerLayoutState extends State<VideoPlayerLayout> {
               ),
             ),
             Expanded(
-              child: ColoredBox(
-                color: EnjoyThemeTokens.of(context).ground,
-                child: widget.transcript,
-              ),
+              child: ColoredBox(color: t.ground, child: widget.transcript),
             ),
           ],
         );

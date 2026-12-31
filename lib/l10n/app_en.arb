@@ -3464,5 +3464,8 @@
     }
   },
   "craftReleaseToReview": "Release to review draft",
-  "craftDraftLimitReachedNotice": "Recording reached the time limit and stopped automatically."
+  "craftDraftLimitReachedNotice": "Recording reached the time limit and stopped automatically.",
+  "highlightsClipModeAction": "Clip",
+  "transcriptJumpToCurrentLine": "Jump to current line",
+  "remixAudioGenerating": "Generating audio…"
 }

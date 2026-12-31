@@ -150,7 +150,7 @@
   "loading": "加载中…",
   "error": "错误",
   "playerOpenGenericError": "无法打开此项目。",
-  "playbackRateTimes": "{rate} 倍",
+  "playbackRateTimes": "{rate}×",
   "@playbackRateTimes": {
     "placeholders": {
       "rate": {
@@ -2005,5 +2005,8 @@
   "craftNotesTipHeader": "表达提示",
   "craftAllChunksSaved": "已收藏 {count} 个词块到生词本",
   "craftReleaseToReview": "松开 确认草稿",
-  "craftDraftLimitReachedNotice": "录音已达时长上限，已自动停止。"
+  "craftDraftLimitReachedNotice": "录音已达时长上限，已自动停止。",
+  "highlightsClipModeAction": "剪辑",
+  "transcriptJumpToCurrentLine": "回到当前句",
+  "remixAudioGenerating": "正在生成音频…"
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
@@ -180,13 +181,19 @@ void main() {
       expect(find.text('1 / 2'), findsOneWidget);
       expect(find.textContaining('sleep on it'), findsOneWidget);
       expect(find.text('Say it my way'), findsNWidgets(3));
+      expect(find.byType(Checkbox), findsNothing);
+      expect(find.byType(EnjoyCheckbox), findsNothing);
       expect(find.byIcon(EnjoyIcons.lock), findsNothing);
       expect(find.textContaining('cache', findRichText: true), findsNothing);
       expect(find.textContaining('consent', findRichText: true), findsNothing);
       expect(find.textContaining('privacy', findRichText: true), findsNothing);
       expect(find.textContaining('TTL', findRichText: true), findsNothing);
 
-      await tester.tap(find.byType(Checkbox).first);
+      await tester.tap(find.text('Clip'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EnjoyCheckbox), findsNWidgets(3));
+
+      await tester.tap(find.byType(EnjoyCheckbox).first);
       await tester.pumpAndSettle();
       expect(find.text('1 selected'), findsOneWidget);
       expect(find.text('Save clip'), findsOneWidget);
@@ -199,8 +206,54 @@ void main() {
       await tester.tap(find.text('Save clip'));
       await tester.pumpAndSettle();
       expect(find.text('Saved clip to your library.'), findsOneWidget);
+      expect(find.byType(EnjoyCheckbox), findsNothing);
     },
   );
+
+  testWidgets('hides Clip toggle and checkboxes when canSaveClip is false', (
+    tester,
+  ) async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final container = ProviderContainer(
+      overrides: [
+        authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+        mediaHighlightsApiProvider.overrideWithValue(_buildApi()),
+        highlightClipServiceProvider.overrideWithValue(_StubClipService(db)),
+        secondaryTranscriptLinesForMediaProvider('m2')
+            .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    const lines = [
+      TranscriptLine(
+        text: 'Let me sleep on it.',
+        startMs: 1000,
+        durationMs: 2500,
+      ),
+    ];
+
+    await container.read(authCtrlProvider.future);
+    await tester.pumpWidget(
+      _wrap(
+        container,
+        const HighlightsPanelView(
+          mediaId: 'm2',
+          lines: lines,
+          canSaveClip: false,
+        ),
+      ),
+    );
+    await container
+        .read(mediaHighlightsCtrlProvider('m2').notifier)
+        .load(primaryLines: lines);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clip'), findsNothing);
+    expect(find.byType(EnjoyCheckbox), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
+  });
 
   testWidgets(
     'highlights reusable chunk accurately after Unicode length-expanding char',

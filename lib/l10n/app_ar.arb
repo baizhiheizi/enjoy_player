@@ -1546,5 +1546,8 @@
   "craftNotesTipHeader": "نصيحة للتعبير",
   "craftAllChunksSaved": "{count, plural, =0{لم يُحفظ أي تعبير} =1{حُفظ تعبير واحد في المفردات} =2{حُفظ تعبيران في المفردات} few{حُفظت {count} تعبيرات في المفردات} many{حُفظ {count} تعبيرًا في المفردات} other{حُفظ {count} تعبير في المفردات}}",
   "craftReleaseToReview": "اترك لمراجعة المسودة",
-  "craftDraftLimitReachedNotice": "بلغ التسجيل الحد الأقصى للمدة وتوقف تلقائيًا."
+  "craftDraftLimitReachedNotice": "بلغ التسجيل الحد الأقصى للمدة وتوقف تلقائيًا.",
+  "highlightsClipModeAction": "مقطع",
+  "transcriptJumpToCurrentLine": "العودة للجملة الحالية",
+  "remixAudioGenerating": "جارٍ إنشاء الصوت…"
 }

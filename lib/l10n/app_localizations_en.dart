@@ -5125,4 +5125,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get craftDraftLimitReachedNotice =>
       'Recording reached the time limit and stopped automatically.';
+
+  @override
+  String get highlightsClipModeAction => 'Clip';
+
+  @override
+  String get transcriptJumpToCurrentLine => 'Jump to current line';
+
+  @override
+  String get remixAudioGenerating => 'Generating audio…';
 }

@@ -130,13 +130,13 @@ class TranscriptTileChrome extends StatelessWidget {
               ),
             ),
             SizedBox(width: metrics.gutterGap),
-          ] else if (showGutter) ...[
+          ] else if (showGutter && metrics.gutterWidth > 0) ...[
             SizedBox(
               width: metrics.gutterWidth,
               child: Padding(
                 padding: EdgeInsets.only(top: gutterTop),
                 child: Align(
-                  alignment: Alignment.topLeft,
+                  alignment: AlignmentDirectional.topStart,
                   child: hasTakes ? practicedDot : const SizedBox.shrink(),
                 ),
               ),
@@ -149,11 +149,19 @@ class TranscriptTileChrome extends StatelessWidget {
               children: [
                 if (showGutter &&
                     !metrics.timeInGutter &&
-                    isActive &&
-                    !inLens) ...[
-                  Text(
-                    timestampText,
-                    style: timestampStyle.copyWith(color: tok.originalInk),
+                    !inLens &&
+                    (isActive || hasTakes)) ...[
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        timestampText,
+                        style: timestampStyle.copyWith(
+                          color: isActive ? tok.originalInk : tok.ink3,
+                        ),
+                      ),
+                      if (hasTakes) ...[const SizedBox(width: 6), practicedDot],
+                    ],
                   ),
                   SizedBox(height: metrics.timeAboveLineGap),
                 ],
@@ -166,15 +174,23 @@ class TranscriptTileChrome extends StatelessWidget {
     );
 
     final lineRadius = BorderRadius.circular(metrics.lineRadius);
+    final activeCardBorder = isActive && !groupedInEcho && !inLens;
     final hasSurface =
-        bg != null || (cardShadow != null && cardShadow.isNotEmpty);
+        bg != null ||
+        activeCardBorder ||
+        (cardShadow != null && cardShadow.isNotEmpty);
     Widget decorate(Widget contentChild) {
       if (!hasSurface) return contentChild;
       return DecoratedBox(
         decoration: ShapeDecoration(
           color: bg ?? Colors.transparent,
           shadows: cardShadow,
-          shape: RoundedSuperellipseBorder(borderRadius: lineRadius),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: lineRadius,
+            side: activeCardBorder
+                ? BorderSide(color: tok.originalLine.withValues(alpha: 0.65))
+                : BorderSide.none,
+          ),
         ),
         child: contentChild,
       );

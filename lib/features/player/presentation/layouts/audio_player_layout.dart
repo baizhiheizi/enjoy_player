@@ -34,7 +34,7 @@ class AudioPlayerLayout extends ConsumerWidget {
             maxWidth: echoActive ? t.transcriptMaxEcho : t.transcriptMaxListen,
           ),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(inset, 12, inset, 16),
+            padding: EdgeInsets.fromLTRB(inset, 12, inset, 0),
             child: transcript,
           ),
         ),

@@ -1546,5 +1546,8 @@
   "craftNotesTipHeader": "表現のヒント",
   "craftAllChunksSaved": "{count} 件のフレーズを語彙に保存しました",
   "craftReleaseToReview": "離して下書きを確認",
-  "craftDraftLimitReachedNotice": "録音時間の上限に達したため、自動的に停止しました。"
+  "craftDraftLimitReachedNotice": "録音時間の上限に達したため、自動的に停止しました。",
+  "highlightsClipModeAction": "クリップ",
+  "transcriptJumpToCurrentLine": "現在の文へ",
+  "remixAudioGenerating": "音声を生成中…"
 }

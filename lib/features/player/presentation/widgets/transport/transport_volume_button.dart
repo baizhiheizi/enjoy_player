@@ -108,6 +108,12 @@ class _TransportVolumeButtonState extends ConsumerState<TransportVolumeButton> {
               child: SliderTheme(
                 data: SliderTheme.of(overlayCtx).copyWith(
                   trackHeight: 3,
+                  activeTrackColor: t.original,
+                  inactiveTrackColor: t.sunk,
+                  thumbColor: t.original,
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 6,
+                  ),
                   overlayShape: SliderComponentShape.noOverlay,
                 ),
                 child: Consumer(

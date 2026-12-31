@@ -448,7 +448,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String playbackRateTimes(String rate) {
-    return '$rate 倍';
+    return '$rate×';
   }
 
   @override
@@ -4874,4 +4874,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get craftDraftLimitReachedNotice => '录音已达时长上限，已自动停止。';
+
+  @override
+  String get highlightsClipModeAction => '剪辑';
+
+  @override
+  String get transcriptJumpToCurrentLine => '回到当前句';
+
+  @override
+  String get remixAudioGenerating => '正在生成音频…';
 }

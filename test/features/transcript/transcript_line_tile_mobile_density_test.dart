@@ -5,7 +5,6 @@ import 'package:enjoy_player/features/transcript/application/transcript_blur_mod
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,35 +51,29 @@ TranscriptLineTile _buildTile() => TranscriptLineTile(
   onTap: () {},
 );
 
-Future<double> _measureTileHeight(
-  WidgetTester tester,
-  TargetPlatform platform,
-) async {
-  debugDefaultTargetPlatformOverride = platform;
-  try {
-    await tester.pumpWidget(transcriptTileHarness(child: _buildTile()));
-  } finally {
-    debugDefaultTargetPlatformOverride = null;
-  }
+Future<double> _measureTileHeight(WidgetTester tester, double width) async {
+  tester.view.physicalSize = Size(width, 800);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(transcriptTileHarness(child: _buildTile()));
   return tester.getSize(find.byType(TranscriptLineTile)).height;
 }
 
 void main() {
-  testWidgets('mobile platform tile is shorter than desktop tile', (
+  testWidgets('compact viewport tile is shorter than desktop tile', (
     tester,
   ) async {
-    final mobile = await _measureTileHeight(tester, TargetPlatform.android);
-    final desktop = await _measureTileHeight(tester, TargetPlatform.macOS);
-    expect(mobile, lessThan(desktop));
+    final compact = await _measureTileHeight(tester, 390);
+    final desktop = await _measureTileHeight(tester, 1024);
+    expect(compact, lessThan(desktop));
   });
 
-  testWidgets('iOS platform tile matches android compact', (tester) async {
-    final ios = await _measureTileHeight(tester, TargetPlatform.iOS);
-    final android = await _measureTileHeight(tester, TargetPlatform.android);
-    expect(ios, equals(android));
-  });
-
-  testWidgets('phone line padding follows the Phone board', (tester) async {
+  testWidgets('phone line padding uses symmetric 16px horizontal rhythm', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(transcriptTileHarness(child: _buildTile()));
 
     final expected = const TranscriptLensMetrics.forSurface(
@@ -95,47 +88,40 @@ void main() {
     expect(paddings.where((p) => p.padding == expected), isNotEmpty);
   });
 
-  testWidgets('TranscriptDensity values differ between mobile and desktop', (
+  testWidgets('TranscriptDensity values differ between compact and desktop', (
     tester,
   ) async {
-    late TranscriptDensity mobile;
+    late TranscriptDensity compact;
     late TranscriptDensity desktop;
 
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    try {
-      await tester.pumpWidget(
-        transcriptTileHarness(
-          child: Builder(
-            builder: (context) {
-              mobile = transcriptDensityOf(context);
-              return const SizedBox.shrink();
-            },
-          ),
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      transcriptTileHarness(
+        child: Builder(
+          builder: (context) {
+            compact = transcriptDensityOf(context);
+            return const SizedBox.shrink();
+          },
         ),
-      );
-    } finally {
-      debugDefaultTargetPlatformOverride = null;
-    }
+      ),
+    );
 
-    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-    try {
-      await tester.pumpWidget(
-        transcriptTileHarness(
-          child: Builder(
-            builder: (context) {
-              desktop = transcriptDensityOf(context);
-              return const SizedBox.shrink();
-            },
-          ),
+    tester.view.physicalSize = const Size(1024, 800);
+    await tester.pumpWidget(
+      transcriptTileHarness(
+        child: Builder(
+          builder: (context) {
+            desktop = transcriptDensityOf(context);
+            return const SizedBox.shrink();
+          },
         ),
-      );
-    } finally {
-      debugDefaultTargetPlatformOverride = null;
-    }
+      ),
+    );
 
-    expect(mobile, isNot(equals(desktop)));
-    expect(mobile.lineVerticalPadding, lessThan(desktop.lineVerticalPadding));
-    expect(mobile.bodyHeight, lessThan(desktop.bodyHeight));
-    expect(mobile.lineInterGap, lessThan(desktop.lineInterGap));
+    expect(compact, isNot(equals(desktop)));
+    expect(compact.listVerticalPadding, lessThan(desktop.listVerticalPadding));
+    expect(compact.lineInterGap, lessThan(desktop.lineInterGap));
   });
 }

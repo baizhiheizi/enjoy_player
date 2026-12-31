@@ -4,6 +4,7 @@ library;
 import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:material_ui/material_ui.dart';
 
 @visibleForTesting
@@ -168,4 +169,101 @@ TextStyle _cueStyle(
     decoration: underline ? TextDecoration.underline : TextDecoration.none,
     decorationColor: defaultColor,
   );
+}
+
+final _nonWhitespaceWordRegExp = RegExp(r'\S+');
+
+/// Applies wavy mispronunciation underlines to the word indexes in
+/// [wavyWordIndexes] on an already-styled [TextSpan].
+TextSpan applyWavyWordUnderlines(
+  TextSpan span, {
+  required String plainText,
+  required List<TranscriptWord>? timeline,
+  required Set<int>? wavyWordIndexes,
+  required Color wavyColor,
+}) {
+  if (wavyWordIndexes == null || wavyWordIndexes.isEmpty) return span;
+  final ranges = <WordTextRange>[];
+  if (timeline != null && timeline.isNotEmpty) {
+    final all = allWordTextRanges(plainText, timeline);
+    for (final idx in wavyWordIndexes) {
+      if (idx >= 0 && idx < all.length && all[idx] != null) {
+        ranges.add(all[idx]!);
+      }
+    }
+  } else {
+    var i = 0;
+    for (final match in _nonWhitespaceWordRegExp.allMatches(plainText)) {
+      if (wavyWordIndexes.contains(i)) {
+        ranges.add(WordTextRange(start: match.start, end: match.end));
+      }
+      i++;
+    }
+  }
+  if (ranges.isEmpty) return span;
+  ranges.sort((a, b) => a.start.compareTo(b.start));
+
+  var cursor = 0;
+  TextSpan decorate(TextSpan node, TextStyle? inheritedStyle) {
+    final effective = inheritedStyle == null
+        ? node.style
+        : inheritedStyle.merge(node.style);
+    final text = node.text;
+    final children = node.children;
+    final out = <InlineSpan>[];
+    if (text != null && text.isNotEmpty) {
+      final chunkStart = cursor;
+      final chunkEnd = cursor + text.length;
+      var pos = chunkStart;
+      for (final range in ranges) {
+        if (range.end <= pos) continue;
+        if (range.start >= chunkEnd) break;
+        final lo = range.start.clamp(pos, chunkEnd);
+        final hi = range.end.clamp(pos, chunkEnd);
+        if (lo > pos) {
+          out.add(
+            TextSpan(
+              text: text.substring(pos - chunkStart, lo - chunkStart),
+              style: effective,
+            ),
+          );
+        }
+        if (hi > lo) {
+          out.add(
+            TextSpan(
+              text: text.substring(lo - chunkStart, hi - chunkStart),
+              style: (effective ?? const TextStyle()).copyWith(
+                decoration: TextDecoration.underline,
+                decorationStyle: TextDecorationStyle.wavy,
+                decorationColor: wavyColor,
+                decorationThickness: 1.5,
+              ),
+            ),
+          );
+        }
+        pos = hi;
+      }
+      if (pos < chunkEnd) {
+        out.add(
+          TextSpan(
+            text: text.substring(pos - chunkStart, chunkEnd - chunkStart),
+            style: effective,
+          ),
+        );
+      }
+      cursor = chunkEnd;
+    }
+    if (children != null) {
+      for (final child in children) {
+        if (child is TextSpan) {
+          out.add(decorate(child, effective));
+        } else {
+          out.add(child);
+        }
+      }
+    }
+    return TextSpan(children: out);
+  }
+
+  return decorate(span, null);
 }

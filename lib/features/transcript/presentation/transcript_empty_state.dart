@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -70,13 +71,17 @@ class TranscriptEmptyState extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, viewport) {
+        final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+        final topPad = t.space24;
+        final bottomPad = t.space24 + MediaQuery.paddingOf(context).bottom;
+        final minBodyHeight = math.max(
+          0.0,
+          viewport.maxHeight - topPad - bottomPad,
+        );
         return SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: t.space16,
-            vertical: t.space24,
-          ),
+          padding: EdgeInsets.fromLTRB(t.space16, topPad, t.space16, bottomPad),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: viewport.maxHeight),
+            constraints: BoxConstraints(minHeight: minBodyHeight),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
@@ -89,9 +94,9 @@ class TranscriptEmptyState extends StatelessWidget {
                     l10n.noTranscript,
                     style: enjoyDisplayStyle(
                       context,
-                      size: 38,
+                      size: compact ? 28 : 38,
                       height: 1.12,
-                      letterSpacing: -0.76,
+                      letterSpacing: compact ? -0.5 : -0.76,
                       color: scheme.onSurface,
                     ),
                   ),

@@ -4956,4 +4956,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftDraftLimitReachedNotice => '録音時間の上限に達したため、自動的に停止しました。';
+
+  @override
+  String get highlightsClipModeAction => 'クリップ';
+
+  @override
+  String get transcriptJumpToCurrentLine => '現在の文へ';
+
+  @override
+  String get remixAudioGenerating => '音声を生成中…';
 }

@@ -2,9 +2,12 @@
 library;
 
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_option_row.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Outlined or filled action button with inline loading spinner.
+/// Primary or secondary Duet action button with inline loading spinner.
 class TranscriptBusyButton extends StatefulWidget {
   const TranscriptBusyButton({
     required this.icon,
@@ -38,31 +41,42 @@ class _TranscriptBusyButtonState extends State<TranscriptBusyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final icon = _busy
-        ? LoadingIcon(
-            size: 18,
-            color: widget.filled
-                ? Theme.of(context).colorScheme.onPrimary
-                : Theme.of(context).colorScheme.primary,
+    final t = EnjoyThemeTokens.of(context);
+    final child = _busy
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Builder(
+                builder: (ctx) => LoadingIcon(
+                  size: 16,
+                  strokeWidth: 2,
+                  color: IconTheme.of(ctx).color ?? t.ink2,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(child: Text(widget.label)),
+            ],
           )
-        : Icon(widget.icon);
+        : Text(widget.label);
 
-    final button = widget.filled
-        ? FilledButton.icon(
-            onPressed: _busy ? null : _run,
-            icon: icon,
-            label: Text(widget.label),
-          )
-        : OutlinedButton.icon(
-            onPressed: _busy ? null : _run,
-            icon: icon,
-            label: Text(widget.label),
-          );
-    return SizedBox(width: double.infinity, child: button);
+    if (widget.filled) {
+      return EnjoyButton.primary(
+        onPressed: _busy ? null : _run,
+        icon: _busy ? null : widget.icon,
+        expand: true,
+        child: child,
+      );
+    }
+    return EnjoyButton.secondary(
+      onPressed: _busy ? null : _run,
+      icon: _busy ? null : widget.icon,
+      expand: true,
+      child: child,
+    );
   }
 }
 
-/// [ListTile] row with a busy leading icon for picker actions.
+/// Duet option row with a busy leading icon for picker actions.
 class TranscriptBusyListTile extends StatefulWidget {
   const TranscriptBusyListTile({
     required this.icon,
@@ -110,31 +124,51 @@ class _TranscriptBusyListTileState extends State<TranscriptBusyListTile> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
     final showBusy = widget.busy ?? _busy;
     final usesExternalBusy = widget.busy != null;
     final tapEnabled = widget.tapWhenBusy || !showBusy;
     final progress = showBusy ? widget.progress : null;
-    final tile = ListTile(
-      contentPadding: widget.contentPadding,
+    final row = EnjoyOptionRow(
+      title: widget.title,
+      subtitle: widget.subtitle,
+      padding:
+          widget.contentPadding ??
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       leading: showBusy
-          ? LoadingIcon(size: 24, color: cs.primary, value: progress)
-          : Icon(widget.icon, size: 24, color: cs.onSurfaceVariant),
-      title: Text(widget.title),
-      subtitle: widget.subtitle == null ? null : Text(widget.subtitle!),
+          ? LoadingIcon(size: 19, color: t.originalInk, value: progress)
+          : Icon(widget.icon, size: 19, color: t.ink2),
       enabled: tapEnabled,
       onTap: !tapEnabled
           ? null
           : usesExternalBusy
-          ? widget.onTap
+          ? () => widget.onTap()
           : _run,
     );
-    if (progress == null) return tile;
+    if (progress == null) return row;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        tile,
-        LinearProgressIndicator(minHeight: 2, value: progress.clamp(0.0, 1.0)),
+        row,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(1),
+            child: SizedBox(
+              height: 2,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: t.sunk),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FractionallySizedBox(
+                    widthFactor: progress.clamp(0.0, 1.0),
+                    child: ColoredBox(color: t.original),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

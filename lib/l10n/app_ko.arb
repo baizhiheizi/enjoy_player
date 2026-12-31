@@ -1546,5 +1546,8 @@
   "craftNotesTipHeader": "표현 팁",
   "craftAllChunksSaved": "{count}개 표현을 단어장에 저장했습니다",
   "craftReleaseToReview": "놓아서 초안 확인",
-  "craftDraftLimitReachedNotice": "녹음 시간 제한에 도달하여 자동으로 중지되었습니다."
+  "craftDraftLimitReachedNotice": "녹음 시간 제한에 도달하여 자동으로 중지되었습니다.",
+  "highlightsClipModeAction": "클립",
+  "transcriptJumpToCurrentLine": "현재 문장으로",
+  "remixAudioGenerating": "오디오 생성 중…"
 }

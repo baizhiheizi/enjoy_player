@@ -163,8 +163,8 @@ class SelectionSummary extends StatelessWidget {
             SizedBox(width: t.space8),
             MetaChip(
               label: selected.language.toUpperCase(),
-              background: cs.surfaceContainerHighest,
-              foreground: cs.onSurfaceVariant,
+              background: t.sunk,
+              foreground: t.ink2,
             ),
           ],
         ],
@@ -198,8 +198,8 @@ class SelectionSummary extends StatelessWidget {
               if (selected.language.isNotEmpty && selected.language != 'und')
                 MetaChip(
                   label: selected.language.toUpperCase(),
-                  background: cs.surfaceContainerHighest,
-                  foreground: cs.onSurfaceVariant,
+                  background: t.sunk,
+                  foreground: t.ink2,
                 ),
             ],
           ),

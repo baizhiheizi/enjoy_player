@@ -9040,6 +9040,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recording reached the time limit and stopped automatically.'**
   String get craftDraftLimitReachedNotice;
+
+  /// No description provided for @highlightsClipModeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip'**
+  String get highlightsClipModeAction;
+
+  /// No description provided for @transcriptJumpToCurrentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to current line'**
+  String get transcriptJumpToCurrentLine;
+
+  /// No description provided for @remixAudioGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating audio…'**
+  String get remixAudioGenerating;
 }
 
 class _AppLocalizationsDelegate

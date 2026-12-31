@@ -104,9 +104,7 @@ class TranscriptAlignedWords extends StatelessWidget {
     final activeColor =
         activeUnderlineColor ?? Theme.of(context).colorScheme.primary;
     final wavyColor = EnjoyThemeTokens.of(context).you;
-    final resolvedWordStyle = wordStyle.copyWith(
-      color: emphasize ? defaultColor : wordStyle.color ?? defaultColor,
-    );
+    final resolvedWordStyle = wordStyle.copyWith(color: defaultColor);
     final config = AlignedWordsLayoutConfig(
       words: words,
       ipaStyle: ipaStyle,
