@@ -44,6 +44,20 @@ Future<void> showDailyGoalSheet(
   );
 }
 
+void _showGoalSaveError(
+  Object error, {
+  required BuildContext hostContext,
+  required String fallbackMessage,
+}) {
+  final target = appScaffoldMessengerKey.currentContext ?? hostContext;
+  if (!target.mounted) return;
+  final message = error is AuthFailure && error.message.isNotEmpty
+      ? error.message
+      : fallbackMessage;
+  AppNotice.error(target, message);
+  WidgetsBinding.instance.scheduleFrame();
+}
+
 class _DailyGoalSheetBody extends ConsumerStatefulWidget {
   const _DailyGoalSheetBody({
     required this.initialGoal,
@@ -63,6 +77,7 @@ class _DailyGoalSheetBody extends ConsumerStatefulWidget {
 class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
   late final TextEditingController _controller;
   late final AuthCtrl _authNotifier;
+  late final void Function(Object error) _onSaveError;
   Timer? _debounce;
   int? _savedGoal;
   int? _pendingGoal;
@@ -75,6 +90,13 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
   void initState() {
     super.initState();
     _authNotifier = ref.read(authCtrlProvider.notifier);
+    final hostContext = widget.hostContext;
+    final fallbackMessage = widget.fallbackErrorMessage;
+    _onSaveError = (error) => _showGoalSaveError(
+      error,
+      hostContext: hostContext,
+      fallbackMessage: fallbackMessage,
+    );
     _savedGoal = widget.initialGoal;
     _controller = TextEditingController(
       text: widget.initialGoal?.toString() ?? '',
@@ -100,15 +122,6 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
     return parsed;
   }
 
-  void _showErrorOnSurvivingContext(Object error) {
-    final target = appScaffoldMessengerKey.currentContext ?? widget.hostContext;
-    if (!target.mounted) return;
-    final message = error is AuthFailure && error.message.isNotEmpty
-        ? error.message
-        : widget.fallbackErrorMessage;
-    AppNotice.error(target, message);
-  }
-
   void _flushPendingOnDismiss() {
     _debounce?.cancel();
     _debounce = null;
@@ -120,10 +133,10 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
       unawaited(
         _authNotifier
             .updateProfile(UpdateProfileRequest(goal: goal))
-            .catchError(_showErrorOnSurvivingContext),
+            .catchError(_onSaveError),
       );
     } on Object catch (e) {
-      _showErrorOnSurvivingContext(e);
+      _onSaveError(e);
     }
   }
 
@@ -211,21 +224,14 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
       if (token != _saveToken) return;
       if (mounted) {
         _inFlightGoal = null;
-        AppNotice.error(
-          context,
-          e.message.isNotEmpty ? e.message : l10n.errorGenericLoadFailed,
-        );
-      } else {
-        _showErrorOnSurvivingContext(e);
       }
+      _onSaveError(e);
     } on Object catch (e) {
       if (token != _saveToken) return;
       if (mounted) {
         _inFlightGoal = null;
-        AppNotice.error(context, l10n.errorGenericLoadFailed);
-      } else {
-        _showErrorOnSurvivingContext(e);
       }
+      _onSaveError(e);
     } finally {
       if (mounted && token == _saveToken) {
         setState(() => _saving = false);

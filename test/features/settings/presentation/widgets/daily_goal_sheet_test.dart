@@ -170,6 +170,43 @@ void main() {
   );
 
   testWidgets(
+    'generic error completing after sheet fully unmounts shows fallback notice cleanly',
+    (tester) async {
+      final gate = Completer<void>();
+      final auth = _TrackingAuthCtrl(gate: gate);
+      await tester.pumpWidget(_harness(auth: auth));
+      await tester.pumpAndSettle();
+
+      final l10n = await AppLocalizations.delegate.load(
+        const Locale('en', 'US'),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      final input = find.byKey(const ValueKey<String>('daily-goal-input'));
+      await tester.enterText(input, '40');
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('daily-goal-input')),
+        findsNothing,
+      );
+
+      gate.completeError(StateError('network down'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(auth.savedGoals, [40]);
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(l10n.errorGenericLoadFailed), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'completing a delayed save during dismissal does not pop the underlying route',
     (tester) async {
       final gate = Completer<void>();
