@@ -159,6 +159,24 @@ void main() {
     },
   );
 
+  testWidgets('store builds exclude Check for updates from Settings search', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final l10n = await pumpSettingsScreen(tester);
+
+      await tester.enterText(find.byType(TextField), 'check for updates');
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.settingsSearchNoResultsTitle), findsOneWidget);
+      expect(find.text(l10n.settingsCheckForUpdatesTitle), findsNothing);
+      expect(tester.takeException(), isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('clear button is at least 44x44 on compact phone widths', (
     tester,
   ) async {

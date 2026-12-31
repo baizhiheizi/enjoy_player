@@ -50,8 +50,11 @@ class _DailyGoalSheetBody extends ConsumerStatefulWidget {
 
 class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
   late final TextEditingController _controller;
+  late final AuthCtrl _authNotifier;
   Timer? _debounce;
   int? _savedGoal;
+  int? _pendingGoal;
+  int? _inFlightGoal;
   String? _errorText;
   bool _saving = false;
   int _saveToken = 0;
@@ -59,6 +62,7 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
   @override
   void initState() {
     super.initState();
+    _authNotifier = ref.read(authCtrlProvider.notifier);
     _savedGoal = widget.initialGoal;
     _controller = TextEditingController(
       text: widget.initialGoal?.toString() ?? '',
@@ -67,7 +71,7 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _flushPendingOnDismiss();
     _controller.dispose();
     super.dispose();
   }
@@ -84,8 +88,34 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
     return parsed;
   }
 
+  void _flushPendingOnDismiss() {
+    _debounce?.cancel();
+    _debounce = null;
+    final goal = _pendingGoal;
+    _pendingGoal = null;
+    if (goal == null || goal == _savedGoal || goal == _inFlightGoal) return;
+    _inFlightGoal = goal;
+    try {
+      unawaited(
+        _authNotifier
+            .updateProfile(UpdateProfileRequest(goal: goal))
+            .catchError((Object _) {}),
+      );
+    } on Object {
+      return;
+    }
+  }
+
+  void _popIfCurrent() {
+    if (!mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
+    }
+  }
+
   void _onCustomChanged(String raw, AppLocalizations l10n) {
     _debounce?.cancel();
+    _pendingGoal = null;
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
       setState(() => _errorText = null);
@@ -97,8 +127,10 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
       return;
     }
     setState(() => _errorText = null);
-    if (parsed == _savedGoal) return;
+    if (parsed == _savedGoal || parsed == _inFlightGoal) return;
+    _pendingGoal = parsed;
     _debounce = Timer(_kCustomGoalAutoSaveDelay, () {
+      _pendingGoal = null;
       if (!mounted) return;
       unawaited(_persist(parsed, closeOnSuccess: false));
     });
@@ -106,6 +138,7 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
 
   Future<void> _onCustomSubmitted(String raw, AppLocalizations l10n) async {
     _debounce?.cancel();
+    _pendingGoal = null;
     final parsed = _parseValidGoal(raw);
     if (parsed == null) {
       setState(() => _errorText = l10n.profileGoalRangeError);
@@ -113,7 +146,7 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
     }
     setState(() => _errorText = null);
     if (parsed == _savedGoal) {
-      if (mounted) Navigator.of(context).pop();
+      _popIfCurrent();
       return;
     }
     await _persist(parsed, closeOnSuccess: true);
@@ -121,6 +154,7 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
 
   Future<void> _selectPreset(int minutes) async {
     _debounce?.cancel();
+    _pendingGoal = null;
     Haptics.selection(context);
     setState(() {
       _controller.text = '$minutes';
@@ -130,7 +164,7 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
       _errorText = null;
     });
     if (minutes == _savedGoal) {
-      if (mounted) Navigator.of(context).pop();
+      _popIfCurrent();
       return;
     }
     await _persist(minutes, closeOnSuccess: true);
@@ -139,25 +173,29 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
   Future<void> _persist(int minutes, {required bool closeOnSuccess}) async {
     final l10n = AppLocalizations.of(context)!;
     final token = ++_saveToken;
+    _inFlightGoal = minutes;
     setState(() => _saving = true);
     try {
-      await ref
-          .read(authCtrlProvider.notifier)
-          .updateProfile(UpdateProfileRequest(goal: minutes));
+      await _authNotifier.updateProfile(UpdateProfileRequest(goal: minutes));
       if (!mounted || token != _saveToken) return;
-      setState(() => _savedGoal = minutes);
+      setState(() {
+        _savedGoal = minutes;
+        _inFlightGoal = null;
+      });
       AppNotice.success(context, l10n.dailyGoalUpdatedNotice(minutes));
       if (closeOnSuccess) {
-        Navigator.of(context).pop();
+        _popIfCurrent();
       }
     } on AuthFailure catch (e) {
       if (!mounted || token != _saveToken) return;
+      _inFlightGoal = null;
       AppNotice.error(
         context,
         e.message.isNotEmpty ? e.message : l10n.errorGenericLoadFailed,
       );
     } on Object {
       if (!mounted || token != _saveToken) return;
+      _inFlightGoal = null;
       AppNotice.error(context, l10n.errorGenericLoadFailed);
     } finally {
       if (mounted && token == _saveToken) {
@@ -176,158 +214,167 @@ class _DailyGoalSheetBodyState extends ConsumerState<_DailyGoalSheetBody> {
     final keyboardInset = compact ? mq.viewInsets.bottom : 0.0;
     final activeMinutes = _parseValidGoal(_controller.text) ?? _savedGoal;
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: compact ? double.infinity : t.modalMaxWidth,
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          bottom: t.space20 + bottomInset + keyboardInset,
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _flushPendingOnDismiss();
+      },
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: compact ? double.infinity : t.modalMaxWidth,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (compact)
-              SheetHeader(
-                title: l10n.profileSectionGoal,
-                subtitle: l10n.dailyGoalInstantSaveHint,
-              )
-            else
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  t.space24,
-                  t.space20,
-                  t.space16,
-                  t.space12,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.profileSectionGoal,
-                            style: enjoyDisplayStyle(
-                              context,
-                              size: 22,
-                              color: t.ink,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(
+            bottom: t.space20 + bottomInset + keyboardInset,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (compact)
+                SheetHeader(
+                  title: l10n.profileSectionGoal,
+                  subtitle: l10n.dailyGoalInstantSaveHint,
+                )
+              else
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    t.space24,
+                    t.space20,
+                    t.space16,
+                    t.space12,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.profileSectionGoal,
+                              style: enjoyDisplayStyle(
+                                context,
+                                size: 22,
+                                color: t.ink,
+                              ),
                             ),
-                          ),
-                          SizedBox(height: t.space4),
-                          Text(
-                            l10n.dailyGoalInstantSaveHint,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: t.ink2),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_saving) ...[
-                      Padding(
-                        padding: EdgeInsets.all(t.space8),
-                        child: LoadingIcon(
-                          size: 16,
-                          strokeWidth: 2,
-                          color: t.ink3,
+                            SizedBox(height: t.space4),
+                            Text(
+                              l10n.dailyGoalInstantSaveHint,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: t.ink2),
+                            ),
+                          ],
                         ),
                       ),
+                      if (_saving) ...[
+                        Padding(
+                          padding: EdgeInsets.all(t.space8),
+                          child: LoadingIcon(
+                            size: 16,
+                            strokeWidth: 2,
+                            color: t.ink3,
+                          ),
+                        ),
+                      ],
+                      EnjoyIconButton(
+                        icon: EnjoyIcons.close,
+                        variant: EnjoyButtonVariant.ghost,
+                        size: 36,
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonLabel,
+                        onPressed: _popIfCurrent,
+                      ),
                     ],
-                    EnjoyIconButton(
-                      icon: EnjoyIcons.close,
-                      variant: EnjoyButtonVariant.ghost,
-                      size: 36,
-                      tooltip: MaterialLocalizations.of(context)
-                          .closeButtonLabel,
-                      onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? t.space16 : t.space24,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        for (var i = 0; i < 2; i++) ...[
+                          if (i > 0) SizedBox(width: t.space8),
+                          Expanded(
+                            child: _GoalPresetTile(
+                              key: ValueKey<String>(
+                                'goal-preset-${kDailyGoalPresets[i]}',
+                              ),
+                              label: l10n.profileGoalPresetMinutes(
+                                kDailyGoalPresets[i],
+                              ),
+                              selected: activeMinutes == kDailyGoalPresets[i],
+                              enabled: !_saving,
+                              onTap: () => unawaited(
+                                _selectPreset(kDailyGoalPresets[i]),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    SizedBox(height: t.space8),
+                    Row(
+                      children: [
+                        for (var i = 2; i < 4; i++) ...[
+                          if (i > 2) SizedBox(width: t.space8),
+                          Expanded(
+                            child: _GoalPresetTile(
+                              key: ValueKey<String>(
+                                'goal-preset-${kDailyGoalPresets[i]}',
+                              ),
+                              label: l10n.profileGoalPresetMinutes(
+                                kDailyGoalPresets[i],
+                              ),
+                              selected: activeMinutes == kDailyGoalPresets[i],
+                              enabled: !_saving,
+                              onTap: () => unawaited(
+                                _selectPreset(kDailyGoalPresets[i]),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    SizedBox(height: t.space16),
+                    EnjoyLabeledField(
+                      label: l10n.profileFieldGoal,
+                      child: TextFormField(
+                        key: const ValueKey<String>('daily-goal-input'),
+                        controller: _controller,
+                        enabled: !_saving,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: InputDecoration(
+                          errorText: _errorText,
+                          suffixIcon: _saving
+                              ? Padding(
+                                  padding: EdgeInsets.all(t.space12),
+                                  child: LoadingIcon(
+                                    size: 16,
+                                    strokeWidth: 2,
+                                    color: t.brandInk,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        onChanged: (v) => _onCustomChanged(v, l10n),
+                        onFieldSubmitted: (v) =>
+                            unawaited(_onCustomSubmitted(v, l10n)),
+                      ),
                     ),
                   ],
                 ),
               ),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: compact ? t.space16 : t.space24,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      for (var i = 0; i < 2; i++) ...[
-                        if (i > 0) SizedBox(width: t.space8),
-                        Expanded(
-                          child: _GoalPresetTile(
-                            key: ValueKey<String>(
-                              'goal-preset-${kDailyGoalPresets[i]}',
-                            ),
-                            label: l10n.profileGoalPresetMinutes(
-                              kDailyGoalPresets[i],
-                            ),
-                            selected: activeMinutes == kDailyGoalPresets[i],
-                            enabled: !_saving,
-                            onTap: () =>
-                                unawaited(_selectPreset(kDailyGoalPresets[i])),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  SizedBox(height: t.space8),
-                  Row(
-                    children: [
-                      for (var i = 2; i < 4; i++) ...[
-                        if (i > 2) SizedBox(width: t.space8),
-                        Expanded(
-                          child: _GoalPresetTile(
-                            key: ValueKey<String>(
-                              'goal-preset-${kDailyGoalPresets[i]}',
-                            ),
-                            label: l10n.profileGoalPresetMinutes(
-                              kDailyGoalPresets[i],
-                            ),
-                            selected: activeMinutes == kDailyGoalPresets[i],
-                            enabled: !_saving,
-                            onTap: () =>
-                                unawaited(_selectPreset(kDailyGoalPresets[i])),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  SizedBox(height: t.space16),
-                  EnjoyLabeledField(
-                    label: l10n.profileFieldGoal,
-                    child: TextFormField(
-                      key: const ValueKey<String>('daily-goal-input'),
-                      controller: _controller,
-                      enabled: !_saving,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: InputDecoration(
-                        errorText: _errorText,
-                        suffixIcon: _saving
-                            ? Padding(
-                                padding: EdgeInsets.all(t.space12),
-                                child: LoadingIcon(
-                                  size: 16,
-                                  strokeWidth: 2,
-                                  color: t.brandInk,
-                                ),
-                              )
-                            : null,
-                      ),
-                      onChanged: (v) => _onCustomChanged(v, l10n),
-                      onFieldSubmitted: (v) =>
-                          unawaited(_onCustomSubmitted(v, l10n)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

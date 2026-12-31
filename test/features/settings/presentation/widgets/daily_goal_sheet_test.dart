@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/daily_goal_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
@@ -17,6 +20,23 @@ const _profile = UserProfile(
   name: 'Reader',
   goal: 30,
 );
+
+class _TrackingAuthCtrl extends FakeAuthCtrl {
+  _TrackingAuthCtrl({this.gate}) : super.signedIn(profile: _profile);
+
+  final Completer<void>? gate;
+  final List<int?> savedGoals = <int?>[];
+
+  @override
+  Future<void> updateProfile(UpdateProfileRequest request) async {
+    savedGoals.add(request.goal);
+    final completer = gate;
+    if (completer != null) {
+      await completer.future;
+    }
+    await super.updateProfile(request);
+  }
+}
 
 Widget _harness({required FakeAuthCtrl auth}) {
   final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
@@ -96,6 +116,102 @@ void main() {
     await tester.pumpAndSettle();
     expect(auth.lastUpdateRequest()?.goal, 25);
   });
+
+  testWidgets('closing before debounce expires flushes valid edit once', (
+    tester,
+  ) async {
+    final auth = _TrackingAuthCtrl();
+    await tester.pumpWidget(_harness(auth: auth));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final input = find.byKey(const ValueKey<String>('daily-goal-input'));
+    await tester.enterText(input, '25');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(auth.savedGoals, isEmpty);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(auth.savedGoals, [25]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'completing a delayed save during dismissal does not pop the underlying route',
+    (tester) async {
+      final gate = Completer<void>();
+      final auth = _TrackingAuthCtrl(gate: gate);
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authCtrlProvider.overrideWith(() => auth)],
+          child: MaterialApp(
+            theme: ThemeData(
+              colorScheme: scheme,
+              useMaterial3: true,
+              extensions: [EnjoyThemeTokens.build(scheme)],
+            ),
+            locale: const Locale('en', 'US'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Center(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => Scaffold(
+                            body: Consumer(
+                              builder: (ctx, ref, _) => Center(
+                                child: ElevatedButton(
+                                  onPressed: () => showDailyGoalSheet(
+                                    ctx,
+                                    ref,
+                                    currentGoal: _profile.goal,
+                                  ),
+                                  child: const Text('open-sheet'),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('push-host'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('push-host'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open-sheet'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('goal-preset-60')));
+      await tester.pump();
+      expect(auth.savedGoals, [60]);
+
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('open-sheet'), findsOneWidget);
+      expect(find.text('push-host'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('save failure keeps sheet open and surfaces error notice', (
     tester,

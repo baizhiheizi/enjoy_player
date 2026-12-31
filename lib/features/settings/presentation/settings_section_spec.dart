@@ -1,6 +1,7 @@
 /// Presentation-layer section specs for the Settings hub.
 library;
 
+import 'package:enjoy_player/core/release/distribution_channel.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
@@ -319,6 +320,7 @@ final List<SettingsSectionSpec> kSettingsSectionSpecs = [
       SettingsRowSpec(
         rowId: 'checkForUpdates',
         title: (l10n) => l10n.settingsCheckForUpdatesTitle,
+        isVisible: () => isDirectDistributionChannel,
         searchableText: (l10n) => const [
           'update',
           'version',
