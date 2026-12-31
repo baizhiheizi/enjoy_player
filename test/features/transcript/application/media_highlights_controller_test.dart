@@ -141,11 +141,17 @@ void main() {
   });
 
   test('signed-out load marks requiresSignIn without calling API', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
     var calls = 0;
     final container = ProviderContainer(
       overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        deviceGlobalAppDatabaseProvider.overrideWithValue(db),
         authCtrlProvider.overrideWith(_SignedOutAuthCtrl.new),
         mediaHighlightsApiProvider.overrideWithValue(_sampleApi(() => ++calls)),
+        transcriptLinesForMediaProvider('m1')
+            .overrideWith((ref) => Stream.value(_lines)),
       ],
     );
     addTearDown(container.dispose);
@@ -173,6 +179,8 @@ void main() {
         deviceGlobalAppDatabaseProvider.overrideWithValue(db),
         authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
         mediaHighlightsApiProvider.overrideWithValue(_sampleApi(() => ++calls)),
+        transcriptLinesForMediaProvider('m1')
+            .overrideWith((ref) => Stream.value(_lines)),
       ],
     );
     addTearDown(container.dispose);
@@ -709,6 +717,123 @@ void main() {
         highlightLinesFingerprint(replacementLines),
       );
       expect(calls, 3);
+    },
+  );
+
+  test(
+    'track stream A -> empty -> B clears highlights and drops late A response',
+    () async {
+      const linesB = [
+        TranscriptLine(text: 'Track B 0', startMs: 0, durationMs: 1000),
+        TranscriptLine(text: 'Track B 1', startMs: 1000, durationMs: 1000),
+      ];
+      final linesStream = StreamController<List<TranscriptLine>>.broadcast();
+      addTearDown(linesStream.close);
+      final lateA = Completer<http.Response>();
+      var calls = 0;
+      final api = MediaHighlightsApi(
+        _mockApiClient(
+          MockClient((_) async {
+            calls++;
+            if (calls == 2) return lateA.future;
+            return http.Response(
+              jsonEncode({
+                'id': 'hl-a-$calls',
+                'cache_hit': false,
+                'version': 'media_highlights:v2',
+                'total_count': 1,
+                'segments': [
+                  {
+                    'id': 'hl-1-2',
+                    'start_cue_index': 1,
+                    'end_cue_index': 2,
+                    'start_ms': 2000,
+                    'end_ms': 6000,
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        ),
+      );
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      final container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
+          mediaHighlightsApiProvider.overrideWithValue(api),
+          transcriptLinesForMediaProvider('m1')
+              .overrideWith((ref) => linesStream.stream),
+        ],
+      );
+      addTearDown(container.dispose);
+      final sub = container.listen(
+        mediaHighlightsCtrlProvider('m1'),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+      await container.read(authCtrlProvider.future);
+
+      linesStream.add(_lines);
+      await Future<void>.delayed(Duration.zero);
+
+      final ctrl = container.read(mediaHighlightsCtrlProvider('m1').notifier);
+      await ctrl.load(primaryLines: _lines);
+      ctrl.enableFilterAtCue(1, lineCount: _lines.length);
+      expect(
+        container.read(mediaHighlightsCtrlProvider('m1')).isFilterActive,
+        isTrue,
+      );
+
+      linesStream.add(const []);
+      await Future<void>.delayed(Duration.zero);
+      var state = container.read(mediaHighlightsCtrlProvider('m1'));
+      expect(state.filterEnabled, isFalse);
+      expect(state.segments, isEmpty);
+      expect(state.linesFingerprint, isNull);
+
+      linesStream.add(linesB);
+      await Future<void>.delayed(Duration.zero);
+
+      final staleLoad = ctrl.load(primaryLines: _lines);
+      await Future<void>.delayed(Duration.zero);
+      linesStream.add(const []);
+      await Future<void>.delayed(Duration.zero);
+      linesStream.add(linesB);
+      await Future<void>.delayed(Duration.zero);
+
+      lateA.complete(
+        http.Response(
+          jsonEncode({
+            'id': 'hl-late-a',
+            'cache_hit': false,
+            'version': 'media_highlights:v2',
+            'total_count': 1,
+            'segments': [
+              {
+                'id': 'hl-stale',
+                'start_cue_index': 0,
+                'end_cue_index': 0,
+                'start_ms': 0,
+                'end_ms': 1000,
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        ),
+      );
+      final outcome = await staleLoad;
+      expect(outcome, HighlightToggleOutcome.loading);
+      state = container.read(mediaHighlightsCtrlProvider('m1'));
+      expect(state.segments, isEmpty);
+      expect(state.filterEnabled, isFalse);
+      expect(state.isLoading, isFalse);
+      expect(state.linesFingerprint, isNull);
     },
   );
 }

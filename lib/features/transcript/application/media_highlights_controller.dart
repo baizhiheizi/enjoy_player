@@ -10,6 +10,7 @@ import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/player/application/ruler_geometry.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
@@ -208,6 +209,14 @@ class MediaHighlightsCtrl extends Notifier<MediaHighlightsState> {
       _requestGen++;
       _inFlightFingerprint = null;
     });
+    ref.listen<AsyncValue<List<TranscriptLine>>>(
+      transcriptLinesForMediaProvider(mediaId),
+      (_, next) {
+        if (next is AsyncData<List<TranscriptLine>>) {
+          invalidateIfLinesChanged(next.value);
+        }
+      },
+    );
     return const MediaHighlightsState();
   }
 

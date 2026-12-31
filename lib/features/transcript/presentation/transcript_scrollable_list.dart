@@ -101,15 +101,6 @@ class _TranscriptScrollableListState
       _cachedHighlightedCueIndexes = const <int>{};
       _secondaryMatcher = null;
       _cachedSecondaryRef = null;
-    } else if (!identical(oldWidget.lines, widget.lines)) {
-      final mediaId = widget.mediaId;
-      final nextLines = widget.lines;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || widget.mediaId != mediaId) return;
-        final provider = mediaHighlightsCtrlProvider(mediaId);
-        if (!ref.read(provider.exists)) return;
-        ref.read(provider.notifier).invalidateIfLinesChanged(nextLines);
-      });
     }
   }
 
