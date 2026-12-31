@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
@@ -25,6 +26,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'sentence_ruler_painters.dart';
+
+const double _kThumbInset = 8.0;
+const String _kUnknownDurationLabel = '--:--';
+const double _kSemanticStepSeconds = 5.0;
 
 /// The dock's ruler row: mono elapsed · track · mono total, hit height 34.
 class SentenceRuler extends ConsumerStatefulWidget {
@@ -49,7 +54,7 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
   int? _scrubSecond;
 
   Duration _lastPosition = Duration.zero;
-  double _durationSec = 1;
+  double _durationSec = 0;
   double _trackWidth = 300;
 
   RulerGeometry? _geometry;
@@ -59,12 +64,24 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
 
   bool get _hapticScrub => isMobilePlatform;
 
+  double _resolveDurationSec(
+    double chromeDuration,
+    List<TranscriptLine> lines,
+  ) {
+    if (chromeDuration > 0) return chromeDuration;
+    if (lines.isNotEmpty) {
+      final lastEnd = lines.last.endSeconds;
+      if (lastEnd > 0) return lastEnd;
+    }
+    return 0.0;
+  }
+
   @override
   void initState() {
     super.initState();
     _durationSec = widget.chrome.durationSeconds > 0
         ? widget.chrome.durationSeconds
-        : 1.0;
+        : 0.0;
     ref.listenManual(transportSliderPositionProvider, (previous, next) {
       final pos = next.value;
       if (pos != null) _onPosition(pos);
@@ -74,7 +91,10 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
   @override
   void didUpdateWidget(covariant SentenceRuler oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.chrome.mediaId != widget.chrome.mediaId) {
+    final mediaChanged = oldWidget.chrome.mediaId != widget.chrome.mediaId;
+    final durationChanged =
+        oldWidget.chrome.durationSeconds != widget.chrome.durationSeconds;
+    if (mediaChanged) {
       _pendingSeekTimer?.cancel();
       _pendingSeekTimer = null;
       _pendingSeekFraction = null;
@@ -83,7 +103,13 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
       _lastPosition = Duration.zero;
       _durationSec = widget.chrome.durationSeconds > 0
           ? widget.chrome.durationSeconds
-          : 1.0;
+          : 0.0;
+      _applyFraction();
+      _updateElapsedText();
+    } else if (durationChanged) {
+      _durationSec = widget.chrome.durationSeconds > 0
+          ? widget.chrome.durationSeconds
+          : 0.0;
       _applyFraction();
       _updateElapsedText();
     }
@@ -100,7 +126,7 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
 
   bool _streamCaughtUp(Duration pos) {
     final pending = _pendingSeekFraction;
-    if (pending == null) return false;
+    if (pending == null || _durationSec <= 0) return false;
     final targetMs = (pending * _durationSec * 1000).round();
     return (pos.inMilliseconds - targetMs).abs() <= kPositionBucketScrubberMs;
   }
@@ -122,18 +148,23 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
       if (_fraction.value != hold) _fraction.value = hold;
       return;
     }
+    if (_durationSec <= 0) {
+      if (_fraction.value != 0) _fraction.value = 0;
+      return;
+    }
     final raw = (_lastPosition.inMilliseconds / 1000 / _durationSec).clamp(
       0.0,
       1.0,
     );
-    final step = 1 / (_trackWidth <= 1 ? 300.0 : _trackWidth);
+    final usableSpan = math.max(1.0, _trackWidth - _kThumbInset * 2);
+    final step = 1 / (usableSpan <= 1 ? 300.0 : usableSpan);
     final quantized = ((raw / step).round() * step).clamp(0.0, 1.0);
     if (_fraction.value != quantized) _fraction.value = quantized;
   }
 
   void _updateElapsedText() {
     final hold = _dragFraction ?? _pendingSeekFraction;
-    final shown = hold != null
+    final shown = hold != null && _durationSec > 0
         ? Duration(milliseconds: (hold * _durationSec * 1000).round())
         : _lastPosition;
     final text = formatDurationHms(shown);
@@ -182,18 +213,47 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
     return geometry;
   }
 
+  double _fractionForLocalDx(double dx, double width) {
+    final usable = math.max(1.0, width - _kThumbInset * 2);
+    return ((dx - _kThumbInset) / usable).clamp(0.0, 1.0);
+  }
+
+  void _stepSemanticSeek(double deltaSec) {
+    if (_durationSec <= 0) return;
+    final currentSec = _fraction.value * _durationSec;
+    final nextFraction = ((currentSec + deltaSec) / _durationSec).clamp(
+      0.0,
+      1.0,
+    );
+    _holdPendingSeek(nextFraction);
+    _applyFraction();
+    _updateElapsedText();
+    _seekTo(nextFraction);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    _durationSec = widget.chrome.durationSeconds > 0
-        ? widget.chrome.durationSeconds
-        : 1.0;
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
 
     final lines =
         ref
             .watch(transcriptLinesForMediaProvider(widget.chrome.mediaId))
             .value ??
         const <TranscriptLine>[];
+    final resolvedDuration = _resolveDurationSec(
+      widget.chrome.durationSeconds,
+      lines,
+    );
+    if (resolvedDuration != _durationSec) {
+      _durationSec = resolvedDuration;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _applyFraction();
+        _updateElapsedText();
+      });
+    }
+
     final echo = ref.watch(echoModeProvider);
     final practicedCounts =
         ref.watch(
@@ -208,6 +268,9 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
     );
 
     final timeStyle = enjoyMonoStyle(context, size: 12.5, color: t.ink3);
+    final totalLabel = _durationSec > 0
+        ? formatDurationHmsSeconds(_durationSec)
+        : _kUnknownDurationLabel;
 
     return MouseRegion(
       onEnter: (_) => _setHovered(true),
@@ -229,53 +292,104 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
                     double.infinity,
                   );
                   _trackWidth = width;
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) =>
-                        _seekTo((details.localPosition.dx / width).clamp(0, 1)),
-                    onHorizontalDragStart: (details) => _startDrag(
-                      (details.localPosition.dx / width).clamp(0, 1),
-                    ),
-                    onHorizontalDragUpdate: (details) => _updateDrag(
-                      (details.localPosition.dx / width).clamp(0, 1),
-                    ),
-                    onHorizontalDragEnd: (_) => _endDrag(),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _RulerProgressPainter(
-                              tokens: t,
-                              fraction: _fraction,
+                  final canSeek = _durationSec > 0;
+                  return ValueListenableBuilder<String>(
+                    valueListenable: _elapsedText,
+                    builder: (context, elapsed, child) {
+                      final currentSec = _fraction.value * _durationSec;
+                      final increased = canSeek
+                          ? formatDurationHmsSeconds(
+                              math.min(
+                                _durationSec,
+                                currentSec + _kSemanticStepSeconds,
+                              ),
+                            )
+                          : null;
+                      final decreased = canSeek
+                          ? formatDurationHmsSeconds(
+                              math.max(0.0, currentSec - _kSemanticStepSeconds),
+                            )
+                          : null;
+                      return Semantics(
+                        slider: true,
+                        enabled: canSeek,
+                        value: '$elapsed / $totalLabel',
+                        increasedValue: increased,
+                        decreasedValue: decreased,
+                        onIncrease: canSeek
+                            ? () => _stepSemanticSeek(_kSemanticStepSeconds)
+                            : null,
+                        onDecrease: canSeek
+                            ? () => _stepSemanticSeek(-_kSemanticStepSeconds)
+                            : null,
+                        child: child,
+                      );
+                    },
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: canSeek
+                          ? (details) => _seekTo(
+                              _fractionForLocalDx(
+                                details.localPosition.dx,
+                                width,
+                              ),
+                            )
+                          : null,
+                      onHorizontalDragStart: canSeek
+                          ? (details) => _startDrag(
+                              _fractionForLocalDx(
+                                details.localPosition.dx,
+                                width,
+                              ),
+                            )
+                          : null,
+                      onHorizontalDragUpdate: canSeek
+                          ? (details) => _updateDrag(
+                              _fractionForLocalDx(
+                                details.localPosition.dx,
+                                width,
+                              ),
+                            )
+                          : null,
+                      onHorizontalDragEnd: canSeek ? (_) => _endDrag() : null,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _RulerProgressPainter(
+                                tokens: t,
+                                fraction: _fraction,
+                              ),
                             ),
                           ),
-                        ),
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _RulerTickPainter(
-                              tokens: t,
-                              geometry: geometry,
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _RulerTickPainter(
+                                tokens: t,
+                                geometry: geometry,
+                                tickStrokeWidth: compact ? 1.5 : 1.0,
+                              ),
                             ),
                           ),
-                        ),
-                        RepaintBoundary(
-                          child: CustomPaint(
-                            painter: _RulerThumbPainter(
-                              tokens: t,
-                              fraction: _fraction,
-                              hovered: _hovered,
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _RulerThumbPainter(
+                                tokens: t,
+                                fraction: _fraction,
+                                hovered: _hovered,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 },
               ),
             ),
             const SizedBox(width: 10),
-            Text(formatDurationHmsSeconds(_durationSec), style: timeStyle),
+            Text(totalLabel, style: timeStyle),
           ],
         ),
       ),
@@ -283,6 +397,7 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
   }
 
   void _seekTo(double fraction) {
+    if (_durationSec <= 0) return;
     unawaited(
       ref.read(playerInteractionsProvider).seekToProgressFraction(fraction),
     );
@@ -299,8 +414,8 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
   }
 
   void _updateDrag(double fraction) {
-    if (_hapticScrub) {
-      final sec = (fraction * widget.chrome.durationSeconds).floor();
+    if (_hapticScrub && _durationSec > 0) {
+      final sec = (fraction * _durationSec).floor();
       if (_scrubSecond != sec) {
         _scrubSecond = sec;
         Haptics.selection(context);

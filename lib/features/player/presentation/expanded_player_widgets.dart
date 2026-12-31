@@ -7,6 +7,8 @@ import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/error_state.dart';
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/core/utils/local_thumbnail.dart'
     show thumbnailCacheWidthFor;
@@ -99,18 +101,24 @@ class _LoadingTopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = EnjoyThemeTokens.of(context);
+    final tooltip =
+        AppLocalizations.of(context)?.hotkeysDescToggleExpand ??
+        MaterialLocalizations.of(context).backButtonTooltip;
+    final phone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     return Container(
-      height: t.playerTopBarHeight,
+      height: phone ? 56 : t.playerTopBarHeight,
+      padding: EdgeInsets.symmetric(horizontal: phone ? 6 : 10),
       decoration: BoxDecoration(
         color: t.paper,
         border: Border(bottom: BorderSide(color: t.line)),
       ),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(EnjoyIcons.backDirectional, size: 20),
-          color: t.ink2,
+        child: EnjoyIconButton(
+          icon: EnjoyIcons.chevronDown,
+          tooltip: tooltip,
+          variant: EnjoyButtonVariant.ghost,
+          size: phone ? t.iconButtonSizePhone : t.iconButtonSize,
           onPressed: () => unawaited(collapseExpandedPlayer(ref, context)),
         ),
       ),
@@ -160,20 +168,31 @@ class _LocalLoadingVideoStage extends ConsumerWidget {
 
 /// Non-relocate open failure (generic message; no raw exception text).
 class ExpandedPlayerGenericErrorBody extends StatelessWidget {
-  const ExpandedPlayerGenericErrorBody({super.key, required this.colorScheme});
+  const ExpandedPlayerGenericErrorBody({
+    super.key,
+    required this.colorScheme,
+    this.onRetry,
+  });
 
   final ColorScheme colorScheme;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(l10n.playerOpenGenericError, textAlign: TextAlign.center),
-        ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _LoadingTopBar(),
+          Expanded(
+            child: ErrorState(
+              message: l10n.playerOpenGenericError,
+              onRetry: onRetry,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -218,10 +237,10 @@ class ExpandedPlayerYoutubeUnavailableBody extends StatelessWidget {
                     ),
                     if (youtubeUrl != null) ...[
                       const SizedBox(height: 16),
-                      OutlinedButton.icon(
+                      EnjoyButton.secondary(
                         onPressed: () => _openInBrowser(context, youtubeUrl),
-                        icon: const Icon(EnjoyIcons.link, size: 18),
-                        label: Text(l10n.youtubeOpenInBrowser),
+                        icon: EnjoyIcons.link,
+                        child: Text(l10n.youtubeOpenInBrowser),
                       ),
                     ],
                   ],

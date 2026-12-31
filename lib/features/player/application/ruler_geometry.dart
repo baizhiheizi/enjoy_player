@@ -20,19 +20,27 @@ class RulerGeometry {
     required Map<int, int> practicedCounts,
     required double durationSec,
   }) {
-    final safeDuration = durationSec > 0 ? durationSec : 1.0;
+    if (durationSec <= 0) {
+      return const RulerGeometry(
+        durationSec: 0,
+        lineStartFractions: [],
+        practicedLineIndexes: [],
+        loopStart: null,
+        loopEnd: null,
+      );
+    }
     return RulerGeometry(
-      durationSec: safeDuration,
+      durationSec: durationSec,
       lineStartFractions: [
         for (final line in lines)
-          (line.startMs / 1000 / safeDuration).clamp(0.0, 1.0),
+          (line.startMs / 1000 / durationSec).clamp(0.0, 1.0),
       ],
       practicedLineIndexes: [for (final entry in practicedCounts.keys) entry],
       loopStart: echo.active
-          ? (echo.startTimeSeconds / safeDuration).clamp(0.0, 1.0)
+          ? (echo.startTimeSeconds / durationSec).clamp(0.0, 1.0)
           : null,
       loopEnd: echo.active
-          ? (echo.endTimeSeconds / safeDuration).clamp(0.0, 1.0)
+          ? (echo.endTimeSeconds / durationSec).clamp(0.0, 1.0)
           : null,
     );
   }

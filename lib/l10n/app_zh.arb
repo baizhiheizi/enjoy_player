@@ -150,7 +150,7 @@
   "loading": "加载中…",
   "error": "错误",
   "playerOpenGenericError": "无法打开此项目。",
-  "playbackRateTimes": "{rate} 倍",
+  "playbackRateTimes": "{rate}×",
   "@playbackRateTimes": {
     "placeholders": {
       "rate": {
@@ -2001,5 +2001,8 @@
   "craftTranscribingLongAudio": "正在转录长录音…",
   "craftLongAudioUploadFailed": "上传或转录失败，无需重录，可直接重试。",
   "craftRetryUpload": "重试上传",
-  "craftDiscardUpload": "丢弃"
+  "craftDiscardUpload": "丢弃",
+  "highlightsClipModeAction": "剪辑",
+  "transcriptJumpToCurrentLine": "回到当前句",
+  "remixAudioGenerating": "正在生成音频…"
 }

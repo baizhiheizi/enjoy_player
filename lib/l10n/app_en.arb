@@ -3450,5 +3450,8 @@
   "craftTranscribingLongAudio": "Transcribing long recording…",
   "craftLongAudioUploadFailed": "Could not upload or transcribe recording. You can retry without re-recording.",
   "craftRetryUpload": "Retry upload",
-  "craftDiscardUpload": "Discard"
+  "craftDiscardUpload": "Discard",
+  "highlightsClipModeAction": "Clip",
+  "transcriptJumpToCurrentLine": "Jump to current line",
+  "remixAudioGenerating": "Generating audio…"
 }

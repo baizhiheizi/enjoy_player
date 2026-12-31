@@ -5104,4 +5104,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => 'Discard';
+
+  @override
+  String get highlightsClipModeAction => 'Clip';
+
+  @override
+  String get transcriptJumpToCurrentLine => 'Jump to current line';
+
+  @override
+  String get remixAudioGenerating => 'Generating audio…';
 }

@@ -1,12 +1,20 @@
 /// Prompts the user to pick a local file when synced metadata has no path on
-/// this device.
+/// this device (`DLocate` board).
 library;
 
 import 'package:cross_file/cross_file.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_icon_tile.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/data/files/media_resolver.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/player/application/open_media_provider.dart';
@@ -39,6 +47,15 @@ class LocateMediaScreen extends ConsumerStatefulWidget {
 
 class _LocateMediaScreenState extends ConsumerState<LocateMediaScreen> {
   bool _working = false;
+
+  void _handleBack() {
+    if (_working) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.library);
+    }
+  }
 
   Future<void> _onChooseFile() async {
     final l10n = AppLocalizations.of(context)!;
@@ -86,55 +103,98 @@ class _LocateMediaScreenState extends ConsumerState<LocateMediaScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final cs = Theme.of(context).colorScheme;
+    final t = EnjoyThemeTokens.of(context);
+    final tt = Theme.of(context).textTheme;
     final sizeLabel = _formatExpectedSize(widget.info.expectedSize);
     final sizeLine = sizeLabel.isEmpty
         ? l10n.mediaLocateSizeUnknown
         : l10n.mediaLocateExpectedSize(sizeLabel);
 
-    return Scaffold(
-      backgroundColor: cs.surface,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(EnjoyIcons.backDirectional),
-          onPressed: _working ? null : () => context.pop(),
-        ),
-        title: Text(l10n.mediaLocateTitle),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.info.title,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w600),
+    return EnjoyPage(
+      kind: EnjoyPageKind.hub,
+      title: l10n.mediaLocateTitle,
+      showBack: true,
+      onBack: _handleBack,
+      backgroundColor: t.ground,
+      body: (context, metrics) => Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(
+            horizontal: metrics.horizontalInset,
+            vertical: t.space32,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: EnjoyCard(
+              padding: EdgeInsets.all(t.space24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      EnjoyIconTile(
+                        icon: widget.info.kind == MediaKind.video
+                            ? EnjoyIcons.video
+                            : EnjoyIcons.audio,
+                        tone: EnjoyIconTileTone.original,
+                      ),
+                      SizedBox(width: t.space12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.info.title,
+                              style: tt.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: t.ink,
+                              ),
+                            ),
+                            SizedBox(height: t.space4),
+                            Text(
+                              sizeLine,
+                              style: enjoyMonoStyle(
+                                context,
+                                size: 12.5,
+                                color: t.ink3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: t.space20),
+                  Text(
+                    l10n.mediaLocateBody,
+                    style: tt.bodyMedium?.copyWith(color: t.ink2, height: 1.55),
+                  ),
+                  SizedBox(height: t.space24),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: EnjoyButton.primary(
+                      onPressed: _working ? null : _onChooseFile,
+                      icon: _working ? null : EnjoyIcons.folder,
+                      child: _working
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                LoadingIcon(
+                                  size: 16,
+                                  strokeWidth: 2,
+                                  color: t.onPrimary,
+                                ),
+                                SizedBox(width: t.space8),
+                                Text(l10n.importingMedia),
+                              ],
+                            )
+                          : Text(l10n.mediaLocateChooseFile),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                sizeLine,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                l10n.mediaLocateBody,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const Spacer(),
-              FilledButton.icon(
-                onPressed: _working ? null : _onChooseFile,
-                icon: _working
-                    ? LoadingIcon(size: 20, color: cs.onPrimary)
-                    : const Icon(EnjoyIcons.folder),
-                label: Text(
-                  _working ? l10n.importingMedia : l10n.mediaLocateChooseFile,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

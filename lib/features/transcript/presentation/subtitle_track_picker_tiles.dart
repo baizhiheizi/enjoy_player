@@ -8,6 +8,8 @@ library;
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_helpers.dart';
@@ -15,13 +17,6 @@ import 'package:enjoy_player/features/transcript/presentation/subtitle_track_pic
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Shared shell for the three track-option row variants.
-///
-/// Renders a single-line row inside the caller-provided [padding]:
-/// leading radio, an expandable title, optional trailing chip(s), and an
-/// optional trailing delete affordance. The outer chrome switches between a
-/// tinted card (when [selected]) and a borderless row with a 1px bottom
-/// divider (when not).
 class _CompactOptionRow<T> extends StatelessWidget {
   const _CompactOptionRow({
     required this.value,
@@ -48,13 +43,21 @@ class _CompactOptionRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(t.radiusSm);
-    final titleColor = enabled ? null : cs.onSurface.withValues(alpha: 0.38);
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+    final rowHeight = compact ? 48.0 : 40.0;
+    final radius = BorderRadius.circular(t.radiusControl);
+    final titleColor = !enabled
+        ? t.ink3
+        : selected
+        ? t.originalInk
+        : t.ink;
 
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: EdgeInsetsDirectional.only(
+        start: 10,
+        end: onDelete != null ? 4 : 10,
+      ),
       child: Row(
         children: [
           EnjoyRadioDot(selected: selected, enabled: enabled),
@@ -66,7 +69,7 @@ class _CompactOptionRow<T> extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: tt.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                letterSpacing: -0.1,
+                letterSpacing: enjoyLetterSpacing(context, -0.1),
                 height: 1.2,
                 color: titleColor,
               ),
@@ -77,8 +80,14 @@ class _CompactOptionRow<T> extends StatelessWidget {
             ..._spaced(chips, const SizedBox(width: 6)),
           ],
           if (onDelete != null) ...[
-            const SizedBox(width: 2),
-            _CompactDeleteButton(label: deleteLabel!, onPressed: onDelete!),
+            SizedBox(width: compact ? 8 : 6),
+            EnjoyIconButton(
+              icon: EnjoyIcons.delete,
+              tooltip: deleteLabel!,
+              variant: EnjoyButtonVariant.ghost,
+              size: compact ? 44 : 36,
+              onPressed: onDelete,
+            ),
           ],
         ],
       ),
@@ -90,7 +99,10 @@ class _CompactOptionRow<T> extends StatelessWidget {
           : onTap ??
                 () => RadioGroup.maybeOf<T>(context)?.onChanged.call(value),
       borderRadius: radius,
-      child: SizedBox(height: 40, child: row),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: rowHeight),
+        child: row,
+      ),
     );
 
     return Padding(
@@ -98,10 +110,10 @@ class _CompactOptionRow<T> extends StatelessWidget {
       child: selected
           ? DecoratedBox(
               decoration: ShapeDecoration(
-                color: cs.primaryContainer.withValues(alpha: 0.34),
+                color: t.originalSoft,
                 shape: RoundedSuperellipseBorder(
                   borderRadius: radius,
-                  side: BorderSide(color: cs.primary.withValues(alpha: 0.42)),
+                  side: BorderSide(color: t.originalLine),
                 ),
               ),
               child: ClipRSuperellipse(borderRadius: radius, child: tappable),
@@ -109,9 +121,7 @@ class _CompactOptionRow<T> extends StatelessWidget {
           : DecoratedBox(
               decoration: BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(
-                    color: cs.outlineVariant.withValues(alpha: 0.14),
-                  ),
+                  bottom: BorderSide(color: t.line.withValues(alpha: 0.7)),
                 ),
               ),
               child: tappable,
@@ -126,28 +136,6 @@ class _CompactOptionRow<T> extends StatelessWidget {
       out.add(children[i]);
     }
     return out;
-  }
-}
-
-class _CompactDeleteButton extends StatelessWidget {
-  const _CompactDeleteButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return IconButton(
-      style: IconButton.styleFrom(
-        minimumSize: const Size(32, 32),
-        padding: EdgeInsets.zero,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      icon: Icon(EnjoyIcons.delete, size: 18, color: cs.onSurfaceVariant),
-      tooltip: label,
-      onPressed: onPressed,
-    );
   }
 }
 
@@ -169,6 +157,7 @@ class TrackOptionTile<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final label = trackLabel(track);
@@ -183,8 +172,8 @@ class TrackOptionTile<T> extends StatelessWidget {
       if (track.language.isNotEmpty && track.language != 'und')
         MetaChip(
           label: track.language.toUpperCase(),
-          background: cs.surfaceContainerHighest,
-          foreground: cs.onSurfaceVariant,
+          background: t.sunk,
+          foreground: t.ink2,
         ),
     ];
 
@@ -218,6 +207,7 @@ class AutoTranslateOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final cs = Theme.of(context).colorScheme;
     final badgeColors = providerBadgeColors(cs, 'ai');
@@ -233,8 +223,8 @@ class AutoTranslateOptionTile extends StatelessWidget {
           label: l10n.subtitlesAutoTranslateLanguageChip(
             targetLanguage.toUpperCase(),
           ),
-          background: cs.surfaceContainerHighest,
-          foreground: cs.onSurfaceVariant,
+          background: t.sunk,
+          foreground: t.ink2,
         ),
     ];
 

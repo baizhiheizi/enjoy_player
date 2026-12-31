@@ -27,6 +27,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+enum _DockVariant { listen, echo, recording }
+
 /// The Duet dock. Mounted by [RootShell] on `/player/:id` while a session is
 /// active.
 class PlayerDock extends ConsumerStatefulWidget {
@@ -129,7 +131,9 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
                         : t.motionMedium,
                     child: recording
                         ? DockRecordingControls(
-                            key: ValueKey<bool>(recording),
+                            key: const ValueKey<_DockVariant>(
+                              _DockVariant.recording,
+                            ),
                             mediaId: chrome.mediaId,
                             phone: phone,
                             showLineMeta: showLineMeta,
@@ -148,7 +152,9 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
                           )
                         : echoActive
                         ? DockEchoControls(
-                            key: ValueKey<bool>(echoActive),
+                            key: const ValueKey<_DockVariant>(
+                              _DockVariant.echo,
+                            ),
                             mediaId: chrome.mediaId,
                             phone: phone,
                             recording: recording,
@@ -169,7 +175,9 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
                             onSpeed: _openPlaybackRateSheet,
                           )
                         : DockListenControls(
-                            key: ValueKey<bool>(echoActive),
+                            key: const ValueKey<_DockVariant>(
+                              _DockVariant.listen,
+                            ),
                             mediaId: chrome.mediaId,
                             phone: phone,
                             recording: recording,

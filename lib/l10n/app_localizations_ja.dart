@@ -4942,4 +4942,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '破棄';
+
+  @override
+  String get highlightsClipModeAction => 'クリップ';
+
+  @override
+  String get transcriptJumpToCurrentLine => '現在の文へ';
+
+  @override
+  String get remixAudioGenerating => '音声を生成中…';
 }

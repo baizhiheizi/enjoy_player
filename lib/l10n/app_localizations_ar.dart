@@ -5089,4 +5089,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => 'تجاهل';
+
+  @override
+  String get highlightsClipModeAction => 'مقطع';
+
+  @override
+  String get transcriptJumpToCurrentLine => 'العودة للجملة الحالية';
+
+  @override
+  String get remixAudioGenerating => 'جارٍ إنشاء الصوت…';
 }

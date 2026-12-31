@@ -1542,5 +1542,8 @@
   "craftTranscribingLongAudio": "جارٍ تفريغ التسجيل الطويل…",
   "craftLongAudioUploadFailed": "تعذر رفع التسجيل أو تفريغه. يمكنك إعادة المحاولة دون إعادة التسجيل.",
   "craftRetryUpload": "إعادة رفع التسجيل",
-  "craftDiscardUpload": "تجاهل"
+  "craftDiscardUpload": "تجاهل",
+  "highlightsClipModeAction": "مقطع",
+  "transcriptJumpToCurrentLine": "العودة للجملة الحالية",
+  "remixAudioGenerating": "جارٍ إنشاء الصوت…"
 }

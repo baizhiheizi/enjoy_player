@@ -1542,5 +1542,8 @@
   "craftTranscribingLongAudio": "긴 녹음 전사 중…",
   "craftLongAudioUploadFailed": "업로드 또는 전사에 실패했습니다. 다시 녹음하지 않고 재시도할 수 있습니다.",
   "craftRetryUpload": "업로드 재시도",
-  "craftDiscardUpload": "삭제"
+  "craftDiscardUpload": "삭제",
+  "highlightsClipModeAction": "클립",
+  "transcriptJumpToCurrentLine": "현재 문장으로",
+  "remixAudioGenerating": "오디오 생성 중…"
 }

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
@@ -13,7 +14,6 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/domain/craft/craft_entry.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
@@ -25,6 +25,7 @@ import 'package:enjoy_player/features/transcript/application/highlight_craft_rem
 import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/transcript/presentation/highlight_craft_remix_widgets.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,9 +62,7 @@ class HighlightCraftRemixSheet extends ConsumerStatefulWidget {
 
 class _HighlightCraftRemixSheetState
     extends ConsumerState<HighlightCraftRemixSheet> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.item.reusableChunk ?? widget.item.text,
-  );
+  final TextEditingController _controller = TextEditingController();
   StreamSubscription<CraftStreamEvent>? _streamSub;
   StreamSubscription<bool>? _previewPlayingSub;
   RecordingPreviewPlayback? _previewPlayer;
@@ -83,6 +82,16 @@ class _HighlightCraftRemixSheetState
   final Map<CraftVariant, String> _audioUrls = <CraftVariant, String>{};
 
   @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onInputChanged);
+  }
+
+  void _onInputChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
     _streamGen++;
     _audioGen++;
@@ -91,7 +100,9 @@ class _HighlightCraftRemixSheetState
     if (_startedPreview) {
       unawaited(_previewPlayer?.stop());
     }
-    _controller.dispose();
+    _controller
+      ..removeListener(_onInputChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -113,6 +124,27 @@ class _HighlightCraftRemixSheetState
     return entry
         .resolveAudioVariant(variant: variant, speed: kCraftNormalSpeed)
         ?.audioUrl;
+  }
+
+  void _insertPhrase() {
+    final phrase = widget.item.reusableChunk?.trim();
+    final seed = (phrase != null && phrase.isNotEmpty)
+        ? phrase
+        : widget.item.text;
+    final current = _controller.text;
+    final next = current.trim().isEmpty ? seed : '$current $seed';
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
+  Future<void> _copyActiveText(String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: trimmed));
+    if (!mounted) return;
+    AppNotice.success(context, AppLocalizations.of(context)!.lookupCopySuccess);
   }
 
   Future<void> _submit() async {
@@ -313,121 +345,127 @@ class _HighlightCraftRemixSheetState
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
-    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+    final mediaQuery = MediaQuery.of(context);
+    final compact = mediaQuery.size.width < t.breakpointCompact;
     final hasResult = _naturalText != null && _naturalText!.isNotEmpty;
     final activeText = _textFor(_variant);
     final hasAudio = _audioUrlFor(_variant)?.isNotEmpty ?? false;
+    final hasInput = _controller.text.trim().isNotEmpty;
+    final bottomInset = math.max(
+      mediaQuery.viewInsets.bottom,
+      mediaQuery.padding.bottom,
+    );
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (compact) const PaddedSheetDragHandle(),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                t.space20,
-                compact ? t.space8 : t.space20,
-                t.space12,
-                t.space8,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.remixSheetTitle,
-                      style: tt.titleMedium?.copyWith(
-                        color: t.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
+    final fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(t.radiusControl),
+      borderSide: BorderSide(color: t.line),
+    );
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RemixSheetTitleHeader(
+            compact: compact,
+            title: l10n.remixSheetTitle,
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(t.space20, 0, t.space20, t.space20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                RemixSourceQuoteBox(
+                  item: widget.item,
+                  onInsertPhrase: _insertPhrase,
+                ),
+                SizedBox(height: t.space12),
+                TextField(
+                  controller: _controller,
+                  minLines: 2,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => unawaited(_submit()),
+                  style: tt.bodyMedium?.copyWith(color: t.ink),
+                  decoration: InputDecoration(
+                    hintText: l10n.remixInputHint,
+                    hintStyle: tt.bodyMedium?.copyWith(color: t.ink3),
+                    filled: true,
+                    fillColor: t.sunk,
+                    border: fieldBorder,
+                    enabledBorder: fieldBorder,
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(t.radiusControl),
+                      borderSide: BorderSide(color: t.original, width: 1.5),
                     ),
+                    suffixIcon: hasInput
+                        ? EnjoyIconButton(
+                            icon: EnjoyIcons.close,
+                            variant: EnjoyButtonVariant.ghost,
+                            size: 36,
+                            tooltip: l10n.clipClearSelection,
+                            onPressed: _controller.clear,
+                          )
+                        : null,
                   ),
-                  EnjoyIconButton(
-                    icon: EnjoyIcons.close,
-                    tooltip: MaterialLocalizations.of(context)
-                        .closeButtonTooltip,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                t.space20,
-                0,
-                t.space20,
-                t.space20 + MediaQuery.paddingOf(context).bottom,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  RemixSourceQuoteBox(item: widget.item),
-                  SizedBox(height: t.space12),
-                  TextField(
-                    controller: _controller,
-                    minLines: 2,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => unawaited(_submit()),
-                    decoration: InputDecoration(
-                      hintText: l10n.remixInputHint,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(t.radiusControl),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: t.space12),
-                  Row(
-                    children: [
-                      const Spacer(),
-                      EnjoyButton.brand(
-                        size: EnjoyButtonSize.small,
-                        onPressed: _isStreaming
-                            ? null
-                            : () => unawaited(_submit()),
-                        child: _isStreaming
-                            ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const LoadingIcon(size: 14, strokeWidth: 2),
-                                  SizedBox(width: t.space8),
-                                  Text(l10n.remixStreaming),
-                                ],
-                              )
-                            : Text(l10n.remixSubmitAction),
-                      ),
-                    ],
-                  ),
-                  if (_errorMessage != null) ...[
-                    SizedBox(height: t.space12),
-                    Text(
-                      _errorMessage!,
-                      style: tt.bodySmall?.copyWith(color: t.danger),
+                ),
+                SizedBox(height: t.space12),
+                Row(
+                  children: [
+                    const Spacer(),
+                    EnjoyButton.brand(
+                      size: EnjoyButtonSize.small,
+                      onPressed: _isStreaming || !hasInput
+                          ? null
+                          : () => unawaited(_submit()),
+                      child: _isStreaming
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const LoadingIcon(
+                                  size: 14,
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: t.space8),
+                                Text(l10n.remixStreaming),
+                              ],
+                            )
+                          : Text(l10n.remixSubmitAction),
                     ),
                   ],
-                  if (hasResult) ...[
-                    SizedBox(height: t.space16),
-                    RemixResultSection(
-                      selectedVariant: _variant,
-                      activeText: activeText,
-                      tip: _tip,
-                      hasAudio: hasAudio,
-                      isLoadingAudio: _isLoadingAudio,
-                      isPlayingAudio: _isPlayingAudio,
-                      onSelectVariant: (variant) {
-                        unawaited(_stopAudio());
-                        setState(() => _variant = variant);
-                      },
-                      onToggleAudio: () => unawaited(_toggleAudio()),
-                    ),
-                  ],
+                ),
+                if (_errorMessage != null) ...[
+                  SizedBox(height: t.space12),
+                  Text(
+                    _errorMessage!,
+                    style: tt.bodySmall?.copyWith(color: t.danger),
+                  ),
                 ],
-              ),
+                if (hasResult) ...[
+                  SizedBox(height: t.space16),
+                  RemixResultSection(
+                    selectedVariant: _variant,
+                    activeText: activeText,
+                    tip: _tip,
+                    hasAudio: hasAudio,
+                    isGeneratingAudio: _isStreaming && !hasAudio,
+                    isLoadingAudio: _isLoadingAudio,
+                    isPlayingAudio: _isPlayingAudio,
+                    onSelectVariant: (variant) {
+                      unawaited(_stopAudio());
+                      setState(() => _variant = variant);
+                    },
+                    onToggleAudio: () => unawaited(_toggleAudio()),
+                    onCopy: () => unawaited(_copyActiveText(activeText)),
+                  ),
+                ],
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

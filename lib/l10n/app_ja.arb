@@ -1542,5 +1542,8 @@
   "craftTranscribingLongAudio": "長い録音を文字起こし中…",
   "craftLongAudioUploadFailed": "アップロードまたは文字起こしに失敗しました。録り直さずに再試行できます。",
   "craftRetryUpload": "アップロードを再試行",
-  "craftDiscardUpload": "破棄"
+  "craftDiscardUpload": "破棄",
+  "highlightsClipModeAction": "クリップ",
+  "transcriptJumpToCurrentLine": "現在の文へ",
+  "remixAudioGenerating": "音声を生成中…"
 }

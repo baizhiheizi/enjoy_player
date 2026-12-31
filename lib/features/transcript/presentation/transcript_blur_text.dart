@@ -110,6 +110,7 @@ class TranscriptBlurText extends StatelessWidget {
     this.shapeWords,
     this.shapeFontSize,
     this.shapeColor,
+    this.maxLines,
     this.onShapesTap,
     this.onShapesLongPress,
   });
@@ -128,6 +129,9 @@ class TranscriptBlurText extends StatelessWidget {
   final double? shapeFontSize;
 
   final Color? shapeColor;
+
+  /// Optional maximum line count for hidden word-shape bars.
+  final int? maxLines;
 
   /// Tap on the hidden shapes to start the peek hold.
   final VoidCallback? onShapesTap;
@@ -160,6 +164,7 @@ class TranscriptBlurText extends StatelessWidget {
           runSpacing: runSpacing,
           barHeight: barHeight,
           textDirection: textDirection,
+          maxLines: maxLines,
         );
         return CustomPaint(
           size: layout.size,
@@ -196,6 +201,7 @@ class TranscriptBlurText extends StatelessWidget {
   required double runSpacing,
   required double barHeight,
   required TextDirection textDirection,
+  int? maxLines,
 }) {
   if (widths.isEmpty) {
     return (size: constraints.constrain(Size.zero), rects: const []);
@@ -206,6 +212,7 @@ class TranscriptBlurText extends StatelessWidget {
   var y = 0.0;
   var maxRunWidth = 0.0;
   var runCount = 0;
+  var lineIndex = 0;
 
   for (final rawWidth in widths) {
     final childWidth = maxWidth.isFinite
@@ -213,6 +220,10 @@ class TranscriptBlurText extends StatelessWidget {
         : rawWidth;
     if (runCount > 0 && x + spacing + childWidth > maxWidth) {
       maxRunWidth = math.max(maxRunWidth, x);
+      if (maxLines != null && lineIndex + 1 >= maxLines) {
+        break;
+      }
+      lineIndex++;
       y += barHeight + runSpacing;
       x = 0.0;
       runCount = 0;

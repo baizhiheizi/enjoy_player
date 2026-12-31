@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -33,6 +34,8 @@ class DockIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.enabled = true,
+    this.width = 44,
+    this.height = 44,
     super.key,
   });
 
@@ -40,15 +43,32 @@ class DockIconButton extends StatelessWidget {
   final String tooltip;
   final Future<void> Function() onTap;
   final bool enabled;
+  final double width;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: enabled ? () => unawaited(onTap()) : null,
-      icon: Icon(icon, size: 22),
-      color: t.ink2,
+    return Tooltip(
+      message: tooltip,
+      child: EnjoyPressable(
+        onTap: enabled ? () => unawaited(onTap()) : null,
+        borderRadius: BorderRadius.circular(t.radiusControl),
+        pressedScale: 0.94,
+        washColor: t.sunk,
+        semanticsLabel: tooltip,
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Center(
+            child: Icon(
+              icon,
+              size: 22,
+              color: enabled ? t.ink2 : t.ink3.withValues(alpha: 0.45),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -71,24 +91,32 @@ class DockPlayButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final size = phone ? t.playButtonSizePhone : t.playButtonSize;
-    return EnjoyPressable(
-      onTap: buffering ? null : onToggle,
-      borderRadius: BorderRadius.circular(size / 2),
-      pressedScale: 0.94,
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: ShapeDecoration(
-          gradient: t.brand,
-          shape: const CircleBorder(),
-          shadows: t.shadowBrandButton,
-        ),
-        child: Icon(
-          playing ? EnjoyIcons.pause : EnjoyIcons.play,
-          size: size * 0.4,
-          color: Colors.white,
+    final label = playing ? l10n.pause : l10n.play;
+    return Tooltip(
+      message: label,
+      child: EnjoyPressable(
+        onTap: buffering ? null : onToggle,
+        shape: const CircleBorder(),
+        pressedScale: 0.94,
+        semanticsLabel: label,
+        child: Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: ShapeDecoration(
+            gradient: t.brand,
+            shape: const CircleBorder(),
+            shadows: t.shadowBrandButton,
+          ),
+          child: buffering
+              ? const LoadingIcon(size: 22, color: Colors.white)
+              : Icon(
+                  playing ? EnjoyIcons.pause : EnjoyIcons.play,
+                  size: size * 0.4,
+                  color: Colors.white,
+                ),
         ),
       ),
     );
@@ -107,11 +135,23 @@ class DockRepeatButton extends ConsumerWidget {
       playerPreferencesCtrlProvider.select((p) => p.repeatMode),
     );
     final on = mode != RepeatMode.none;
+    final isLoop = mode == RepeatMode.segment;
+    final isSingle = mode == RepeatMode.single;
     final label = switch (mode) {
       RepeatMode.none => l10n.playerRepeatOff,
       RepeatMode.single => l10n.playerRepeatItem,
       RepeatMode.segment => l10n.playerRepeatLoop,
     };
+    final bg = isLoop
+        ? t.youSoft
+        : isSingle
+        ? t.originalSoft
+        : Colors.transparent;
+    final fg = isLoop
+        ? t.youInk
+        : isSingle
+        ? t.originalInk
+        : t.ink2;
     return Tooltip(
       message: label,
       child: EnjoyPressable(
@@ -128,18 +168,51 @@ class DockRepeatButton extends ConsumerWidget {
         selected: on,
         semanticsLabel: label,
         child: Container(
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           decoration: ShapeDecoration(
-            color: on ? t.originalSoft : Colors.transparent,
+            color: bg,
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(t.radiusControl),
+              side: isLoop
+                  ? BorderSide(color: t.youLine)
+                  : isSingle
+                  ? BorderSide(color: t.originalLine)
+                  : BorderSide.none,
             ),
           ),
-          child: Icon(
-            EnjoyIcons.repeat,
-            size: 20,
-            color: on ? t.originalInk : t.ink2,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(EnjoyIcons.repeat, size: 20, color: fg),
+              if (isSingle)
+                PositionedDirectional(
+                  top: 5,
+                  end: 6,
+                  child: Text(
+                    '1',
+                    style: enjoyMonoStyle(
+                      context,
+                      size: 9.5,
+                      weight: FontWeight.w600,
+                      color: t.originalInk,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              if (isLoop)
+                PositionedDirectional(
+                  bottom: 6,
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: t.you,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -147,8 +220,7 @@ class DockRepeatButton extends ConsumerWidget {
   }
 }
 
-/// The `1.0×` speed control: a 54 px mono icon button that opens the
-/// playback-rate sheet.
+/// The `1.0×` speed control: a mono button that opens the playback-rate sheet.
 class DockSpeedButton extends StatelessWidget {
   const DockSpeedButton({required this.rate, required this.onOpen, super.key});
 
@@ -159,6 +231,7 @@ class DockSpeedButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final label = l10n.playbackRateTimes(formatRateCore(rate));
     return Tooltip(
       message: l10n.speed,
       child: EnjoyPressable(
@@ -166,17 +239,20 @@ class DockSpeedButton extends StatelessWidget {
         onTap: onOpen,
         borderRadius: BorderRadius.circular(t.radiusControl),
         washColor: t.sunk,
-        child: SizedBox(
-          width: 54,
-          height: 40,
-          child: Center(
-            child: Text(
-              l10n.playbackRateTimes(formatRateCore(rate)),
-              style: enjoyMonoStyle(
-                context,
-                size: 13,
-                weight: FontWeight.w600,
-                color: t.ink2,
+        semanticsLabel: '${l10n.speed} $label',
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Center(
+              child: Text(
+                label,
+                style: enjoyMonoStyle(
+                  context,
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: t.ink2,
+                ),
               ),
             ),
           ),

@@ -221,15 +221,14 @@ void main() {
       await pumpFlow(tester);
 
       expect(find.byType(AlertDialog), findsOneWidget);
-      final field = tester.widget<EditableText>(find.byType(EditableText));
-      expect(field.controller.text, 'en');
+      expect(find.text('English (US)'), findsOneWidget);
 
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       await pendingImport;
 
       expect(repo.imports, [
-        (mediaId: 'm1', label: 'movie.en.srt', language: 'en'),
+        (mediaId: 'm1', label: 'movie.en.srt', language: 'en-US'),
       ]);
       expect(readCalls, 1);
       expect(find.text('Subtitle imported'), findsOneWidget);
@@ -297,23 +296,15 @@ void main() {
       expect(find.text('Subtitle imported'), findsNothing);
     });
 
-    testWidgets('a blank language imports nothing', (tester) async {
+    testWidgets('changing language in the picker imports the chosen tag', (
+      tester,
+    ) async {
       await pumpFlow(tester);
 
-      await tester.enterText(find.byType(TextField), '   ');
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.text('English (US)'));
       await tester.pumpAndSettle();
-      await pendingImport;
-
-      expect(repo.imports, isEmpty);
-      expect(analytics.names, isEmpty);
-      expect(find.text('Subtitle imported'), findsNothing);
-    });
-
-    testWidgets('the chosen language is trimmed before import', (tester) async {
-      await pumpFlow(tester);
-
-      await tester.enterText(find.byType(TextField), '  fr-CA  ');
+      await tester.tap(find.text('French (Canada)').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       await pendingImport;
@@ -376,7 +367,7 @@ void main() {
 
       final rows = await db.transcriptDao.listForTarget('Video', 'm1');
       expect(rows, hasLength(1));
-      expect(rows.single.language, 'en');
+      expect(rows.single.language, 'en-US');
       expect(rows.single.source, 'user');
     });
   });

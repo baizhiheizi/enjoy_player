@@ -1,7 +1,6 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
-import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/layouts/video_player_layout.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_surface_host.dart';
@@ -132,16 +131,16 @@ void main() {
   );
 
   testWidgets(
-    'VideoPlayerLayout uses side-by-side in landscape below former 720 width',
+    'VideoPlayerLayout stacks in narrow landscape below 720 breakpoint',
     (tester) async {
       await pumpLayout(tester, width: 700, height: 400);
       final layout = find.byType(VideoPlayerLayout);
       expect(
         find.descendant(of: layout, matching: find.byType(AspectRatio)),
-        findsNothing,
+        findsOneWidget,
       );
       expect(
-        find.descendant(of: layout, matching: find.byType(Row)),
+        find.descendant(of: layout, matching: find.byType(Column)),
         findsWidgets,
       );
     },
@@ -251,7 +250,7 @@ void main() {
     expect(fake.playOrPauseCallCount, 1);
   });
 
-  testWidgets('video title chrome is painted by the surface host', (
+  testWidgets('video stage omits duplicate paused title overlay', (
     tester,
   ) async {
     await pumpLayout(
@@ -265,37 +264,7 @@ void main() {
       ],
     );
 
-    final title = find.text('Layout test');
-    expect(title, findsOneWidget);
-    expect(
-      find.ancestor(of: title, matching: find.byType(PlayerSurfaceHost)),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('back button stays visible while playing; title hides', (
-    tester,
-  ) async {
-    await pumpLayout(
-      tester,
-      width: 900,
-      height: 600,
-      overrides: [
-        playerControllerProvider.overrideWith(
-          () => _SessionPlayerController(_testSession()),
-        ),
-        playerIsPlayingProvider.overrideWith((ref) => Stream.value(true)),
-        playerIsBufferingProvider.overrideWith((ref) => Stream.value(false)),
-      ],
-    );
-
-    final titleOpacity = tester.widget<AnimatedOpacity>(
-      find.ancestor(
-        of: find.text('Layout test'),
-        matching: find.byType(AnimatedOpacity),
-      ),
-    );
-    expect(titleOpacity.opacity, 0.0);
+    expect(find.text('Layout test'), findsNothing);
   });
 
   testWidgets('YouTube login chrome is absent for local video', (tester) async {
@@ -304,19 +273,22 @@ void main() {
   });
 
   testWidgets(
-    'YouTube login chrome sits bottom-right on the stage for YouTube video',
+    'YouTube login chrome sits top-right on desktop and hides on phone',
     (tester) async {
       final fake = FakeYoutubeEngine();
       addTearDown(() async {
         await fake.dispose();
       });
-      await pumpLayout(tester, width: 500, height: 700, engine: fake);
+      await pumpLayout(tester, width: 900, height: 600, engine: fake);
 
       expect(find.byType(YoutubeLoginVideoFrameButton), findsOneWidget);
       final login = tester.getRect(find.byType(YoutubeLoginVideoFrameButton));
       final stage = tester.getRect(find.byType(PlayerSurfaceTarget).first);
-      expect(login.bottom, closeTo(stage.bottom, 20));
+      expect(login.top, closeTo(stage.top, 20));
       expect(login.right, closeTo(stage.right, 20));
+
+      await pumpLayout(tester, width: 400, height: 700, engine: fake);
+      expect(find.byType(YoutubeLoginVideoFrameButton), findsNothing);
     },
   );
 

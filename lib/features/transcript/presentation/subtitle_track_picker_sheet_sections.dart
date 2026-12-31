@@ -186,11 +186,26 @@ Widget buildSecondaryTrackSection({
               ),
             if (blockedMessage != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                child: Text(
-                  blockedMessage,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: t.sunk,
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius: BorderRadius.circular(t.radiusControl),
+                      side: BorderSide(color: t.line),
+                    ),
+                  ),
+                  child: Text(
+                    blockedMessage,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: t.ink2,
+                      height: 1.4,
+                    ),
                   ),
                 ),
               ),

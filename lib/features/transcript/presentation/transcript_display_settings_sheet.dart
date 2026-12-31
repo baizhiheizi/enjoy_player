@@ -5,9 +5,11 @@ library;
 import 'dart:async';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
@@ -161,8 +163,11 @@ class _TypefaceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final shape = RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.circular(10),
-      side: BorderSide(color: selected ? t.original : t.line, width: 1.5),
+      borderRadius: BorderRadius.circular(t.radiusControl),
+      side: BorderSide(
+        color: selected ? t.originalLine : t.line,
+        width: selected ? 1.5 : 1,
+      ),
     );
     return Semantics(
       inMutuallyExclusiveGroup: true,
@@ -176,8 +181,12 @@ class _TypefaceTile extends StatelessWidget {
         selected: selected,
         semanticsLabel: label,
         child: Container(
-          height: 58,
-          decoration: ShapeDecoration(shape: shape),
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: ShapeDecoration(
+            color: selected ? t.originalSoft : t.paper,
+            shape: shape,
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -191,14 +200,16 @@ class _TypefaceTile extends StatelessWidget {
                           fontFamily: serif ? kLiterataFamily : kGeistFamily,
                           fontSize: 22,
                           height: 1.1,
-                          color: t.ink,
+                          color: selected ? t.originalInk : t.ink,
                         ),
               ),
               const SizedBox(height: 2),
               Text(
                 label,
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(fontSize: 12, color: t.ink2),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 12,
+                  color: selected ? t.originalInk : t.ink2,
+                ),
               ),
             ],
           ),
@@ -230,7 +241,7 @@ class TranscriptEnrichmentCard extends ConsumerWidget {
     final running = enrich.isRunning;
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       padding: const EdgeInsets.all(14),
       decoration: ShapeDecoration(
         color: running ? t.originalSoft : t.sunk,
@@ -267,18 +278,28 @@ class TranscriptEnrichmentCard extends ConsumerWidget {
                     color: t.originalInk,
                   ),
                 ),
+              ] else if (running) ...[
+                const SizedBox(width: 12),
+                LoadingIcon(size: 15, strokeWidth: 2, color: t.originalInk),
               ],
             ],
           ),
-          if (running) ...[
+          if (running && enrich.total > 0) ...[
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: enrich.total > 0 ? enrich.fraction : null,
-                minHeight: 4,
-                color: t.original,
-                backgroundColor: t.paper,
+              child: SizedBox(
+                height: 4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: t.paper),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FractionallySizedBox(
+                      widthFactor: (enrich.fraction ?? 0.0).clamp(0.0, 1.0),
+                      child: ColoredBox(color: t.original),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -294,13 +315,8 @@ class TranscriptEnrichmentCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: running ? t.originalInk : t.ink,
-                  textStyle: tt.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              EnjoyButton.ghost(
+                size: EnjoyButtonSize.small,
                 onPressed: running
                     ? () => ctrl().cancel()
                     : () => unawaited(ctrl().run()),

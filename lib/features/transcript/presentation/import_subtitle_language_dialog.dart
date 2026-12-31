@@ -1,7 +1,12 @@
-/// Shared dialog: choose BCP-47 language before importing a subtitle file.
+/// Shared dialog: choose a language before importing a subtitle file or
+/// generating an ASR transcript.
 library;
 
+import 'dart:math' as math;
+
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
+import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
@@ -21,7 +26,36 @@ final class AsrLanguageSelection {
   final String? language;
 }
 
-/// Returns trimmed language code, or null if cancelled.
+({List<(String, String)> items, String? selected}) _resolveLanguageChoices(
+  AppLocalizations l10n,
+  String rawInitial, {
+  required bool includeUnknown,
+}) {
+  final choices = includeUnknown
+      ? mediaLanguageChoices(l10n)
+      : focusLanguageChoices(l10n);
+  final items = <(String, String)>[for (final c in choices) (c.value, c.label)];
+  final trimmed = rawInitial.trim();
+  if (trimmed.isEmpty) {
+    return (items: items, selected: null);
+  }
+  final normalized = normalizeBcp47Tag(trimmed);
+  for (final item in items) {
+    if (tagsEqual(item.$1, normalized)) {
+      return (items: items, selected: item.$1);
+    }
+  }
+  final primary = primaryLanguageSubtag(normalized);
+  for (final item in items) {
+    if (primary.isNotEmpty && primaryLanguageSubtag(item.$1) == primary) {
+      return (items: items, selected: item.$1);
+    }
+  }
+  items.insert(0, (trimmed, focusLanguageLabel(l10n, trimmed)));
+  return (items: items, selected: trimmed);
+}
+
+/// Returns chosen language tag, or null if cancelled.
 Future<String?> showImportSubtitleLanguageDialog(
   BuildContext context, {
   required String initialLanguage,
@@ -45,48 +79,50 @@ class _ImportSubtitleLanguageDialog extends StatefulWidget {
 
 class _ImportSubtitleLanguageDialogState
     extends State<_ImportSubtitleLanguageDialog> {
-  late final TextEditingController _controller;
+  String? _selectedLanguage;
+  bool _initialized = false;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initialLanguage);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final l10n = AppLocalizations.of(context)!;
+    _selectedLanguage = _resolveLanguageChoices(
+      l10n,
+      widget.initialLanguage,
+      includeUnknown: true,
+    ).selected;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final resolved = _resolveLanguageChoices(
+      l10n,
+      _selectedLanguage ?? widget.initialLanguage,
+      includeUnknown: true,
+    );
+    final selected = _selectedLanguage;
+    final canConfirm = selected != null && selected.trim().isNotEmpty;
+
+    final dialogWidth = math.min(
+      t.modalMaxWidth,
+      math.max(240.0, MediaQuery.sizeOf(context).width - 88),
+    );
+
     return AlertDialog(
       title: Text(l10n.subtitlesImportLanguageTitle),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.subtitlesImportLanguageHint,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            SizedBox(height: t.space12),
-            EnjoyLabeledField(
-              label: l10n.subtitlesImportLanguageFieldLabel,
-              child: TextField(
-                controller: _controller,
-                autofocus: true,
-                textCapitalization: TextCapitalization.none,
-              ),
-            ),
-          ],
+      content: SizedBox(
+        width: dialogWidth,
+        child: EnjoyDropdownField<String>(
+          key: const ValueKey('import-subtitle-language-dropdown'),
+          label: l10n.subtitlesImportLanguageFieldLabel,
+          helperText: l10n.subtitlesImportLanguageHint,
+          value: selected,
+          items: resolved.items,
+          onChanged: (value) => setState(() => _selectedLanguage = value),
         ),
       ),
       actions: [
@@ -95,7 +131,7 @@ class _ImportSubtitleLanguageDialogState
           child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
         ),
         EnjoyButton.brand(
-          onPressed: () => Navigator.pop(context, _controller.text),
+          onPressed: canConfirm ? () => Navigator.pop(context, selected) : null,
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
@@ -124,29 +160,45 @@ class _AsrLanguageDialog extends StatefulWidget {
 }
 
 class _AsrLanguageDialogState extends State<_AsrLanguageDialog> {
-  late final TextEditingController _controller;
+  String? _selectedLanguage;
+  bool _initialized = false;
   bool _autoDetect = false;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initialLanguage);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final l10n = AppLocalizations.of(context)!;
+    _selectedLanguage = _resolveLanguageChoices(
+      l10n,
+      widget.initialLanguage,
+      includeUnknown: false,
+    ).selected;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
+    final resolved = _resolveLanguageChoices(
+      l10n,
+      _selectedLanguage ?? widget.initialLanguage,
+      includeUnknown: false,
+    );
+    final selected = _selectedLanguage;
+    final canConfirm =
+        _autoDetect || (selected != null && selected.trim().isNotEmpty);
+
+    final dialogWidth = math.min(
+      t.modalMaxWidth,
+      math.max(240.0, MediaQuery.sizeOf(context).width - 88),
+    );
+
     return AlertDialog(
       title: Text(l10n.asrLanguageTitle),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
+      content: SizedBox(
+        width: dialogWidth,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -179,13 +231,13 @@ class _AsrLanguageDialogState extends State<_AsrLanguageDialog> {
               ),
             ),
             SizedBox(height: t.space8),
-            EnjoyLabeledField(
+            EnjoyDropdownField<String>(
+              key: const ValueKey('asr-language-dropdown'),
               label: l10n.subtitlesImportLanguageFieldLabel,
-              child: TextField(
-                controller: _controller,
-                enabled: !_autoDetect,
-                textCapitalization: TextCapitalization.none,
-              ),
+              value: selected,
+              items: resolved.items,
+              enabled: !_autoDetect,
+              onChanged: (value) => setState(() => _selectedLanguage = value),
             ),
           ],
         ),
@@ -196,16 +248,14 @@ class _AsrLanguageDialogState extends State<_AsrLanguageDialog> {
           child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
         ),
         EnjoyButton.brand(
-          onPressed: () {
-            final language = _controller.text.trim();
-            if (!_autoDetect && language.isEmpty) return;
-            Navigator.pop(
-              context,
-              _autoDetect
-                  ? const AsrLanguageSelection.autoDetect()
-                  : AsrLanguageSelection.explicit(language),
-            );
-          },
+          onPressed: canConfirm
+              ? () => Navigator.pop(
+                  context,
+                  _autoDetect
+                      ? const AsrLanguageSelection.autoDetect()
+                      : AsrLanguageSelection.explicit(selected!),
+                )
+              : null,
           child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],

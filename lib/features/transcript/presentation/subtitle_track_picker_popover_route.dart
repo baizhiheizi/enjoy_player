@@ -15,7 +15,7 @@ AnchoredPopoverRoute<void> subtitlesPopoverRoute({required Widget child}) {
     transitionDuration: const Duration(milliseconds: 160),
     reverseTransitionDuration: const Duration(milliseconds: 120),
     insets: (context) =>
-        EdgeInsetsDirectional.only(top: _subtitlesTopInset(context), end: 14),
+        EdgeInsetsDirectional.only(top: _subtitlesTopInset(context), end: 58),
     builder: (context) {
       final t = EnjoyThemeTokens.of(context);
       final top = _subtitlesTopInset(context);

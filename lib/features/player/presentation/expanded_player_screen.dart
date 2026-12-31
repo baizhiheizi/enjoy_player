@@ -48,7 +48,10 @@ class _ExpandedPlayerScreenState extends ConsumerState<ExpandedPlayerScreen> {
           reason: err.reason,
         );
       }
-      return ExpandedPlayerGenericErrorBody(colorScheme: cs);
+      return ExpandedPlayerGenericErrorBody(
+        colorScheme: cs,
+        onRetry: () => ref.invalidate(openMediaLaunchProvider(widget.launch)),
+      );
     }
 
     return ExpandedPlayerLoadingBody(colorScheme: cs, mediaId: mediaId);

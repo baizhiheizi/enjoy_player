@@ -74,6 +74,27 @@ void main() {
     expect(a, isNot(equals(b)));
   });
 
+  test('zero duration produces empty geometry without fabricating 1.0', () {
+    final geometry = RulerGeometry.from(
+      lines: _lines,
+      echo: const EchoState(
+        active: true,
+        startTimeSeconds: 4,
+        endTimeSeconds: 8,
+        startLineIndex: 1,
+        endLineIndex: 2,
+      ),
+      practicedCounts: const {0: 2},
+      durationSec: 0,
+    );
+
+    expect(geometry.durationSec, 0);
+    expect(geometry.lineStartFractions, isEmpty);
+    expect(geometry.practicedLineIndexes, isEmpty);
+    expect(geometry.loopStart, isNull);
+    expect(geometry.loopEnd, isNull);
+  });
+
   test('decimateRulerTickXs spaces dense ticks by at least 2px', () {
     final fractions = List<double>.generate(1500, (i) => i / 1499);
     final xs = decimateRulerTickXs(fractions, 300);

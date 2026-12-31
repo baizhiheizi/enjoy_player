@@ -208,11 +208,24 @@ void main() {
         ),
       );
 
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isEmpty,
+      );
+      await tester.tap(find.byKey(const ValueKey('remix-quick-insert-phrase')));
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'sleep on it',
+      );
+
       await tester.tap(find.text('Remix'));
       await tester.pumpAndSettle();
 
       expect(find.text('Let me think it over tonight.'), findsOneWidget);
       expect(find.text('Soft and natural.'), findsOneWidget);
+      expect(find.text('Copy'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
 
       await tester.tap(find.text('Play'));
       for (var i = 0; i < 20 && preview.playCalls == 0; i++) {

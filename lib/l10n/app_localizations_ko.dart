@@ -4941,4 +4941,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get craftDiscardUpload => '삭제';
+
+  @override
+  String get highlightsClipModeAction => '클립';
+
+  @override
+  String get transcriptJumpToCurrentLine => '현재 문장으로';
+
+  @override
+  String get remixAudioGenerating => '오디오 생성 중…';
 }

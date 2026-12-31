@@ -75,7 +75,7 @@ class EchoLoopEdgeRow extends ConsumerWidget {
         child: CustomPaint(
           painter: _DashedRRectPainter(color: t.shape, radius: 12),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
+            constraints: BoxConstraints(minHeight: metrics.isPhone ? 44 : 40),
             child: Padding(
               padding: const EdgeInsetsDirectional.only(start: 8, end: 12),
               child: Row(
@@ -95,6 +95,7 @@ class EchoLoopEdgeRow extends ConsumerWidget {
                       revealed: !blurMode,
                       shapeWords: line.text,
                       shapeFontSize: metrics.isPhone ? 15 : 16,
+                      maxLines: 1,
                       child: Text(
                         line.text,
                         maxLines: 1,
@@ -131,8 +132,8 @@ class EchoLoopEdgeRow extends ConsumerWidget {
           washColor: t.youSoft,
           semanticsLabel: dropLabel,
           child: Container(
-            width: metrics.isPhone ? 32 : 40,
-            height: metrics.isPhone ? 32 : 40,
+            width: metrics.isPhone ? 44 : 40,
+            height: metrics.isPhone ? 44 : 40,
             decoration: ShapeDecoration(
               shape: RoundedSuperellipseBorder(
                 borderRadius: BorderRadius.circular(12),
