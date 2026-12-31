@@ -19,13 +19,14 @@ class _RulerProgressPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = tokens;
-    final trackTop = size.height / 2 - t.strokeRulerTrack / 2;
+    final trackHeight = tokens.strokeRulerTrack;
+    final radius = Radius.circular(trackHeight / 2);
+    final trackTop = size.height / 2 - trackHeight / 2;
     final span = _rulerTrackSpan(size);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTWH(_kThumbInset, trackTop, span, t.strokeRulerTrack),
-        const Radius.circular(2),
+        Rect.fromLTWH(_kThumbInset, trackTop, span, trackHeight),
+        radius,
       ),
       _trackPaint,
     );
@@ -34,13 +35,8 @@ class _RulerProgressPainter extends CustomPainter {
     if (playedWidth > 0) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(
-            _kThumbInset,
-            trackTop,
-            playedWidth,
-            t.strokeRulerTrack,
-          ),
-          const Radius.circular(2),
+          Rect.fromLTWH(_kThumbInset, trackTop, playedWidth, trackHeight),
+          radius,
         ),
         _playedPaint,
       );
@@ -52,44 +48,34 @@ class _RulerProgressPainter extends CustomPainter {
 }
 
 class _RulerTickPainter extends CustomPainter {
-  _RulerTickPainter({
-    required this.tokens,
-    required this.geometry,
-    this.tickStrokeWidth = 1.0,
-  }) : _tickPaint = Paint()
-         ..color = tokens.tick
-         ..strokeWidth = tickStrokeWidth,
-       _loopFillPaint = Paint()..color = tokens.you.withValues(alpha: 0.18),
-       _bracketPaint = Paint()
-         ..color = tokens.you
-         ..style = PaintingStyle.stroke
-         ..strokeWidth = tokens.strokeLoopBracket
-         ..strokeCap = StrokeCap.round,
-       _dotPaint = Paint()..color = tokens.you;
+  _RulerTickPainter({required this.tokens, required this.geometry})
+    : _highlightPaint = Paint()
+        ..color = tokens.original.withValues(alpha: 0.30),
+      _loopPaint = Paint()..color = tokens.you,
+      _dotPaint = Paint()..color = tokens.you;
 
   final EnjoyThemeTokens tokens;
   final RulerGeometry geometry;
-  final double tickStrokeWidth;
-  final Paint _tickPaint;
-  final Paint _loopFillPaint;
-  final Paint _bracketPaint;
+  final Paint _highlightPaint;
+  final Paint _loopPaint;
   final Paint _dotPaint;
-  final Path _bracketPath = Path();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = tokens;
-    final trackTop = size.height / 2 - t.strokeRulerTrack / 2;
+    final trackHeight = tokens.strokeRulerTrack;
+    final radius = Radius.circular(trackHeight / 2);
+    final trackTop = size.height / 2 - trackHeight / 2;
 
-    var lastTickX = -double.infinity;
-    for (final f in geometry.lineStartFractions) {
-      final x = _rulerTrackX(size, f);
-      if (x - lastTickX < 2.0) continue;
-      lastTickX = x;
-      canvas.drawLine(
-        Offset(x, trackTop - 4),
-        Offset(x, trackTop + t.strokeRulerTrack + 4),
-        _tickPaint,
+    for (final span in geometry.highlightSpans) {
+      final x0 = _rulerTrackX(size, span.start);
+      final x1 = _rulerTrackX(size, span.end);
+      final width = math.max(3.0, x1 - x0);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x0, trackTop, width, trackHeight),
+          radius,
+        ),
+        _highlightPaint,
       );
     }
 
@@ -99,35 +85,25 @@ class _RulerTickPainter extends CustomPainter {
       if (x1 > x0) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTWH(x0, trackTop, x1 - x0, t.strokeRulerTrack),
-            const Radius.circular(2),
+            Rect.fromLTWH(x0, trackTop, x1 - x0, trackHeight),
+            radius,
           ),
-          _loopFillPaint,
+          _loopPaint,
         );
-        const bracketHeight = 6.0;
-        _bracketPath
-          ..reset()
-          ..moveTo(x0, trackTop - 3)
-          ..lineTo(x0, trackTop - 3 - bracketHeight)
-          ..lineTo(x1, trackTop - 3 - bracketHeight)
-          ..lineTo(x1, trackTop - 3);
-        canvas.drawPath(_bracketPath, _bracketPaint);
       }
     }
 
-    final dotY = trackTop + t.strokeRulerTrack + 7;
+    final dotY = trackTop + trackHeight + 5.0;
     for (final index in geometry.practicedLineIndexes) {
       if (index < 0 || index >= geometry.lineStartFractions.length) continue;
       final x = _rulerTrackX(size, geometry.lineStartFractions[index]);
-      canvas.drawCircle(Offset(x, dotY), 2.2, _dotPaint);
+      canvas.drawCircle(Offset(x, dotY), 1.5, _dotPaint);
     }
   }
 
   @override
   bool shouldRepaint(_RulerTickPainter old) =>
-      old.tokens != tokens ||
-      old.geometry != geometry ||
-      old.tickStrokeWidth != tickStrokeWidth;
+      old.tokens != tokens || old.geometry != geometry;
 }
 
 class _RulerThumbPainter extends CustomPainter {
@@ -135,28 +111,24 @@ class _RulerThumbPainter extends CustomPainter {
     required this.tokens,
     required this.fraction,
     required this.hovered,
-  }) : _fillPaint = Paint()..color = tokens.paper,
-       _strokePaint = Paint()
-         ..color = tokens.original
-         ..style = PaintingStyle.stroke
-         ..strokeWidth = 2,
+    required this.inEcho,
+  }) : _fillPaint = Paint()..color = inEcho ? tokens.you : tokens.original,
        super(repaint: Listenable.merge([fraction, hovered]));
 
   final EnjoyThemeTokens tokens;
   final ValueListenable<double> fraction;
   final ValueListenable<bool> hovered;
+  final bool inEcho;
   final Paint _fillPaint;
-  final Paint _strokePaint;
 
   @override
   void paint(Canvas canvas, Size size) {
     final thumbX = _rulerTrackX(size, fraction.value);
-    final thumbRadius = hovered.value ? 8.0 : 6.0;
-    final thumbCenter = Offset(thumbX, size.height / 2);
-    canvas.drawCircle(thumbCenter, thumbRadius, _fillPaint);
-    canvas.drawCircle(thumbCenter, thumbRadius, _strokePaint);
+    final thumbRadius = hovered.value ? 6.5 : 5.0;
+    canvas.drawCircle(Offset(thumbX, size.height / 2), thumbRadius, _fillPaint);
   }
 
   @override
-  bool shouldRepaint(_RulerThumbPainter old) => old.tokens != tokens;
+  bool shouldRepaint(_RulerThumbPainter old) =>
+      old.tokens != tokens || old.inEcho != inEcho;
 }

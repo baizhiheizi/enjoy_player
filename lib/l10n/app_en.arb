@@ -2528,6 +2528,10 @@
   "@playerDictateHintHold": {
     "description": "Hint pill over the transcript in the Dictate lens (touch)."
   },
+  "playerDictateHintDismiss": "Dismiss hint",
+  "@playerDictateHintDismiss": {
+    "description": "Tooltip and accessibility label for dismissing the floating Dictate hint pill."
+  },
   "playerDockPractisedLines": "{count, plural, =0{No lines practised yet} =1{1 line practised} other{{count} lines practised}}",
   "@playerDockPractisedLines": {
     "description": "Dock readout under the line position in Listen.",

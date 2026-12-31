@@ -201,6 +201,8 @@ abstract final class EnjoyIcons {
   static const IconData speak = IconData(0xeca8, fontFamily: _reg);
   static const IconData speed = IconData(0xe628, fontFamily: _reg);
   static const IconData speedFill = IconData(0xe628, fontFamily: _fill);
+  static const IconData star = IconData(0xe46a, fontFamily: _reg);
+  static const IconData starFill = IconData(0xe46a, fontFamily: _fill);
   static const IconData stop = IconData(0xe46c, fontFamily: _fill);
   static const IconData subtitles = IconData(0xe1a8, fontFamily: _reg);
   static const IconData subtitlesFill = IconData(0xe1a8, fontFamily: _fill);

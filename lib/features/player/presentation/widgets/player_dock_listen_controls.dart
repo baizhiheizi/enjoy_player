@@ -110,14 +110,14 @@ class DockListenControls extends StatelessWidget {
 
     if (phone) {
       return SizedBox(
-        height: 56,
+        height: 44,
         child: Row(
           children: [
             DockIconButton(
               icon: EnjoyIcons.replay,
               tooltip: l10n.replayLine,
               enabled: !buffering,
-              width: 48,
+              width: 44,
               onTap: onReplay,
             ),
             const Spacer(),

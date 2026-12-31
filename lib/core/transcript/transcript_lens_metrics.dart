@@ -53,41 +53,41 @@ class TranscriptLensMetrics {
   /// Phones show the active line's time above it instead of in the gutter.
   bool get timeInGutter => !isPhone;
   double get timeAboveLineGap => 5;
-  double get lineRadius => 16;
+  double get lineRadius => 14;
   double get timeFontSize => 11;
   double get practicedDotGap => 4;
 
   double lineFontSize({required bool active}) => switch (surface) {
-    TranscriptLensSurface.desktop => active ? 25 : 19,
-    TranscriptLensSurface.video => active ? 20 : 16,
-    TranscriptLensSurface.phone => active ? 23 : 17,
+    TranscriptLensSurface.desktop => active ? 22 : 17.5,
+    TranscriptLensSurface.video => active ? 18 : 15,
+    TranscriptLensSurface.phone => active ? 19 : 16,
   };
 
   double secondaryFontSize({required bool active}) => switch (surface) {
-    TranscriptLensSurface.desktop => active ? 14.5 : 13.5,
-    TranscriptLensSurface.video => active ? 13.5 : 12.5,
-    TranscriptLensSurface.phone => active ? 15 : 13.5,
+    TranscriptLensSurface.desktop => active ? 14 : 13,
+    TranscriptLensSurface.video => active ? 13 : 12.5,
+    TranscriptLensSurface.phone => active ? 13.5 : 12.5,
   };
 
   EdgeInsets linePadding({required bool active}) => switch (surface) {
     TranscriptLensSurface.video =>
       active
-          ? const EdgeInsets.fromLTRB(4, 12, 12, 12)
-          : const EdgeInsets.fromLTRB(4, 6, 10, 6),
+          ? const EdgeInsets.fromLTRB(10, 18, 12, 11)
+          : const EdgeInsets.fromLTRB(4, 5, 10, 5),
     TranscriptLensSurface.desktop =>
       active
-          ? const EdgeInsets.fromLTRB(6, 16, 16, 16)
-          : const EdgeInsets.fromLTRB(6, 10, 16, 10),
+          ? const EdgeInsets.fromLTRB(12, 18, 16, 14)
+          : const EdgeInsets.fromLTRB(6, 9, 16, 9),
     TranscriptLensSurface.phone =>
       active
-          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
-          : const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 10)
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
   };
 
   double gutterTop({required bool active}) => switch (surface) {
     TranscriptLensSurface.desktop => active ? 7 : 5,
     TranscriptLensSurface.video => active ? 5 : 4,
-    TranscriptLensSurface.phone => active ? 22 : 8,
+    TranscriptLensSurface.phone => active ? 20 : 7,
   };
 
   double get alignedLineHeight => 1.32;

@@ -1,6 +1,10 @@
+import 'package:drift/native.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -10,6 +14,7 @@ import 'package:enjoy_player/features/player/application/loop_clip_export_availa
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_more_menu.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
+import 'package:enjoy_player/features/transcript/application/tap_reveal_hold_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
@@ -354,21 +359,93 @@ void main() {
     expect(zh.playbackRateTimes('1.0'), '1.0×');
   });
 
-  testWidgets('TranscriptPanel gates Highlights bar strictly to Listen lens', (
+  testWidgets(
+    'TranscriptPanel omits Listen header bar and places line counter on active card',
+    (tester) async {
+      final echoCtrl = _EchoCtrl();
+      const lines = [
+        TranscriptLine(text: 'Hello', startMs: 0, durationMs: 2000),
+        TranscriptLine(text: 'World', startMs: 2000, durationMs: 2000),
+      ];
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) =>
+                const Scaffold(body: TranscriptPanel(mediaId: 'm-gate')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...transcriptWordPracticeOffOverrides(),
+            echoModeProvider.overrideWith(() => echoCtrl),
+            transcriptBlurModeProvider.overrideWith(_BlurOff.new),
+            activeCueIndexProvider('m-gate').overrideWithValue(0),
+            displayPositionProvider.overrideWith(
+              (ref) => Stream.value(const Duration(milliseconds: 500)),
+            ),
+            playerIsPlayingProvider.overrideWith((ref) => Stream.value(false)),
+            transcriptLinesForMediaProvider('m-gate')
+                .overrideWith((ref) => Stream.value(lines)),
+            secondaryTranscriptLinesForMediaProvider('m-gate')
+                .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+            transcriptFetchStatusProvider('m-gate').overrideWith(
+              (ref) => const TranscriptFetchUiState(
+                status: TranscriptFetchStatus.idle,
+              ),
+            ),
+            videoRowForMediaProvider('m-gate')
+                .overrideWith((ref) async => null),
+            transcriptLineRecordingCountsProvider('m-gate')
+                .overrideWith((ref) => const <int, int>{}),
+          ],
+          child: MaterialApp.router(
+            theme: _theme(),
+            routerConfig: router,
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('transcript-highlights-segmented')),
+        findsNothing,
+      );
+      expect(find.text('1 / 2'), findsOneWidget);
+
+      echoCtrl.activate(
+        startLineIndex: 0,
+        endLineIndex: 0,
+        startTimeSeconds: 0,
+        endTimeSeconds: 2,
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('transcript-highlights-segmented')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('Dictate hint pill floats, dismisses on tap, and persists', (
     tester,
   ) async {
-    final echoCtrl = _EchoCtrl();
-    const lines = [
-      TranscriptLine(text: 'Hello', startMs: 0, durationMs: 2000),
-      TranscriptLine(text: 'World', startMs: 2000, durationMs: 2000),
-    ];
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    const lines = [TranscriptLine(text: 'Hello', startMs: 0, durationMs: 2000)];
     final router = GoRouter(
       initialLocation: '/',
       routes: [
         GoRoute(
           path: '/',
           builder: (_, _) =>
-              const Scaffold(body: TranscriptPanel(mediaId: 'm-gate')),
+              const Scaffold(body: TranscriptPanel(mediaId: 'm-dictate')),
         ),
       ],
     );
@@ -376,19 +453,25 @@ void main() {
       ProviderScope(
         overrides: [
           ...transcriptWordPracticeOffOverrides(),
-          echoModeProvider.overrideWith(() => echoCtrl),
-          transcriptBlurModeProvider.overrideWith(_BlurOff.new),
-          transcriptLinesForMediaProvider('m-gate')
+          deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+          transcriptBlurModeProvider.overrideWith(_BlurOn.new),
+          activeCueIndexProvider('m-dictate').overrideWithValue(0),
+          displayPositionProvider.overrideWith(
+            (ref) => Stream.value(const Duration(milliseconds: 500)),
+          ),
+          playerIsPlayingProvider.overrideWith((ref) => Stream.value(false)),
+          transcriptLinesForMediaProvider('m-dictate')
               .overrideWith((ref) => Stream.value(lines)),
-          secondaryTranscriptLinesForMediaProvider('m-gate')
+          secondaryTranscriptLinesForMediaProvider('m-dictate')
               .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
-          transcriptFetchStatusProvider('m-gate').overrideWith(
+          transcriptFetchStatusProvider('m-dictate').overrideWith(
             (ref) => const TranscriptFetchUiState(
               status: TranscriptFetchStatus.idle,
             ),
           ),
-          videoRowForMediaProvider('m-gate').overrideWith((ref) async => null),
-          transcriptLineRecordingCountsProvider('m-gate')
+          videoRowForMediaProvider('m-dictate')
+              .overrideWith((ref) async => null),
+          transcriptLineRecordingCountsProvider('m-dictate')
               .overrideWith((ref) => const <int, int>{}),
         ],
         child: MaterialApp.router(
@@ -401,23 +484,84 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const ValueKey('transcript-highlights-segmented')),
-      findsOneWidget,
-    );
-    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dictate-hint-pill')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dictate-hint-pill')));
+    await tester.pumpAndSettle();
 
-    echoCtrl.activate(
-      startLineIndex: 0,
-      endLineIndex: 0,
-      startTimeSeconds: 0,
-      endTimeSeconds: 2,
-    );
-    await tester.pump();
-
+    expect(find.byKey(const ValueKey('dictate-hint-pill')), findsNothing);
     expect(
-      find.byKey(const ValueKey('transcript-highlights-segmented')),
-      findsNothing,
+      await db.settingsDao.readSetting(
+        SettingsKeys.transcriptDictateHintDismissed,
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('Dictate hint pill auto-dismisses on first cue peek', (
+    tester,
+  ) async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    const lines = [TranscriptLine(text: 'Hello', startMs: 0, durationMs: 2000)];
+    final container = ProviderContainer(
+      overrides: [
+        ...transcriptWordPracticeOffOverrides(),
+        deviceGlobalAppDatabaseProvider.overrideWithValue(db),
+        transcriptBlurModeProvider.overrideWith(_BlurOn.new),
+        activeCueIndexProvider('m-peek').overrideWithValue(0),
+        displayPositionProvider.overrideWith(
+          (ref) => Stream.value(const Duration(milliseconds: 500)),
+        ),
+        playerIsPlayingProvider.overrideWith((ref) => Stream.value(false)),
+        transcriptLinesForMediaProvider('m-peek')
+            .overrideWith((ref) => Stream.value(lines)),
+        secondaryTranscriptLinesForMediaProvider('m-peek')
+            .overrideWith((ref) => Stream.value(const <TranscriptLine>[])),
+        transcriptFetchStatusProvider('m-peek').overrideWith(
+          (ref) =>
+              const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
+        ),
+        videoRowForMediaProvider('m-peek').overrideWith((ref) async => null),
+        transcriptLineRecordingCountsProvider('m-peek')
+            .overrideWith((ref) => const <int, int>{}),
+      ],
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) =>
+              const Scaffold(body: TranscriptPanel(mediaId: 'm-peek')),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: _theme(),
+          routerConfig: router,
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('dictate-hint-pill')), findsOneWidget);
+    container
+        .read(tapRevealHoldCtrlProvider('m-peek').notifier)
+        .setHold(cueId: 'cue-0', holdSeconds: 3);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('dictate-hint-pill')), findsNothing);
+    expect(
+      await db.settingsDao.readSetting(
+        SettingsKeys.transcriptDictateHintDismissed,
+      ),
+      isTrue,
     );
   });
 

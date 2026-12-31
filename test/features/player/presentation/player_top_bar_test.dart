@@ -99,12 +99,14 @@ Future<void> _pumpBar(
   WidgetTester tester, {
   double width = 360,
   String mediaType = 'video',
+  Locale locale = const Locale('en'),
+  double textScale = 1.0,
   List<Override> overrides = const [],
   AppDatabase? db,
 }) async {
   tester.view.physicalSize = width > 600
       ? const Size(1440, 900)
-      : const Size(1080, 2400);
+      : Size(width * 3, 2400);
   tester.view.devicePixelRatio = width > 600 ? 1.0 : 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -114,9 +116,15 @@ Future<void> _pumpBar(
         ...overrides,
       ],
       child: MaterialApp(
+        locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         scaffoldMessengerKey: appScaffoldMessengerKey,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child ?? const SizedBox.shrink(),
+        ),
         home: Scaffold(
           body: Align(
             alignment: Alignment.topCenter,
@@ -144,8 +152,20 @@ void main() {
 
     expect(find.text('Bar media'), findsNothing);
     expect(find.textContaining('Line 3 of 5'), findsNothing);
+    expect(find.byKey(const ValueKey('player-top-bar-highlights')), findsOne);
     expect(find.byKey(const ValueKey('player-top-bar-subtitles')), findsOne);
     expect(find.byKey(const ValueKey('player-top-bar-more')), findsOne);
+    expect(tester.getSize(find.byType(PlayerTopBar)).height, 44);
+    expect(
+      tester
+          .getCenter(find.byKey(const ValueKey('player-top-bar-highlights')))
+          .dx,
+      lessThan(
+        tester
+            .getCenter(find.byKey(const ValueKey('player-top-bar-subtitles')))
+            .dx,
+      ),
+    );
     expect(
       tester.getCenter(find.byKey(const ValueKey('player-top-bar-more'))).dx,
       greaterThan(
@@ -180,8 +200,20 @@ void main() {
   ) async {
     await _pumpBar(tester, width: 1200);
 
+    expect(find.byKey(const ValueKey('player-top-bar-highlights')), findsOne);
     expect(find.byKey(const ValueKey('player-top-bar-subtitles')), findsOne);
     expect(find.byKey(const ValueKey('player-top-bar-more')), findsOne);
+    expect(tester.getSize(find.byType(PlayerTopBar)).height, 52);
+    expect(
+      tester
+          .getCenter(find.byKey(const ValueKey('player-top-bar-highlights')))
+          .dx,
+      lessThan(
+        tester
+            .getCenter(find.byKey(const ValueKey('player-top-bar-subtitles')))
+            .dx,
+      ),
+    );
     expect(
       tester.getCenter(find.byKey(const ValueKey('player-top-bar-more'))).dx,
       greaterThan(
@@ -356,4 +388,33 @@ void main() {
     expect(find.byKey(const ValueKey('player-lens-dictate')), findsOne);
     expect(tester.takeException(), isNull);
   });
+
+  for (final locale in const [
+    Locale('en'),
+    Locale('zh'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('ar'),
+  ]) {
+    for (final width in const [320.0, 360.0]) {
+      for (final scale in const [1.0, 1.3]) {
+        testWidgets('phone top bar has zero overflow (${locale.languageCode}, '
+            '${width.toInt()}px, ${scale}x)', (tester) async {
+          await _pumpBar(
+            tester,
+            width: width,
+            locale: locale,
+            textScale: scale,
+          );
+
+          expect(
+            find.byKey(const ValueKey('player-top-bar-highlights')),
+            findsOneWidget,
+          );
+          expect(find.byKey(const ValueKey('player-lens-dictate')), findsOne);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
 }

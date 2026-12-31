@@ -1,9 +1,12 @@
+import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_availability.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_more_menu.dart';
+import 'package:enjoy_player/features/sync/application/recordings_for_target_provider.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
@@ -36,6 +39,8 @@ class _Session extends PlayerController {
 Future<(PlayerMoreMenuPanel, List<PlayerMenuChoice>)> _pump(
   WidgetTester tester, {
   required bool exportAvailable,
+  bool hasRecordings = false,
+  SharePracticePosterOpener? posterOpener,
 }) async {
   final choices = <PlayerMenuChoice>[];
   final panel = PlayerMoreMenuPanel(mediaId: _mediaId, onChoose: choices.add);
@@ -52,6 +57,24 @@ Future<(PlayerMoreMenuPanel, List<PlayerMenuChoice>)> _pump(
             .overrideWithValue(const TranscriptEnrichmentState.idle()),
         loopClipExportAvailableProvider(_mediaId)
             .overrideWith((ref) async => exportAvailable),
+        if (posterOpener != null)
+          sharePracticePosterOpenerProvider.overrideWithValue(posterOpener),
+        recordingTimingsForTargetProvider((
+          targetType: 'Audio',
+          targetId: _mediaId,
+        )).overrideWith(
+          (ref) => Stream.value(
+            hasRecordings
+                ? <RecordingTiming>[
+                    (
+                      referenceStart: 0,
+                      referenceDuration: 1000,
+                      createdAt: _epoch,
+                    ),
+                  ]
+                : const <RecordingTiming>[],
+          ),
+        ),
       ],
       child: MaterialApp(
         localizationsDelegates: appLocalizationsDelegates,
@@ -133,5 +156,28 @@ void main() {
 
     expect(find.byKey(const ValueKey('player-more-shortcuts')), findsNothing);
     expect(tester.getSize(find.byKey(_exportRowKey)).height, 44);
+  });
+
+  testWidgets('phone menu shows Share poster when recordings exist', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final (_, choices) = await _pump(
+      tester,
+      exportAvailable: false,
+      hasRecordings: true,
+      posterOpener: (_, _, {required mediaId}) async {},
+    );
+
+    expect(
+      find.byKey(const ValueKey('player-more-share-poster')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Share poster'));
+    await tester.pump();
+    expect(choices, hasLength(1));
   });
 }

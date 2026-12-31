@@ -101,10 +101,11 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
     final interactions = ref.read(playerInteractionsProvider);
     final showFullscreen = isDesktop && chrome.mediaType == 'video';
 
+    final phoneChrome = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     return Container(
       decoration: BoxDecoration(
         color: t.paper,
-        border: Border(top: BorderSide(color: t.line)),
+        border: phoneChrome ? null : Border(top: BorderSide(color: t.line)),
       ),
       child: SafeArea(
         top: false,
@@ -118,12 +119,21 @@ class _PlayerDockState extends ConsumerState<PlayerDock> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                  child: RepaintBoundary(child: SentenceRuler(chrome: chrome)),
+                  padding: phone
+                      ? const EdgeInsets.symmetric(horizontal: 16)
+                      : const EdgeInsets.symmetric(horizontal: 20),
+                  child: RepaintBoundary(
+                    child: SentenceRuler(
+                      chrome: chrome,
+                      verticalHitPadding: phone
+                          ? const EdgeInsets.only(top: 6, bottom: 2)
+                          : const EdgeInsets.only(top: 8, bottom: 4),
+                    ),
+                  ),
                 ),
                 Padding(
                   padding: phone
-                      ? const EdgeInsets.fromLTRB(12, 4, 12, 8)
+                      ? const EdgeInsets.fromLTRB(12, 0, 12, 8)
                       : const EdgeInsets.fromLTRB(20, 4, 20, 12),
                   child: AnimatedSwitcher(
                     duration: MediaQuery.disableAnimationsOf(context)

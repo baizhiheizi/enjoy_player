@@ -3679,6 +3679,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playerDictateHintHold => '길게 눌러 표시';
 
   @override
+  String get playerDictateHintDismiss => '힌트 닫기';
+
+  @override
   String playerDockPractisedLines(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

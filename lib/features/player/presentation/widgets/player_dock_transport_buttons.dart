@@ -111,10 +111,10 @@ class DockPlayButton extends StatelessWidget {
             shadows: t.shadowBrandButton,
           ),
           child: buffering
-              ? const LoadingIcon(size: 22, color: Colors.white)
+              ? const LoadingIcon(size: 20, color: Colors.white)
               : Icon(
                   playing ? EnjoyIcons.pause : EnjoyIcons.play,
-                  size: size * 0.4,
+                  size: phone ? 20 : size * 0.4,
                   color: Colors.white,
                 ),
         ),

@@ -82,6 +82,14 @@ abstract final class SettingsKeys {
     whenMissing: false,
   );
 
+  /// When `true`, the floating Dictate hint pill stays hidden.
+  /// Missing value ≡ shown.
+  static final transcriptDictateHintDismissed = SettingKey.flag(
+    name: 'transcript.dictateHintDismissed',
+    scope: SettingsScope.device,
+    whenMissing: false,
+  );
+
   /// ISO-8601 UTC timestamp of the last successful update feed check.
   static const updateLastCheckAt = SettingKey<DateTime?>(
     name: 'update.last_check_at',
@@ -318,6 +326,7 @@ abstract final class SettingsKeys {
     transcriptKaraokeHighlight,
     transcriptIpaOverlay,
     transcriptCleanTypeface,
+    transcriptDictateHintDismissed,
     updateLastCheckAt,
     updateSnoozeUntil,
     updateSnoozeVersion,

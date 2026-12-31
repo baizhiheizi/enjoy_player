@@ -99,4 +99,75 @@ void main() {
 
     expect(practiced, plain);
   });
+
+  testWidgets(
+    'active card is borderless with start-edge voice bar and counter',
+    (tester) async {
+      for (final locale in const [Locale('en'), Locale('ar')]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              transcriptBlurModeProvider.overrideWith(_BlurOff.new),
+              ...transcriptWordPracticeOffOverrides(),
+            ],
+            child: MaterialApp(
+              locale: locale,
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: 360,
+                    child: TranscriptLineTile(
+                      line: _line,
+                      lineIndex: 4,
+                      totalLines: 230,
+                      mediaId: 'test',
+                      secondaryText: null,
+                      isActive: true,
+                      inEcho: false,
+                      onTap: () {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('5 / 230'), findsOneWidget);
+        final barFinder = find.byKey(
+          const ValueKey('transcript-active-voice-bar'),
+        );
+        expect(barFinder, findsOneWidget);
+        final tileRect = tester.getRect(find.byType(TranscriptLineTile));
+        final barRect = tester.getRect(barFinder);
+        if (locale.languageCode == 'ar') {
+          expect(barRect.right, moreOrLessEquals(tileRect.right, epsilon: 1.0));
+        } else {
+          expect(barRect.left, moreOrLessEquals(tileRect.left, epsilon: 1.0));
+        }
+
+        final cardBox = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: find.byType(TranscriptLineTile),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .firstWhere(
+              (b) =>
+                  b.decoration is ShapeDecoration &&
+                  (b.decoration as ShapeDecoration).shape
+                      is RoundedSuperellipseBorder,
+            );
+        final shape =
+            (cardBox.decoration as ShapeDecoration).shape
+                as RoundedSuperellipseBorder;
+        expect(shape.side, BorderSide.none);
+      }
+    },
+  );
 }

@@ -52,16 +52,15 @@ class PlayerTopBar extends ConsumerWidget {
       height: phone ? null : t.playerTopBarHeight,
       decoration: BoxDecoration(
         color: t.paper,
-        border: Border(bottom: BorderSide(color: t.line)),
+        border: phone ? null : Border(bottom: BorderSide(color: t.line)),
       ),
-      padding: EdgeInsets.fromLTRB(phone ? 6 : 10, 0, phone ? 6 : 14, 0),
+      padding: EdgeInsets.fromLTRB(phone ? 4 : 10, 0, phone ? 4 : 14, 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < t.breakpointCompact) {
             return PlayerTopBarPhone(
               mediaId: mediaId,
               chrome: chrome,
-              echoActive: echoActive,
               echoEnabled: hasLines,
             );
           }
@@ -131,6 +130,13 @@ class PlayerTopBar extends ConsumerWidget {
                         labeled: true,
                       ),
                     if (showShare) const SizedBox(width: 4),
+                    PlayerTopBarHighlightsAction(
+                      mediaId: mediaId,
+                      enabled: hasLines,
+                      width: t.iconButtonSize,
+                      height: t.iconButtonSize,
+                    ),
+                    const SizedBox(width: 4),
                     PlayerTopBarSubtitlesAction(
                       mediaId: mediaId,
                       showLabel: showSubtitleLabel,

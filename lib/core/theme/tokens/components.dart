@@ -25,12 +25,12 @@ final class _ComponentTokens {
     iconButtonSizePhone: 44,
     segmentHeight: 38,
     playButtonSize: 60,
-    playButtonSizePhone: 56,
+    playButtonSizePhone: 44,
     recordButtonSize: 62,
-    recordButtonSizePhone: 56,
+    recordButtonSizePhone: 44,
     originalPillWidth: 150,
     originalPillHeight: 52,
-    originalButtonPhoneSize: 48,
+    originalButtonPhoneSize: 38,
   );
 
   /// Compact control height (toolbar buttons, chips).

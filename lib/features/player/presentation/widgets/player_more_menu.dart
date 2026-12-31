@@ -9,11 +9,13 @@ import 'dart:math' as math;
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/anchored_popover_route.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/data/db/dexie_target_type_provider.dart';
 import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_help_dialog.dart';
@@ -23,6 +25,7 @@ import 'package:enjoy_player/features/player/application/player_controller.dart'
 import 'package:enjoy_player/features/player/application/player_engine_capabilities_provider.dart';
 import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
 import 'package:enjoy_player/features/player/presentation/loop_clip_export_flow.dart';
+import 'package:enjoy_player/features/sync/application/recordings_for_target_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_actions.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
@@ -36,6 +39,7 @@ const double _menuWidth = 284;
 const double _menuRight = 14;
 const double _menuBottomMargin = 16;
 const double _menuMinHeight = 180;
+const double _phoneTopBarHeight = 44;
 
 /// Opens the More menu as a [PopupRoute] so a video surface parks under it.
 /// The chosen action runs against [context] once the menu has closed.
@@ -56,8 +60,10 @@ AnchoredPopoverRoute<PlayerMenuChoice> playerMoreMenuRoute(String mediaId) {
     alignment: AlignmentDirectional.topEnd,
     insets: (context) {
       final t = EnjoyThemeTokens.of(context);
+      final phone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+      final barHeight = phone ? _phoneTopBarHeight : t.playerTopBarHeight;
       return EdgeInsetsDirectional.only(
-        top: MediaQuery.paddingOf(context).top + t.playerTopBarHeight + 8,
+        top: MediaQuery.paddingOf(context).top + barHeight + 8,
         end: _menuRight,
       );
     },
@@ -97,7 +103,13 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
         : '';
     final youtubeLoginSupported =
         isYoutube && ref.watch(playerYoutubeLoginChromeSupportedProvider);
-    final topAnchor = mediaQuery.padding.top + t.playerTopBarHeight + 8;
+    final posterOpener = phone
+        ? ref.watch(sharePracticePosterOpenerProvider)
+        : null;
+    final hasRecordings =
+        phone && posterOpener != null && _hasRecordings(ref, mediaId);
+    final barHeight = phone ? _phoneTopBarHeight : t.playerTopBarHeight;
+    final topAnchor = mediaQuery.padding.top + barHeight + 8;
     final maxHeight = math.max(
       _menuMinHeight,
       mediaQuery.size.height -
@@ -204,6 +216,15 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
                         (context) => exportLoopAsClip(context, ref, mediaId),
                       ),
                     ),
+                    if (hasRecordings)
+                      PlayerMenuRow(
+                        key: const ValueKey('player-more-share-poster'),
+                        label: l10n.practicePosterShareAction,
+                        onTap: () => onChoose(
+                          (context) =>
+                              posterOpener(context, ref, mediaId: mediaId),
+                        ),
+                      ),
                     if (phone && isYoutube && youtubeVideoId.isNotEmpty)
                       PlayerMenuRow(
                         key: const ValueKey('player-more-youtube-browser'),
@@ -247,6 +268,28 @@ class PlayerMoreMenuPanel extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  bool _hasRecordings(WidgetRef ref, String id) {
+    final sessionInfo = ref.watch(
+      playerControllerProvider.select(
+        (s) => s != null
+            ? (mediaId: s.mediaId, dexieTargetType: s.dexieTargetType)
+            : null,
+      ),
+    );
+    final targetType = sessionInfo?.mediaId == id
+        ? sessionInfo!.dexieTargetType
+        : ref.watch(dexieTargetTypeForMediaProvider(id)).value;
+    if (targetType == null) return false;
+    return ref
+        .watch(
+          recordingTimingsForTargetProvider((
+            targetType: targetType,
+            targetId: id,
+          )),
+        )
+        .maybeWhen(data: (list) => list.isNotEmpty, orElse: () => false);
   }
 }
 

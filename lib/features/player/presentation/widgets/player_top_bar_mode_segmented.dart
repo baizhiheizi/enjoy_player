@@ -1,5 +1,5 @@
-/// The player top bar's Listen / Echo / Dictate segmented control, shared by
-/// the desktop row and the phone bar.
+/// The player top bar's borderless Listen / Echo / Dictate text tabs with a
+/// sliding bottom underline indicator, shared by desktop and phone layouts.
 library;
 
 import 'dart:async' show unawaited;
@@ -18,6 +18,9 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double _kUnderlineWidth = 16;
+const double _kUnderlineHeight = 2;
+
 bool echoModeShortcutVisible() => isDesktop;
 
 class PlayerTopBarModeSegmented extends ConsumerWidget {
@@ -35,13 +38,13 @@ class PlayerTopBarModeSegmented extends ConsumerWidget {
   /// Echo and Dictate need transcript lines; leaving them never does.
   final bool lensesEnabled;
 
-  /// Phone: label-only segments, no keycaps.
+  /// Phone: label-only tabs, no keycaps.
   final bool compact;
 
-  /// Desktop hides segment icons below 760px to preserve title space.
+  /// Desktop hides tab icons below 760px to preserve title space.
   final bool showIcons;
 
-  /// Desktop hides segment keycaps below 900px to preserve title space.
+  /// Desktop hides tab keycaps below 900px to preserve title space.
   final bool showKeycaps;
 
   @override
@@ -49,12 +52,11 @@ class PlayerTopBarModeSegmented extends ConsumerWidget {
     final t = EnjoyThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final tt = Theme.of(context).textTheme;
-    final light = Theme.of(context).brightness == Brightness.light;
     final icons = !compact && showIcons;
     final keycaps = !compact && showKeycaps && echoModeShortcutVisible();
     final instant = MediaQuery.disableAnimationsOf(context);
-    final thumbRadius = compact ? 11.0 : 10.0;
     final selectedIndex = PlayerLens.values.indexOf(lens).clamp(0, 2);
+    final indicatorColor = lens == PlayerLens.listen ? t.originalInk : t.youInk;
 
     void select(PlayerLens next) {
       if (next == lens) return;
@@ -72,47 +74,49 @@ class PlayerTopBarModeSegmented extends ConsumerWidget {
     }) {
       final selected = lens == value;
       final enabled = value == PlayerLens.listen || lensesEnabled || selected;
-      final fg = selected ? selectedFg : (enabled ? t.ink2 : t.ink3);
+      final fg = selected
+          ? selectedFg
+          : (enabled ? t.ink3 : t.ink3.withValues(alpha: 0.45));
       return Tooltip(
         message: tooltip ?? label,
         child: EnjoyPressable(
           key: ValueKey('player-lens-${value.name}'),
           onTap: enabled ? () => select(value) : null,
-          borderRadius: BorderRadius.circular(thumbRadius),
+          borderRadius: BorderRadius.circular(t.radiusControl),
           pressedScale: 0.97,
           showHoverWash: !selected,
           selected: selected,
           semanticsLabel: label,
           mouseCursor: selected ? SystemMouseCursors.basic : null,
           child: SizedBox(
-            height: compact ? 36 : 34,
+            height: compact ? 44 : 40,
             child: Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: compact ? 11 : 12,
-                end: compact ? 11 : (keycap != null && keycaps ? 10 : 14),
-              ),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icons) ...[
-                    Icon(icon, size: 17, color: fg),
-                    const SizedBox(width: 7),
+                    Icon(icon, size: 16, color: fg),
+                    const SizedBox(width: 6),
                   ],
                   Flexible(
                     child: Text(
                       label,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      overflow: TextOverflow.fade,
                       style: tt.labelMedium?.copyWith(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
+                        fontSize: compact ? 13.5 : 14,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
                         color: fg,
                       ),
                     ),
                   ),
                   if (keycap != null && keycaps) ...[
-                    const SizedBox(width: 7),
+                    const SizedBox(width: 6),
                     EnjoyKeycap(label: keycap),
                   ],
                 ],
@@ -123,42 +127,9 @@ class PlayerTopBarModeSegmented extends ConsumerWidget {
       );
     }
 
-    final track = Container(
-      padding: const EdgeInsets.all(3),
-      decoration: ShapeDecoration(
-        color: t.sunk,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(compact ? 14 : 13),
-          side: BorderSide(color: t.line.withValues(alpha: 0.6)),
-        ),
-      ),
+    return IntrinsicWidth(
       child: Stack(
         children: [
-          Positioned.fill(
-            child: AnimatedAlign(
-              duration: instant ? Duration.zero : t.motionMedium,
-              curve: EnjoyThemeTokens.emphasized,
-              alignment: AlignmentDirectional(-1 + selectedIndex.toDouble(), 0),
-              child: FractionallySizedBox(
-                widthFactor: 1 / 3,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: t.raised,
-                    shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(thumbRadius),
-                      side: BorderSide(
-                        color: light
-                            ? t.line.withValues(alpha: 0.7)
-                            : Colors.white.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    shadows: t.shadowLift,
-                  ),
-                ),
-              ),
-            ),
-          ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -202,10 +173,39 @@ class PlayerTopBarModeSegmented extends ConsumerWidget {
               ),
             ],
           ),
+          PositionedDirectional(
+            start: 0,
+            end: 0,
+            bottom: compact ? 6 : 4,
+            child: IgnorePointer(
+              child: AnimatedAlign(
+                duration: instant ? Duration.zero : t.motionMedium,
+                curve: EnjoyThemeTokens.emphasized,
+                alignment: AlignmentDirectional(
+                  -1 + selectedIndex.toDouble(),
+                  0,
+                ),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / 3,
+                  child: Center(
+                    child: AnimatedContainer(
+                      duration: instant ? Duration.zero : t.motionFast,
+                      width: _kUnderlineWidth,
+                      height: _kUnderlineHeight,
+                      decoration: BoxDecoration(
+                        color: indicatorColor,
+                        borderRadius: BorderRadius.circular(
+                          _kUnderlineHeight / 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
-
-    return IntrinsicWidth(child: track);
   }
 }

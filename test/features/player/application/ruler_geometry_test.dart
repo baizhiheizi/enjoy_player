@@ -105,4 +105,35 @@ void main() {
     }
     expect(xs.first, 0.0);
   });
+
+  test(
+    'highlightSpans default empty and participate in equality and hashCode',
+    () {
+      final empty = RulerGeometry.from(
+        lines: _lines,
+        echo: EchoState.inactive,
+        practicedCounts: const {},
+        durationSec: 12,
+      );
+      expect(empty.highlightSpans, isEmpty);
+
+      RulerGeometry withSpans(List<RulerHighlightSpan> spans) =>
+          RulerGeometry.from(
+            lines: _lines,
+            echo: EchoState.inactive,
+            practicedCounts: const {},
+            durationSec: 12,
+            highlightSpans: spans,
+          );
+
+      final a = withSpans(const [(start: 0.1, end: 0.3)]);
+      final b = withSpans(const [(start: 0.1, end: 0.3)]);
+      final c = withSpans(const [(start: 0.1, end: 0.4)]);
+
+      expect(a, equals(b));
+      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(c)));
+      expect(a, isNot(equals(empty)));
+    },
+  );
 }

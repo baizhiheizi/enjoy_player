@@ -1,6 +1,6 @@
-/// Sentence ruler (ADR-0093) — the dock's seek bar: original played track on
-/// sunk, a tick per transcript line, the Echo loop bracket in you, practiced
-/// dots over lines with takes, mono times, and an original thumb ring.
+/// Sentence ruler (ADR-0093) — the dock's seek bar: 3px rounded track with
+/// original played fill, sparse semantic overlays (highlight spans, Echo loop
+/// range in you, 3px practiced dots below), mono times, and a solid playhead.
 library;
 
 import 'dart:async';
@@ -31,11 +31,16 @@ const double _kThumbInset = 8.0;
 const String _kUnknownDurationLabel = '--:--';
 const double _kSemanticStepSeconds = 5.0;
 
-/// The dock's ruler row: mono elapsed · track · mono total, hit height 34.
+/// The dock's ruler row: mono elapsed · track · mono total, visual height 22.
 class SentenceRuler extends ConsumerStatefulWidget {
-  const SentenceRuler({required this.chrome, super.key});
+  const SentenceRuler({
+    required this.chrome,
+    this.verticalHitPadding = EdgeInsets.zero,
+    super.key,
+  });
 
   final PlaybackChrome chrome;
+  final EdgeInsets verticalHitPadding;
 
   @override
   ConsumerState<SentenceRuler> createState() => _SentenceRulerState();
@@ -234,7 +239,6 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
-    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
 
     final lines =
         ref
@@ -276,7 +280,7 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
       onEnter: (_) => _setHovered(true),
       onExit: (_) => _setHovered(false),
       child: SizedBox(
-        height: t.rulerHitHeight,
+        height: t.rulerHitHeight + widget.verticalHitPadding.vertical,
         child: Row(
           children: [
             ValueListenableBuilder<String>(
@@ -352,36 +356,39 @@ class _SentenceRulerState extends ConsumerState<SentenceRuler> {
                             )
                           : null,
                       onHorizontalDragEnd: canSeek ? (_) => _endDrag() : null,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _RulerProgressPainter(
-                                tokens: t,
-                                fraction: _fraction,
+                      child: Padding(
+                        padding: widget.verticalHitPadding,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _RulerProgressPainter(
+                                  tokens: t,
+                                  fraction: _fraction,
+                                ),
                               ),
                             ),
-                          ),
-                          RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _RulerTickPainter(
-                                tokens: t,
-                                geometry: geometry,
-                                tickStrokeWidth: compact ? 1.5 : 1.0,
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _RulerTickPainter(
+                                  tokens: t,
+                                  geometry: geometry,
+                                ),
                               ),
                             ),
-                          ),
-                          RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _RulerThumbPainter(
-                                tokens: t,
-                                fraction: _fraction,
-                                hovered: _hovered,
+                            RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _RulerThumbPainter(
+                                  tokens: t,
+                                  fraction: _fraction,
+                                  hovered: _hovered,
+                                  inEcho: echo.active,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   );

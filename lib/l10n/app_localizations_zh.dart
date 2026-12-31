@@ -3611,6 +3611,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerDictateHintHold => '长按可显示';
 
   @override
+  String get playerDictateHintDismiss => '收起提示';
+
+  @override
   String playerDockPractisedLines(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -120,7 +120,7 @@ final class _ElevationTokens {
     shadowLift: _shadowLift(light),
     shadowFloat: _shadowFloat(light),
     strokeLoopBracket: 2,
-    strokeRulerTrack: 4,
+    strokeRulerTrack: 3,
     shadowBrandButton: _shadowBrandButton(light),
     shadowRecordButton: _shadowRecordButton(light),
   );

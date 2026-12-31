@@ -268,20 +268,25 @@ void main() {
     ].map((o) => o.dx).toList();
     expect(xs, orderedEquals([...xs]..sort()));
     expect((record.dy - replay.dy).abs(), lessThan(1));
-    expect(tester.getSize(find.byType(DockRecordButton)).height, 56);
+    expect(tester.getSize(find.byType(DockRecordButton)).height, 44);
     expect(tester.takeException(), isNull);
   });
 
   for (final (name, echo, rec) in [
+    ('Listen', false, false),
     ('Echo', true, false),
     ('Recording', false, true),
   ]) {
-    testWidgets('phone $name dock fits at 360 width', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 800));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await pumpDock(tester, echoActive: echo, recording: rec);
-      expect(tester.takeException(), isNull);
-    });
+    for (final width in [320.0, 360.0]) {
+      testWidgets('phone $name dock fits at ${width.toInt()} width', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await pumpDock(tester, echoActive: echo, recording: rec);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 
   testWidgets('Recording dock shows Cancel and Stop', (tester) async {

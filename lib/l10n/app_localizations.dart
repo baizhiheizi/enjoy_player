@@ -6872,6 +6872,12 @@ abstract class AppLocalizations {
   /// **'Press and hold to show'**
   String get playerDictateHintHold;
 
+  /// Tooltip and accessibility label for dismissing the floating Dictate hint pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss hint'**
+  String get playerDictateHintDismiss;
+
   /// Dock readout under the line position in Listen.
   ///
   /// In en, this message translates to:
