@@ -17,8 +17,8 @@ import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/library/presentation/widgets/content_language_picker.dart';
 import 'package:enjoy_player/features/settings/presentation/language_preference_change_flow.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/language_choice_sheet.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
+import 'package:enjoy_player/core/theme/widgets/language_choice_sheet.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class AppearanceLanguageSectionBody extends ConsumerWidget {

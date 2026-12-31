@@ -12,7 +12,7 @@
 /// distinct query strings that must round-trip identically.
 library;
 
-import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

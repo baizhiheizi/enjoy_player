@@ -21,7 +21,7 @@ import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_top_controls.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
-import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 sealed class _CraftFeedItem {

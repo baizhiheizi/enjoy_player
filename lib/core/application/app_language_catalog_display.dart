@@ -1,9 +1,26 @@
 /// Display locale canonicalization and device-locale resolution.
 library;
 
-import 'package:enjoy_player/core/application/app_language_catalog_data.dart';
-import 'package:enjoy_player/core/application/language_descriptor.dart';
+import 'package:enjoy_player/domain/language_descriptor.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Default UI locale when none is stored and not overridden by profile.
+const Locale kAppDefaultDisplayLocale = Locale('zh', 'CN');
+
+/// Selectable app UI locales (Material [Locale] → BCP-47 via `localeToBcp47`)
+/// — descriptor rows carrying `display: true`, in table order (ADR-0090,
+/// ADR-0115).
+final List<Locale> kAppDisplayLocales = <Locale>[
+  for (final row in kLanguageDescriptorRows)
+    if (row.display) _localeForBcp47Tag(row.tag),
+];
+
+Locale _localeForBcp47Tag(String tag) {
+  final parts = splitLanguageTag(tag);
+  return parts.length >= 2
+      ? Locale(parts[0].toLowerCase(), parts[1].toUpperCase())
+      : Locale(parts[0].toLowerCase());
+}
 
 String localeToBcp47(Locale locale) => locale.toLanguageTag();
 

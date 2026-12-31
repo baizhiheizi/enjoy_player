@@ -7,6 +7,7 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
@@ -301,6 +302,15 @@ GooglePlayPurchaseDetails _playSubscription(
   )..pendingCompletePurchase = true;
 }
 
+final _creditsWalletHookOverride = creditsWalletHookProvider.overrideWith(
+  (ref) => (
+    invalidateSummary: () => ref.invalidate(creditsSummaryProvider),
+    fetchPermanentAvailable: () async =>
+        (await ref.read(creditsSummaryProvider.future)).permanentAvailable,
+    invalidatePackages: () {},
+  ),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -357,7 +367,10 @@ void main() {
       final client = _FakeStoreIapClient();
       addTearDown(client.dispose);
       final container = ProviderContainer(
-        overrides: [storeIapClientProvider.overrideWithValue(client)],
+        overrides: [
+          _creditsWalletHookOverride,
+          storeIapClientProvider.overrideWithValue(client),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -379,6 +392,7 @@ void main() {
       String? serverToken;
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(
             () => _SignedInAuthCtrl(
               const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -447,6 +461,7 @@ void main() {
       addTearDown(client.dispose);
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(
             () => _SignedInAuthCtrl(
               const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -502,6 +517,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(
             () => _SignedInAuthCtrl(
               const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -570,6 +586,7 @@ void main() {
       addTearDown(client.dispose);
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(
             () => _SignedInAuthCtrl(
               const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -624,6 +641,7 @@ void main() {
       addTearDown(client.dispose);
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(
             () => _SignedInAuthCtrl(
               const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -679,6 +697,7 @@ void main() {
         addTearDown(client.dispose);
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(
               () => _SignedInAuthCtrl(
                 const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -739,6 +758,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(() => authCtrl),
           subscriptionStatusProvider.overrideWith(
             (ref) async => const SubscriptionStatus(
@@ -800,6 +820,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(() => authCtrl),
           subscriptionStatusProvider.overrideWith(
             (ref) async => const SubscriptionStatus(
@@ -869,6 +890,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(() => authCtrl),
           subscriptionStatusProvider.overrideWith((ref) async {
             statusFetchCount++;
@@ -959,6 +981,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(
             () => _SignedInAuthCtrl(
               const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -1009,6 +1032,7 @@ void main() {
 
         final container = ProviderContainer(
           overrides: [
+            _creditsWalletHookOverride,
             authCtrlProvider.overrideWith(
               () => _SignedInAuthCtrl(
                 const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),
@@ -1061,6 +1085,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(() => authCtrl),
           subscriptionStatusProvider.overrideWith((ref) async {
             final auth = ref.watch(authCtrlProvider).value;
@@ -1108,6 +1133,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(() => authCtrl),
           subscriptionStatusProvider.overrideWith((ref) async {
             final auth = ref.watch(authCtrlProvider).value;
@@ -1185,6 +1211,7 @@ void main() {
       final container = ProviderContainer(
         retry: (_, _) => null,
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(() => authCtrl),
           subscriptionStatusProvider.overrideWith((ref) async {
             final auth = ref.watch(authCtrlProvider).value;
@@ -1295,6 +1322,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          _creditsWalletHookOverride,
           authCtrlProvider.overrideWith(
             () => _SignedInAuthCtrl(
               const UserProfile(id: '42', email: 'a@b.com', name: 'Test'),

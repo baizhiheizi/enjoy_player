@@ -9,7 +9,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_dropdown_field.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
+import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';

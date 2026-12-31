@@ -14,15 +14,13 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
-import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
-import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
-import 'package:enjoy_player/data/api/services/ai/media_highlights_api.dart';
-import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/domain/craft/craft_entry.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
 import 'package:enjoy_player/features/craft/application/craft_failure_mapper.dart';
 import 'package:enjoy_player/features/craft/application/craft_target_locale.dart';
-import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/transcript/application/highlight_craft_remix_service.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_failure_l10n.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/transcript/presentation/highlight_craft_remix_widgets.dart';
@@ -155,7 +153,7 @@ class _HighlightCraftRemixSheetState
 
     try {
       final stream = ref
-          .read(craftAiApiProvider)
+          .read(highlightCraftRemixServiceProvider)
           .streamCraftText(
             text: text,
             targetLanguage: targetLang,
@@ -239,10 +237,7 @@ class _HighlightCraftRemixSheetState
 
   Future<void> _persistEntry(CraftEntryModel entry) async {
     try {
-      await ref
-          .read(appDatabaseProvider)
-          .craftEntryDao
-          .insertRow(entry.toRow(serverUpdatedAt: entry.updatedAt));
+      await ref.read(highlightCraftRemixServiceProvider).persistEntry(entry);
     } on Object catch (e) {
       _log.fine('remix persist skipped: $e');
     }

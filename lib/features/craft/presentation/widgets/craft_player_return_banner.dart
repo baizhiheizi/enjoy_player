@@ -7,7 +7,7 @@ import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
-import 'package:enjoy_player/features/craft/domain/craft_route.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class CraftPlayerReturnBanner extends StatelessWidget {

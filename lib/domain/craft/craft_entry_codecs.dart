@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
-import 'package:enjoy_player/features/craft/domain/craft_entry_types.dart';
+import 'package:enjoy_player/domain/craft/craft_entry_types.dart';
 
 final _highlightsDecodeMemo = L1Store<String, List<CraftHighlight>>(
   capacity: 512,

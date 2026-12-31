@@ -11,7 +11,7 @@ library;
 import 'dart:convert';
 import 'dart:isolate';
 
-import 'package:enjoy_player/core/application/cjk_language.dart';
+import 'package:enjoy_player/domain/cjk_language.dart';
 import 'package:enjoy_player/features/ai/domain/models/tts_result.dart';
 
 /// One transcript segment: a chunk of text with audio timing.

@@ -5,7 +5,7 @@
 library;
 
 import 'package:drift/drift.dart';
-import 'package:enjoy_player/core/application/app_language_catalog_data.dart';
+import 'package:enjoy_player/domain/app_language_catalog_data.dart';
 
 /// Provides the single-row read/write methods the two media DAOs share.
 ///

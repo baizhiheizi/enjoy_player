@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
+import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 
 TranscriptLine _line({

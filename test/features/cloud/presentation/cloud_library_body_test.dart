@@ -207,6 +207,9 @@ void main() {
       appDatabaseProvider.overrideWithValue(db),
       authCtrlProvider.overrideWith(_SignedInAuthCtrl.new),
       playerControllerProvider.overrideWith(_NullPlayerController.new),
+      activePlaybackMediaIdProvider.overrideWith(
+        (ref) => ref.watch(playerControllerProvider.select((s) => s?.mediaId)),
+      ),
       cloudIndexRepositoryProvider.overrideWithValue(
         _FakeCloudIndexRepository(fakeAudios: audios, fakeVideos: videos),
       ),

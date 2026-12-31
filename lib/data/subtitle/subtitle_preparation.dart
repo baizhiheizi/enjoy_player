@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
-import 'bilingual_subtitle_splitter.dart';
+import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
+
 import 'subtitle_encoding.dart';
 import 'subtitle_parser.dart';
 

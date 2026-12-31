@@ -2,11 +2,11 @@
 library;
 
 import 'package:drift/drift.dart' show Value;
+import 'package:enjoy_player/data/api/mappers/media_row_mappers.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
+import 'package:enjoy_player/domain/media_kind.dart';
 import 'package:enjoy_player/features/cloud/domain/remote_library_item.dart';
-import 'package:enjoy_player/features/library/domain/media.dart';
-import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 
 class CloudAddToLibrary {
   CloudAddToLibrary(this._db);

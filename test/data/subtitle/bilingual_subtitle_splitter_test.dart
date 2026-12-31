@@ -1,5 +1,5 @@
-import 'package:enjoy_player/data/subtitle/ass_parser.dart';
-import 'package:enjoy_player/data/subtitle/bilingual_subtitle_splitter.dart';
+import 'package:enjoy_player/domain/subtitle/ass_parser.dart';
+import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 

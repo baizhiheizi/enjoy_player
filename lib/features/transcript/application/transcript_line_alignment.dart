@@ -1,7 +1,7 @@
 /// Aligns primary transcript cues with a secondary track for bilingual UI.
 library;
 
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
 

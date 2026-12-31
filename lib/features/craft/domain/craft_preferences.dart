@@ -1,7 +1,8 @@
 /// Remembered Craft options (voices, IPA display).
 library;
 
-import 'package:flutter/foundation.dart';
+import 'package:enjoy_player/core/utils/list_equality.dart';
+import 'package:meta/meta.dart';
 
 /// User's last-used Craft choices, persisted across sessions.
 ///

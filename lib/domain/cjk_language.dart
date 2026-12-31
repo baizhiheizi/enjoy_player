@@ -5,7 +5,7 @@
 /// See docs/features/craft.md (word-segmented transcript).
 library;
 
-import 'app_language_catalog.dart';
+import 'package:enjoy_player/domain/app_language_catalog.dart';
 
 /// Returns `true` when the primary language subtag of [languageTag] is
 /// `zh`, `ja`, or `ko` (after normalizing legacy aliases like `zho`/`jpn`/`kor`).

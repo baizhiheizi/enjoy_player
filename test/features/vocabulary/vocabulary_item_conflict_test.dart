@@ -1,4 +1,4 @@
-import 'package:enjoy_player/features/vocabulary/domain/vocabulary_item_conflict.dart';
+import 'package:enjoy_player/domain/vocabulary_item_conflict.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 VocabularyItemConflictSide _side({

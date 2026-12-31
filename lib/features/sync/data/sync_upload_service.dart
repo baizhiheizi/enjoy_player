@@ -13,7 +13,6 @@ import 'package:enjoy_player/data/api/services/video_api.dart';
 import 'package:enjoy_player/data/api/services/vocabulary_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/bulk_pk_rows_mixin.dart';
-import 'package:enjoy_player/features/craft/data/craft_audio_cloud_uploader.dart';
 import 'package:enjoy_player/features/sync/data/sync_serializers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_errors.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
@@ -21,6 +20,11 @@ import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 export 'package:enjoy_player/features/sync/domain/sync_errors.dart';
 
 final _log = logNamed('sync.upload');
+
+/// Narrow uploader contract so sync does not depend on the `craft` feature.
+abstract interface class CraftAudioBlobUploader {
+  Future<String?> uploadIfNeeded(AudioRow row);
+}
 
 /// Uploads local rows to the Enjoy API (metadata only), persisting the
 /// server-acked state back into Drift.
@@ -46,7 +50,7 @@ class SyncUploadService {
   final VideoApi _videoApi;
   final RecordingApi _recordingApi;
   final VocabularyApi _vocabularyApi;
-  final CraftAudioCloudUploader? _craftAudioCloudUploader;
+  final CraftAudioBlobUploader? _craftAudioCloudUploader;
   final CraftEntriesApi? _craftEntriesApi;
   final YoutubeTranscriptsClient? _youtubeTranscripts;
 

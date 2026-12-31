@@ -1,7 +1,7 @@
 /// Parsed YouTube URL result and source type definitions.
 library;
 
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 
 /// Result of parsing a user-provided YouTube URL or identifier.
 class ParsedYoutubeUrl {

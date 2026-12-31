@@ -18,7 +18,7 @@ import 'package:enjoy_player/features/dictation/presentation/dictation_panel.dar
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
-import 'package:enjoy_player/features/settings/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_controller.dart';
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';

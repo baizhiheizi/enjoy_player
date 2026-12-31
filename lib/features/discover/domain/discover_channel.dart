@@ -1,8 +1,8 @@
 /// Domain model for a subscribed or recommended YouTube source.
 library;
 
-import 'package:enjoy_player/core/application/app_language_catalog.dart';
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/domain/app_language_catalog.dart';
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 
 class DiscoverChannel {
   const DiscoverChannel({

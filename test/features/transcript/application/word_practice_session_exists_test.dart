@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/features/settings/application/ipa_overlay_settings.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 
 /// Counts how often the session provider's dependency was built, so a test

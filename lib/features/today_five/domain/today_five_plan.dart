@@ -4,7 +4,7 @@ library;
 import 'dart:convert';
 
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/domain/craft/craft_entry.dart';
 import 'package:enjoy_player/features/sample/domain/starter_sample.dart';
 
 const int kTodayFiveTotalTarget = 5;

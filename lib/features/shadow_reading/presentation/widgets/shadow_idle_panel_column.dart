@@ -8,7 +8,7 @@ import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_record_fab.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_reading_toolbar_row.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_takes_toolbar_actions.dart';
-import 'package:enjoy_player/features/share_poster/presentation/share_practice_poster_button.dart';
+import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 /// Vocabulary-embed idle layout: toolbar row (share, takes actions, record
@@ -74,7 +74,7 @@ class ShadowIdlePanelColumn extends ConsumerWidget {
           pitchTooltip: pitchContourTooltip,
           hasMediaPath: hasMedia,
           onPitchTap: onTogglePitch,
-          leadingShare: SharePracticePosterButton(
+          leadingShare: SharePracticePosterSlot(
             mediaId: mediaId,
             iconColor: scheme.onSurface,
           ),

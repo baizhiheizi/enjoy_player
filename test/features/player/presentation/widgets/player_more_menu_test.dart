@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/data/subtitle/transcript_display_readiness.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_availability.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';

@@ -1,29 +1,9 @@
 /// UI-facing media item (decoupled from persistence rows).
 library;
 
-enum MediaKind { audio, video }
+import 'package:enjoy_player/domain/media_kind.dart';
 
-extension MediaKindX on MediaKind {
-  String get storageValue => switch (this) {
-    MediaKind.audio => 'audio',
-    MediaKind.video => 'video',
-  };
-
-  /// Weapp / Dexie `TargetType` string (`Video` | `Audio`).
-  String get dexieTargetType => switch (this) {
-    MediaKind.video => 'Video',
-    MediaKind.audio => 'Audio',
-  };
-
-  static MediaKind fromStorage(String kind) {
-    switch (kind) {
-      case 'video':
-        return MediaKind.video;
-      default:
-        return MediaKind.audio;
-    }
-  }
-}
+export 'package:enjoy_player/domain/media_kind.dart';
 
 class Media {
   const Media({

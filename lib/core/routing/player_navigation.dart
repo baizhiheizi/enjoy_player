@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 
 /// Opens the expanded player for [mediaId] (session restore defaults).
 ///

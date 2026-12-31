@@ -26,8 +26,7 @@ mixin _CloudItemMembershipMixin<W extends ConsumerStatefulWidget>
         .select((asyncIds) => asyncIds.asData?.value.contains(cloudItem.id)),
   );
 
-  String? get playingMediaId =>
-      ref.watch(playerControllerProvider.select((s) => s?.mediaId));
+  String? get playingMediaId => ref.watch(activePlaybackMediaIdProvider);
 
   String? get heroArtworkMediaId {
     if (inLibrary != true) return null;

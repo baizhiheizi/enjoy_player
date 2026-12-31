@@ -29,7 +29,7 @@ import 'package:enjoy_player/features/auth/presentation/widgets/profile_form_act
 import 'package:enjoy_player/features/auth/presentation/widgets/signed_in_gate.dart';
 import 'package:enjoy_player/shell/profile/profile_hero_card.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/profile_identity_row.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class ProfileEditScreen extends ConsumerStatefulWidget {

@@ -38,10 +38,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart'
     show OnboardingController, onboardingControllerProvider;
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
-import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 
 /// Manual provider — same rationale as `mediaRegistryProvider` /
 /// `libraryHomeRecentsProvider` (riverpod_generator is not used for hand-written
@@ -109,19 +106,15 @@ class PracticeTipTrigger {
   void startEmptyTranscriptIfSettled({
     required String mediaId,
     required String routePath,
+    required bool? hasTranscript,
+    required bool fetchBlocked,
   }) {
-    final lines = _ref
-        .read(transcriptLinesForMediaProvider(mediaId))
-        .asData
-        ?.value;
-    if (lines == null) return;
-    if (lines.isNotEmpty) {
+    if (hasTranscript == null) return;
+    if (hasTranscript) {
       _controller.onTranscriptAvailable(mediaId).ignore();
       return;
     }
-    final fetchState = _ref.read(transcriptFetchStatusProvider(mediaId));
-    if (fetchState.status == TranscriptFetchStatus.loading ||
-        fetchState.status == TranscriptFetchStatus.error) {
+    if (fetchBlocked) {
       return;
     }
     final videoRow = _ref.read(videoRowForMediaProvider(mediaId)).asData?.value;

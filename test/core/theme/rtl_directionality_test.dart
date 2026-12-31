@@ -8,7 +8,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
 import 'package:enjoy_player/features/credits/domain/credits_usage_log.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_usage_log_views.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_more_menu.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_popover_route.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sections.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';

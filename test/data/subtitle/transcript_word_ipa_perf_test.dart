@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/data/subtitle/ipa_mapping.dart';
-import 'package:enjoy_player/data/subtitle/transcript_display_readiness.dart';
+import 'package:enjoy_player/domain/subtitle/ipa_mapping.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
-import 'package:enjoy_player/data/subtitle/transcript_word_ipa.dart';
+import 'package:enjoy_player/domain/subtitle/transcript_word_ipa.dart';
 
 /// A 35-word corpus of eSpeak phone chunks.
 const List<List<String>> _kCorpus = <List<String>>[

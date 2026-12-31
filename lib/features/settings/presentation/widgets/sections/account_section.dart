@@ -21,7 +21,7 @@ import 'package:enjoy_player/features/auth/presentation/subscription_tier_label.
 import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
 import 'package:enjoy_player/features/credits/application/todays_credits_provider.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/profile_identity.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/daily_credits_limit_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';

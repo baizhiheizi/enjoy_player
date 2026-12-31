@@ -5,13 +5,34 @@ import 'dart:typed_data';
 
 import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
 import 'package:enjoy_player/features/library/domain/media_thumbnail.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
 import 'package:enjoy_player/features/transcript/application/echo_region_bounds.dart';
-import 'package:enjoy_player/features/transcript/data/transcript_repository.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Application-layer loader keeping `appDatabaseProvider` out of presentation.
+final practicePosterDataLoaderProvider =
+    Provider<
+      Future<PracticePosterData?> Function({
+        required String mediaId,
+        EchoState? echo,
+        Uint8List? echoCoverBytes,
+      })
+    >(
+      (ref) =>
+          ({required mediaId, echo, echoCoverBytes}) => buildPracticePosterData(
+            db: ref.read(appDatabaseProvider),
+            transcriptRepo: ref.read(transcriptRepositoryProvider),
+            mediaId: mediaId,
+            echo: echo,
+            echoCoverBytes: echoCoverBytes,
+          ),
+    );
 
 Future<List<TranscriptLine>> primaryTranscriptLinesForMedia({
   required AppDatabase db,

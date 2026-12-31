@@ -1,7 +1,7 @@
 /// Prompts for BYOK translation (aligned with Enjoy worker shapes).
 library;
 
-import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/domain/app_language_catalog.dart';
 
 String buildTranslationSystemPrompt({
   required String sourceLanguage,

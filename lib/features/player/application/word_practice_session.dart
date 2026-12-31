@@ -7,7 +7,7 @@ import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:meta/meta.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'package:enjoy_player/features/settings/application/ipa_overlay_settings.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 
 part 'word_practice_session.g.dart';
 

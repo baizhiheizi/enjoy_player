@@ -14,7 +14,6 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
-import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
@@ -24,7 +23,6 @@ import 'package:enjoy_player/features/share_poster/application/practice_poster_e
 import 'package:enjoy_player/features/share_poster/application/practice_poster_export.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
 import 'package:enjoy_player/features/share_poster/presentation/practice_poster_widget.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 Future<void> showPracticePosterPreviewSheet(
@@ -82,9 +80,7 @@ class _PracticePosterPreviewSheetState
           session: session,
           mediaId: widget.mediaId,
         ),
-        buildPracticePosterData(
-          db: ref.read(appDatabaseProvider),
-          transcriptRepo: ref.read(transcriptRepositoryProvider),
+        ref.read(practicePosterDataLoaderProvider)(
           mediaId: widget.mediaId,
           echo: echo,
         ),

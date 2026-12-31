@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
 import 'package:enjoy_player/features/discover/data/youtube_feed_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/library/data/library_repository.dart';
 import 'package:http/http.dart' as http;
 

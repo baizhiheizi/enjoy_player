@@ -14,7 +14,7 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_refresh_indicator.dart';
 import 'package:enjoy_player/core/theme/widgets/error_state.dart';
-import 'package:enjoy_player/features/craft/domain/craft_route.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/features/speech_dna/application/speech_dna_providers.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_focus_card.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_history_section.dart';

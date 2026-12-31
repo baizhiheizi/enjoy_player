@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
-import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/domain/craft/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 
 import '../fixtures/test_api_client.dart';

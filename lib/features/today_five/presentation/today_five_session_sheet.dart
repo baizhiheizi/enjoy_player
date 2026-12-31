@@ -15,7 +15,7 @@ import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
-import 'package:enjoy_player/features/player/domain/player_launch_request.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/sample/presentation/starter_sample_actions.dart';
 import 'package:enjoy_player/features/today_five/application/today_five_blind_recall_recorder.dart';
 import 'package:enjoy_player/features/today_five/application/today_five_provider.dart';

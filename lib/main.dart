@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'app_composition_overrides.dart';
 import 'core/logging/log.dart';
 import 'core/logging/setup_logging.dart';
 import 'core/network/proxy/proxy_http_overrides.dart';
@@ -66,6 +67,7 @@ Future<void> main() async {
           ref.onDispose(proxyCoordinator.dispose);
           return proxyCoordinator;
         }),
+        ...buildAppCompositionOverrides(),
       ],
       child: child,
     ),

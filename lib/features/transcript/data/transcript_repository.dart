@@ -44,7 +44,7 @@ import '../../../data/subtitle/subtitle_parser.dart';
 
 import 'package:enjoy_player/domain/transcript_line.dart';
 
-import '../../../data/subtitle/subtitle_filename.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_filename.dart';
 
 import 'package:enjoy_player/core/media/playable_source.dart';
 

@@ -27,7 +27,7 @@ map every catalogued primary to that primary's first regional variant.
 ## Decision
 
 1. **ONE descriptor table** — `kLanguageDescriptorRows` in
-   [`lib/core/application/language_descriptor.dart`](../../lib/core/application/language_descriptor.dart):
+   [`lib/domain/language_descriptor.dart`](../../lib/domain/language_descriptor.dart):
    one const row per language carrying tag, static lookup label, and focus /
    native / pronounce membership. `azureAssessment` defaults to `true` (every
    row today is assessable; the flag is only written to *exclude* a row), so

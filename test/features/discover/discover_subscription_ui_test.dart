@@ -1,5 +1,5 @@
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_subscription_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';

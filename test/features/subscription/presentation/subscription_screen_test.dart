@@ -8,6 +8,7 @@ import 'package:enjoy_player/features/credits/application/credits_packages_provi
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
@@ -75,6 +76,15 @@ Widget _harness(
   return ProviderScope(
     overrides: [
       authCtrlProvider.overrideWith(authCtrlFactory ?? _SignedInAuthCtrl.new),
+      creditsWalletHookProvider.overrideWith(
+        (ref) => (
+          invalidateSummary: () => ref.invalidate(creditsSummaryProvider),
+          fetchPermanentAvailable: () async =>
+              (await ref.read(creditsSummaryProvider.future))
+                  .permanentAvailable,
+          invalidatePackages: () => ref.invalidate(creditsPackagesProvider),
+        ),
+      ),
       creditsPackagesProvider.overrideWith(
         (ref) async => const <CreditsPackage>[],
       ),

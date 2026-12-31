@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:enjoy_player/data/subtitle/ipa_mapping.dart';
+import 'package:enjoy_player/domain/subtitle/ipa_mapping.dart';
 
 /// Familiar-form expectations captured from the pre-optimization
 /// implementation.

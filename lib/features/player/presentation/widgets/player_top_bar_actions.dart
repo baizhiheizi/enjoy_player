@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:enjoy_player/features/share_poster/presentation/share_practice_poster_button.dart';
+import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/features/transcript/presentation/subtitle_track_picker_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
@@ -105,7 +105,7 @@ class PlayerTopBarShareAction extends StatelessWidget {
     final t = EnjoyThemeTokens.of(context);
     return IconTheme(
       data: IconThemeData(size: 18, color: t.ink2),
-      child: SharePracticePosterButton(mediaId: mediaId, labeled: labeled),
+      child: SharePracticePosterSlot(mediaId: mediaId, labeled: labeled),
     );
   }
 }

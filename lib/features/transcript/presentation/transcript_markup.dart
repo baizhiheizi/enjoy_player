@@ -4,8 +4,8 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:enjoy_player/core/utils/time_format.dart';
-import 'package:enjoy_player/data/subtitle/current_transcript_word.dart';
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 
 @visibleForTesting
 int transcriptPlainDerivationCount = 0;

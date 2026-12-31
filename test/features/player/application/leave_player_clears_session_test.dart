@@ -2,15 +2,11 @@ import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/leave_player_session.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
-import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
-import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../../fakes/fakes.dart';
 
 PlaybackSession _session() {
   final now = DateTime.utc(2026, 1, 1);
@@ -91,11 +87,7 @@ void main() {
         ProviderScope(
           overrides: [
             playerControllerProvider.overrideWith(() => controller),
-            vocabularyReviewSessionProvider.overrideWith(
-              () => FakeVocabularyReviewSession(
-                initial: const ReviewSessionState(queue: []),
-              ),
-            ),
+            practiceOwnsVideoStageProvider.overrideWithValue(false),
           ],
           child: MaterialApp(
             localizationsDelegates: appLocalizationsDelegates,
@@ -123,14 +115,7 @@ void main() {
         ProviderScope(
           overrides: [
             playerControllerProvider.overrideWith(() => controller),
-            vocabularyReviewSessionProvider.overrideWith(
-              () => FakeVocabularyReviewSession(
-                initial: const ReviewSessionState(
-                  queue: [],
-                  practicePhase: ReviewPracticePhase.clipReady,
-                ),
-              ),
-            ),
+            practiceOwnsVideoStageProvider.overrideWithValue(true),
           ],
           child: MaterialApp(
             theme: ThemeData(

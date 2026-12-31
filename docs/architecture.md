@@ -18,7 +18,7 @@ Shared cross-feature contracts live in `lib/core/` and `lib/data/`: [`EchoState`
 
 [`GoRouter`](../lib/core/routing/app_router.dart) gates signed-out users at sign-in and mounts signed-in app pages under [`RootShell`](../lib/shell/root_shell.dart). The shell shares navigation and the permanent player surface; the [`PlayerDock`](../lib/features/player/presentation/widgets/player_dock.dart) is transport for the player route only ([ADR-0082](decisions/0082-home-continue-no-mini-player.md)). Unknown routes render the localized [`NotFoundScreen`](../lib/core/routing/not_found_screen.dart). See [App UI](features/app-ui.md#navigation) for route chrome.
 
-Use [`openPlayerLaunch`](../lib/core/routing/player_navigation.dart) with a typed [`PlayerLaunchRequest`](../lib/features/player/domain/player_launch_request.dart): from a browse route it pushes so Back returns to the origin; from a player route it replaces so native stages do not stack. Vocabulary review can opt into `replacePlayerLaunch`.
+Use [`openPlayerLaunch`](../lib/core/routing/player_navigation.dart) with a typed [`PlayerLaunchRequest`](../lib/domain/player_launch_request.dart): from a browse route it pushes so Back returns to the origin; from a player route it replaces so native stages do not stack. Vocabulary review can opt into `replacePlayerLaunch`.
 
 ## Playback
 

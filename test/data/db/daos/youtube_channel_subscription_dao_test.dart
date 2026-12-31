@@ -1,6 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 YoutubeChannelSubscriptionRow _channel({

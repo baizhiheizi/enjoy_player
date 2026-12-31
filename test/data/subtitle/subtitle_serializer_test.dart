@@ -1,5 +1,5 @@
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
-import 'package:enjoy_player/data/subtitle/subtitle_serializer.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_serializer.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:flutter_test/flutter_test.dart';
 

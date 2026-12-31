@@ -11,7 +11,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selection_controls.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
-export 'package:enjoy_player/data/subtitle/subtitle_filename.dart';
+export 'package:enjoy_player/domain/subtitle/subtitle_filename.dart';
 
 /// Language choice for ASR generation. A null [language] requests auto-detect.
 final class AsrLanguageSelection {

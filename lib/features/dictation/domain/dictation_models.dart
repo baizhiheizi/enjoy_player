@@ -1,5 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:meta/meta.dart';
 
 enum DictationInputMode { voice, text }
 

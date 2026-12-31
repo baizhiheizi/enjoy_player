@@ -412,7 +412,7 @@ Cursor pagination: `updatedAfter` ISO timestamp.
 
 | Entity | Upload / download | Conflict |
 |--------|-------------------|----------|
-| `vocabularyItem` | Yes | Prefer newer SRS: compare `lastReviewedAt`, else higher `reviewsCount`; may keep local SRS while adopting newer server metadata (`resolveVocabularyItemConflict`, [lib/features/vocabulary/domain/vocabulary_item_conflict.dart](../../lib/features/vocabulary/domain/vocabulary_item_conflict.dart)) |
+| `vocabularyItem` | Yes | Prefer newer SRS: compare `lastReviewedAt`, else higher `reviewsCount`; may keep local SRS while adopting newer server metadata (`resolveVocabularyItemConflict`, [lib/domain/vocabulary_item_conflict.dart](../../lib/domain/vocabulary_item_conflict.dart)) |
 | `vocabularyContext` | Yes | Last-write-wins on `updatedAt` |
 | `vocabularyReview` | **Never** | Device-local undo history |
 

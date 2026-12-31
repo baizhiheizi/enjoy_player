@@ -1,7 +1,7 @@
 /// Unicode script and language-hint heuristics for bilingual subtitle splitting.
 library;
 
-import 'package:enjoy_player/data/subtitle/subtitle_markup_parser.dart';
+import 'package:enjoy_player/domain/subtitle/subtitle_markup_parser.dart';
 
 enum SubtitleScriptKind {
   latin,

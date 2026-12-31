@@ -13,14 +13,10 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:enjoy_player/data/db/app_database.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
-import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 
 /// Records every [OnboardingController] entry point the module can reach,
 /// without touching progress persistence or ShowcaseView.
@@ -53,10 +49,6 @@ class _RecordingOnboardingCtrl extends OnboardingController {
     transcriptsMarkedAvailable.add(mediaId);
   }
 }
-
-const _lines = <TranscriptLine>[
-  TranscriptLine(text: 'hello', startMs: 0, durationMs: 900),
-];
 
 VideoRow _youtubeRow(String id) {
   final now = DateTime(2026, 1, 1);
@@ -213,18 +205,15 @@ void main() {
 
   group('startEmptyTranscriptIfSettled gates', () {
     test('gives up while the lines query is unresolved', () {
-      final container = _container(
-        extra: [
-          transcriptLinesForMediaProvider('m1')
-              .overrideWithValue(const AsyncValue.loading()),
-        ],
-      );
+      final container = _container();
 
       container
           .read(practiceTipTriggerProvider)
           .startEmptyTranscriptIfSettled(
             mediaId: 'm1',
             routePath: '/player/m1',
+            hasTranscript: null,
+            fetchBlocked: false,
           );
 
       final ctrl = _ctrlOf(container);
@@ -233,18 +222,15 @@ void main() {
     });
 
     test('marks the transcript available when lines exist', () {
-      final container = _container(
-        extra: [
-          transcriptLinesForMediaProvider('m1')
-              .overrideWithValue(const AsyncValue.data(_lines)),
-        ],
-      );
+      final container = _container();
 
       container
           .read(practiceTipTriggerProvider)
           .startEmptyTranscriptIfSettled(
             mediaId: 'm1',
             routePath: '/player/m1',
+            hasTranscript: true,
+            fetchBlocked: false,
           );
 
       final ctrl = _ctrlOf(container);
@@ -253,42 +239,30 @@ void main() {
     });
 
     test('aborts while the fetch status is loading', () {
-      final container = _container(
-        extra: [
-          transcriptLinesForMediaProvider('m1')
-              .overrideWithValue(const AsyncValue.data([])),
-          transcriptFetchStatusProvider('m1').overrideWithValue(
-            const TranscriptFetchUiState(status: TranscriptFetchStatus.loading),
-          ),
-        ],
-      );
+      final container = _container();
 
       container
           .read(practiceTipTriggerProvider)
           .startEmptyTranscriptIfSettled(
             mediaId: 'm1',
             routePath: '/player/m1',
+            hasTranscript: false,
+            fetchBlocked: true,
           );
 
       expect(_ctrlOf(container).emptyTranscriptCtxs, isEmpty);
     });
 
     test('aborts when the fetch status is error', () {
-      final container = _container(
-        extra: [
-          transcriptLinesForMediaProvider('m1')
-              .overrideWithValue(const AsyncValue.data([])),
-          transcriptFetchStatusProvider('m1').overrideWithValue(
-            const TranscriptFetchUiState(status: TranscriptFetchStatus.error),
-          ),
-        ],
-      );
+      final container = _container();
 
       container
           .read(practiceTipTriggerProvider)
           .startEmptyTranscriptIfSettled(
             mediaId: 'm1',
             routePath: '/player/m1',
+            hasTranscript: false,
+            fetchBlocked: true,
           );
 
       expect(_ctrlOf(container).emptyTranscriptCtxs, isEmpty);
@@ -297,11 +271,6 @@ void main() {
     test('starts the local empty-transcript tip when settled', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider('m1')
-              .overrideWithValue(const AsyncValue.data([])),
-          transcriptFetchStatusProvider('m1').overrideWithValue(
-            const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
-          ),
           videoRowForMediaProvider('m1')
               .overrideWithValue(const AsyncValue.data(null)),
         ],
@@ -312,6 +281,8 @@ void main() {
           .startEmptyTranscriptIfSettled(
             mediaId: 'm1',
             routePath: '/player/m1',
+            hasTranscript: false,
+            fetchBlocked: false,
           );
 
       final ctx = _ctrlOf(container).emptyTranscriptCtxs.single;
@@ -324,11 +295,6 @@ void main() {
     test('starts the youtube variant for youtube media', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider('m1')
-              .overrideWithValue(const AsyncValue.data([])),
-          transcriptFetchStatusProvider('m1').overrideWithValue(
-            const TranscriptFetchUiState(status: TranscriptFetchStatus.empty),
-          ),
           videoRowForMediaProvider('m1')
               .overrideWithValue(AsyncValue.data(_youtubeRow('m1'))),
         ],
@@ -339,6 +305,8 @@ void main() {
           .startEmptyTranscriptIfSettled(
             mediaId: 'm1',
             routePath: '/player/m1',
+            hasTranscript: false,
+            fetchBlocked: false,
           );
 
       expect(_ctrlOf(container).emptyTranscriptCtxs.single.isYoutube, isTrue);
@@ -347,11 +315,6 @@ void main() {
     test('an unresolved video row resolves to the local variant', () {
       final container = _container(
         extra: [
-          transcriptLinesForMediaProvider('m1')
-              .overrideWithValue(const AsyncValue.data([])),
-          transcriptFetchStatusProvider('m1').overrideWithValue(
-            const TranscriptFetchUiState(status: TranscriptFetchStatus.idle),
-          ),
           videoRowForMediaProvider('m1')
               .overrideWithValue(const AsyncValue.loading()),
         ],
@@ -362,6 +325,8 @@ void main() {
           .startEmptyTranscriptIfSettled(
             mediaId: 'm1',
             routePath: '/player/m1',
+            hasTranscript: false,
+            fetchBlocked: false,
           );
 
       expect(_ctrlOf(container).emptyTranscriptCtxs.single.isYoutube, isFalse);

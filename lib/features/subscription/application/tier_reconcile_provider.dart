@@ -15,7 +15,7 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
-import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
@@ -139,7 +139,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     required bool isSubscription,
   }) async {
     if (!isSubscription) {
-      ref.invalidate(creditsSummaryProvider);
+      ref.read(creditsWalletHookProvider)?.invalidateSummary();
       await reconcile();
       return;
     }
@@ -155,7 +155,7 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
       if (confirmed == null) {
         ref.invalidate(subscriptionStatusProvider);
       }
-      ref.invalidate(creditsSummaryProvider);
+      ref.read(creditsWalletHookProvider)?.invalidateSummary();
       keepSuppression =
           wasFree && ref.read(currentTierProvider) != SubscriptionTier.free;
     } finally {
@@ -265,8 +265,9 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
   Analytics get _analytics => ref.read(analyticsProvider);
 
   Future<void> _refreshOnce() async {
+    final creditsHook = ref.read(creditsWalletHookProvider);
     ref.invalidate(subscriptionStatusProvider);
-    ref.invalidate(creditsSummaryProvider);
+    creditsHook?.invalidateSummary();
     await Future.wait([
       _guarded(
         'reconcile: status fetch failed',
@@ -276,10 +277,11 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
         'reconcile: profile refresh failed',
         () => ref.read(authCtrlProvider.notifier).refreshProfile(),
       ),
-      _guarded(
-        'reconcile: credits summary fetch failed',
-        () => ref.read(creditsSummaryProvider.future),
-      ),
+      if (creditsHook != null)
+        _guarded(
+          'reconcile: credits summary fetch failed',
+          creditsHook.fetchPermanentAvailable,
+        ),
     ]);
   }
 
@@ -349,18 +351,20 @@ class TierReconcileCtrl extends _$TierReconcileCtrl {
     epoch: epoch,
     probe: _pollPackageOnce,
     invalidateCurrent: () {
-      ref.invalidate(creditsSummaryProvider);
+      ref.read(creditsWalletHookProvider)?.invalidateSummary();
     },
     timeoutLog:
         'eager package reconcile timed out; background refresh will retry',
   );
 
   Future<bool> _pollPackageOnce() async {
+    final creditsHook = ref.read(creditsWalletHookProvider);
+    if (creditsHook == null) return false;
     var confirmed = false;
     try {
-      final summary = await ref.read(creditsSummaryProvider.future);
+      final permanent = await creditsHook.fetchPermanentAvailable();
       if (!ref.mounted) return false;
-      confirmed = _pending.confirmPackageBalance(summary.permanentAvailable);
+      confirmed = _pending.confirmPackageBalance(permanent);
     } catch (e, st) {
       _log.warning('eager package reconcile: summary fetch failed', e, st);
     }

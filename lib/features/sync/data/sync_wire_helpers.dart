@@ -5,17 +5,12 @@ import 'dart:convert';
 
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/api/mappers/media_row_mappers.dart';
+
+export 'package:enjoy_player/data/api/mappers/media_row_mappers.dart'
+    show durationSecondsFromJson, parseIsoDate, requireIsoDate;
 
 final _log = logNamed('sync.serializers');
-
-DateTime? parseIsoDate(Object? value) {
-  if (value == null) return null;
-  if (value is DateTime) return value;
-  return DateTime.tryParse(value.toString());
-}
-
-DateTime requireIsoDate(Object? value, DateTime fallback) =>
-    parseIsoDate(value) ?? fallback;
 
 /// Newest `updatedAt` in a downloaded page, as a UTC ISO cursor value; null
 /// when no row carries a parseable timestamp, so the caller keeps the
@@ -63,13 +58,6 @@ Future<Object?> jsonValueFromTextGated(String? text) async {
   } on FormatException {
     return null;
   }
-}
-
-int durationSecondsFromJson(Map<String, dynamic> json) {
-  final v = json['durationSeconds'] ?? json['duration'];
-  if (v is int) return v;
-  if (v is num) return v.round();
-  return 0;
 }
 
 Map<String, dynamic> unwrapEntity(Map<String, dynamic> response, String key) {

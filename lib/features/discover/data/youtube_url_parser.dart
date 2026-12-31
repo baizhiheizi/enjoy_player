@@ -1,7 +1,7 @@
 /// Pure URL validation and canonical ID extraction for YouTube sources.
 library;
 
-import 'package:enjoy_player/data/db/youtube_subscription_source.dart';
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/domain/youtube_source.dart';
 
 /// Validates user-provided YouTube URLs or identifiers and constructs

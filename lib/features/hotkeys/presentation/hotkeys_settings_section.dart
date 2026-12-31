@@ -19,8 +19,8 @@ import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_description.d
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_filter.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/widgets/hotkey_row.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/widgets/kbd_chip.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/settings_row.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/settings_search_field.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_search_input.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 
 class HotkeysSettingsSection extends ConsumerStatefulWidget {

@@ -1,7 +1,8 @@
 /// Domain models for live sync queue status snapshots.
 library;
 
-import 'package:flutter/foundation.dart' show immutable, listEquals;
+import 'package:enjoy_player/core/utils/list_equality.dart';
+import 'package:meta/meta.dart' show immutable;
 
 /// Pure domain projection of a queued sync row for status presentation.
 @immutable
