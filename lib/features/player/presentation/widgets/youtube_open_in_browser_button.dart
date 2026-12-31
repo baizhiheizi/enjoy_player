@@ -1,13 +1,12 @@
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class YoutubeOpenInBrowserButton extends ConsumerWidget {
   const YoutubeOpenInBrowserButton({super.key});

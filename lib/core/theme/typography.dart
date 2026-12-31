@@ -14,10 +14,9 @@
 /// Noto Naskh Arabic families are the Arabic fallbacks on every platform.
 library;
 
+import 'package:enjoy_player/core/theme/transcript_typography_tokens.dart';
+import 'package:enjoy_player/core/theme/typography_fallbacks.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'transcript_typography_tokens.dart';
-import 'typography_fallbacks.dart';
 
 export 'transcript_typography_tokens.dart';
 export 'typography_fallbacks.dart'

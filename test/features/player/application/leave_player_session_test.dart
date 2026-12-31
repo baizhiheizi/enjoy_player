@@ -24,14 +24,16 @@ class _RecordingPlayerController extends PlayerController {
   _RecordingPlayerController(this._session);
 
   PlaybackSession? _session;
-  var clearCalls = 0;
+  var _clearCalls = 0;
+
+  int clearCalls() => _clearCalls;
 
   @override
   PlaybackSession? build() => _session;
 
   @override
   Future<void> clear({bool keepVideoSurface = false}) async {
-    clearCalls++;
+    _clearCalls++;
     _session = null;
     state = null;
   }
@@ -57,7 +59,7 @@ void main() {
       addTearDown(container.dispose);
 
       await container.read(_clearLiveSessionProbe)();
-      expect(controller.clearCalls, 1);
+      expect(controller.clearCalls(), 1);
     });
 
     testWidgets('skips a cleared session', (tester) async {
@@ -71,7 +73,7 @@ void main() {
       addTearDown(container.dispose);
 
       await container.read(_clearLiveSessionProbe)();
-      expect(controller.clearCalls, 0);
+      expect(controller.clearCalls(), 0);
     });
   });
 }

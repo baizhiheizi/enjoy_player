@@ -1,26 +1,23 @@
 /// Horizontal channel filter: All, subscribed avatars, Manage entry.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
-
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/features/discover/application/discover_providers.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_channel_avatar.dart';
+import 'package:enjoy_player/features/discover/presentation/discover_horizontal_strip.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_manage_channels.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'discover_horizontal_strip.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DiscoverChannelFilterStrip extends ConsumerWidget {
   const DiscoverChannelFilterStrip({super.key});

@@ -6,8 +6,6 @@
 /// `ai_api_providers.dart` so this file only lists the public API.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/api/services/credits_packages_api.dart';
@@ -18,6 +16,7 @@ import 'package:enjoy_player/data/api/services/stats_api.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/data/api/services/transcript_api.dart';
 import 'package:enjoy_player/data/api/services/user_api.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'api_providers.g.dart';
 

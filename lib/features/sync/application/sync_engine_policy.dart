@@ -4,11 +4,10 @@ library;
 import 'dart:async' show TimeoutException;
 import 'dart:io' show SocketException;
 
-import 'package:http/http.dart' as http;
-
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/domain/sync_errors.dart';
+import 'package:http/http.dart' as http;
 
 enum SyncFailureKind {
   /// Offline / transport failure — pause drain without incrementing `retryCount`.

@@ -1,8 +1,6 @@
 /// Dismissible error banner above the Craft feed, wrapping [CraftInlineFailure].
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -10,6 +8,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftFailureBanner extends StatelessWidget {
   const CraftFailureBanner({

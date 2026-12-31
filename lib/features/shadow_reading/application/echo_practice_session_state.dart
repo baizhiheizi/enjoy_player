@@ -2,12 +2,11 @@
 /// `EchoPracticeSession`.
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:meta/meta.dart';
 
 String shortEchoSaveError(Object e) {
   final s = collapseWhitespace(e.toString());

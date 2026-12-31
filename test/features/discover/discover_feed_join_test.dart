@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/application/discover_feed_join.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
-import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 FeedEntry entry(String videoId) => FeedEntry(
   videoId: videoId,

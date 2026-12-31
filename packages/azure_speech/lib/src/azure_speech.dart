@@ -2,17 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 
+import 'package:azure_speech/src/azure_speech_assessment_outcome.dart';
+import 'package:azure_speech/src/azure_speech_exception.dart';
+import 'package:azure_speech/src/azure_speech_params.dart';
+import 'package:azure_speech/src/azure_speech_synthesis_outcome.dart';
+import 'package:azure_speech/src/azure_speech_synthesis_params.dart';
+import 'package:azure_speech/src/azure_speech_transcription_outcome.dart';
+import 'package:azure_speech/src/azure_speech_transcription_params.dart';
+import 'package:azure_speech/src/models.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
-
-import 'azure_speech_assessment_outcome.dart';
-import 'azure_speech_exception.dart';
-import 'azure_speech_params.dart';
-import 'azure_speech_synthesis_outcome.dart';
-import 'azure_speech_synthesis_params.dart';
-import 'azure_speech_transcription_outcome.dart';
-import 'azure_speech_transcription_params.dart';
-import 'models.dart';
 
 const int kAzureIsolateDecodeThreshold = 16 * 1024;
 

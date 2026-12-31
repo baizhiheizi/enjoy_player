@@ -1,8 +1,8 @@
 /// Canonical App Store and Google Play product catalog identifiers.
 library;
 
-import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
+import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 
 class IapSubscriptionSku {
   const IapSubscriptionSku({

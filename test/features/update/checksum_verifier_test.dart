@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/update/data/checksum_verifier.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('normalizeSha256Hex rejects invalid hex', () {

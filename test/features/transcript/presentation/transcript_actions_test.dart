@@ -1,8 +1,5 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
@@ -10,11 +7,13 @@ import 'package:enjoy_player/features/transcript/application/all_transcripts_pro
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _mediaId = 'actions-media';
 final _epoch = DateTime.utc(2026);

@@ -2,9 +2,8 @@
 library;
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
+import 'package:material_ui/material_ui.dart';
 
 class YoutubeVideoPoster extends StatefulWidget {
   const YoutubeVideoPoster({

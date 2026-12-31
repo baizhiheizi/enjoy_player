@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
@@ -14,15 +16,13 @@ import 'package:enjoy_player/features/library/presentation/library_actions.dart'
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../fakes/fakes.dart';
 
@@ -79,14 +79,16 @@ class _PatchingPlayerController extends PlayerController {
   _PatchingPlayerController(this._session);
   final PlaybackSession _session;
 
-  int patchCalls = 0;
+  int _patchCalls = 0;
+
+  int patchCalls() => _patchCalls;
 
   @override
   PlaybackSession? build() => _session;
 
   @override
   void applySessionPatch(PlaybackSession patched) {
-    patchCalls++;
+    _patchCalls++;
   }
 }
 
@@ -177,7 +179,7 @@ List<Override> _overrides({
     }
     return _NoSessionPlayerController();
   }),
-  appPreferencesCtrlProvider.overrideWith(() => FakeAppPreferencesCtrl()),
+  appPreferencesCtrlProvider.overrideWith(FakeAppPreferencesCtrl.new),
 ];
 
 Widget _wrap({
@@ -462,7 +464,7 @@ void main() {
 
         expect(repo.updateCalls, 1);
         expect(repo.lastUpdatedLanguage, 'en-US');
-        expect(controller.patchCalls, 1);
+        expect(controller.patchCalls(), 1);
         expect(tester.takeException(), isNull);
       },
     );

@@ -19,7 +19,7 @@ class PlayerSurfaceOverlayCoordinator extends Notifier<Set<Object>> {
   Set<Object> build() => const <Object>{};
 
   /// Whether the host should ignore the attached target and park off-screen.
-  bool get shouldPark => state.isNotEmpty;
+  bool shouldPark() => state.isNotEmpty;
 
   /// Acquire a hold while an overlay is visible. Call [release] with the same
   /// token when the overlay closes.

@@ -3,10 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -19,6 +15,9 @@ import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
 import 'package:enjoy_player/features/speech_dna/application/speech_dna_providers.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_score_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SpeechDnaProfileEntryCard extends StatelessWidget {
   const SpeechDnaProfileEntryCard({super.key});

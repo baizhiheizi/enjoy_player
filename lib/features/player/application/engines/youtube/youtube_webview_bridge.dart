@@ -6,9 +6,8 @@ library;
 import 'dart:convert';
 
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-
-import 'youtube_js_channel.dart';
 
 export 'youtube_webview_settings.dart';
 

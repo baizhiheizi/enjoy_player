@@ -1,9 +1,8 @@
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _harness(Widget child, {double width = 320}) {
   final scheme = ColorScheme.fromSeed(

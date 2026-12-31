@@ -9,10 +9,9 @@
 /// existing child Keys to indices when the data list reorders.
 library;
 
+import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:enjoy_player/core/utils/sliver_key_index.dart';
 
 void main() {
   group('findSliverIndexByPrefixedId', () {

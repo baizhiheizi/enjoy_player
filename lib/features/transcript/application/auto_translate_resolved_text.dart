@@ -5,8 +5,8 @@
 library;
 
 import 'package:enjoy_player/domain/transcript_line.dart';
-import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_alignment.dart';
+import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 
 ({String? secondaryText, bool canRetranslate, bool isFailed, bool isInFlight})
 resolveAutoTranslateTextForDisplay({

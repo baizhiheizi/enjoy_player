@@ -1,19 +1,23 @@
-import 'package:enjoy_player/core/echo/echo_region_key.dart';
-
 import 'dart:io';
 
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:drift/native.dart';
 import 'package:enjoy_player/core/audio/mic_recorder.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/media_analysis_input_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
+import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/player/domain/player_settings.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/transport/sentence_ruler.dart';
@@ -24,23 +28,18 @@ import 'package:enjoy_player/features/shadow_reading/application/shadow_take_pro
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_store.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/shadow_reading_panel.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-import 'package:material_ui/material_ui.dart' hide RepeatMode;
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
-import 'package:enjoy_player/features/player/domain/player_settings.dart';
-import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' hide RepeatMode;
 
-import '../../../../helpers/temp_dir_cleanup.dart';
 import '../../../../fakes/fakes.dart';
+import '../../../../helpers/temp_dir_cleanup.dart';
 
 class _TestTakeStoreFactory extends ShadowTakeStoreFactory {
   _TestTakeStoreFactory({

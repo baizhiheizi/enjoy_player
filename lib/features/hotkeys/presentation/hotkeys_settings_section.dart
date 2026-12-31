@@ -1,9 +1,6 @@
 /// Settings rows for customizing shortcuts (Drift-backed via [HotkeysCtrl]).
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -12,6 +9,8 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
+import 'package:enjoy_player/core/theme/widgets/settings_search_input.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_capture_dialog.dart';
@@ -19,9 +18,9 @@ import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_description.d
 import 'package:enjoy_player/features/hotkeys/presentation/hotkeys_filter.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/widgets/hotkey_row.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/widgets/kbd_chip.dart';
-import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
-import 'package:enjoy_player/core/theme/widgets/settings_search_input.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HotkeysSettingsSection extends ConsumerStatefulWidget {
   const HotkeysSettingsSection({this.header, this.padding, super.key});

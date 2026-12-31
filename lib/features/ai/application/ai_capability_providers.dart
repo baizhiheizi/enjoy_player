@@ -1,19 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/features/ai/application/ai_modality_config_controller.dart';
-import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_asr_azure_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_asr_openai_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_assessment_azure_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_dictionary_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_llm_capability.dart';
+import 'package:enjoy_player/features/ai/data/byok/byok_translation_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_tts_azure_capability.dart';
 import 'package:enjoy_player/features/ai/data/byok/byok_tts_openai_capability.dart';
-import 'package:enjoy_player/features/ai/data/byok/byok_translation_capability.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_asr_capability.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_assessment_capability.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_contextual_translation_capability.dart';
@@ -22,6 +18,7 @@ import 'package:enjoy_player/features/ai/data/enjoy/enjoy_llm_capability.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_translation_capability.dart';
 import 'package:enjoy_player/features/ai/data/enjoy/enjoy_tts_capability.dart';
 import 'package:enjoy_player/features/ai/data/stub_ai_capabilities.dart';
+import 'package:enjoy_player/features/ai/domain/ai_modality_configs.dart';
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/asr_capability.dart';
@@ -32,6 +29,8 @@ import 'package:enjoy_player/features/ai/domain/capabilities/llm_capability.dart
 import 'package:enjoy_player/features/ai/domain/capabilities/translation_capability.dart';
 import 'package:enjoy_player/features/ai/domain/capabilities/tts_capability.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ai_capability_providers.g.dart';
 

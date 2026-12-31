@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter_test/flutter_test.dart';
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/features/discover/data/json_feed_parser.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late JsonFeedParser parser;

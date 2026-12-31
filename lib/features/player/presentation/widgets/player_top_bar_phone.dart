@@ -3,19 +3,17 @@ library;
 
 import 'dart:async' show unawaited;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/player/application/player_collapse.dart';
 import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar_actions.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_top_bar_mode_segmented.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'player_top_bar_actions.dart';
-import 'player_top_bar_mode_segmented.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Phone top bar (the `Phone` board): row 1 = chevron · Listen / Echo ·
 /// Share · CC; row 2 = title with the `Line n of m` caption.

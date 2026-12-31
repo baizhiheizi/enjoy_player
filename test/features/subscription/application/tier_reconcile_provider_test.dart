@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_summary_provider.dart';
-import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/credits/domain/credits_summary.dart';
+import 'package:enjoy_player/features/subscription/application/credits_refresh_hooks.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/application/tier_reconcile_provider.dart';
@@ -50,14 +50,16 @@ CreditsSummary _summary({required int permanent}) => CreditsSummary(
 /// Signed-in auth whose [AuthCtrl.refreshProfile] is a no-op recording stub,
 /// so reconcile can be exercised without a real network/repository.
 class _RecordingAuthCtrl extends AuthCtrl {
-  int refreshCalls = 0;
+  int _refreshCalls = 0;
+
+  int refreshCalls() => _refreshCalls;
 
   @override
   Future<AuthState> build() async => const AuthSignedIn(profile: _freeProfile);
 
   @override
   Future<void> refreshProfile() async {
-    refreshCalls++;
+    _refreshCalls++;
   }
 }
 
@@ -103,14 +105,16 @@ const _liteProfile = UserProfile(
 class _ProfileAuthCtrl extends AuthCtrl {
   _ProfileAuthCtrl(this.profile);
   final UserProfile profile;
-  int refreshCalls = 0;
+  int _refreshCalls = 0;
+
+  int refreshCalls() => _refreshCalls;
 
   @override
   Future<AuthState> build() async => AuthSignedIn(profile: profile);
 
   @override
   Future<void> refreshProfile() async {
-    refreshCalls++;
+    _refreshCalls++;
   }
 }
 
@@ -122,7 +126,9 @@ class _SignedOutAuthCtrl extends AuthCtrl {
 class _SwitchableAuthCtrl extends AuthCtrl {
   _SwitchableAuthCtrl(this._current);
   AuthState _current;
-  int refreshCalls = 0;
+  int _refreshCalls = 0;
+
+  int refreshCalls() => _refreshCalls;
 
   @override
   Future<AuthState> build() async => _current;
@@ -134,7 +140,7 @@ class _SwitchableAuthCtrl extends AuthCtrl {
 
   @override
   Future<void> refreshProfile() async {
-    refreshCalls++;
+    _refreshCalls++;
   }
 }
 
@@ -235,7 +241,7 @@ void main() {
           .reconcile();
 
       expect(result, isTrue);
-      expect(authNotifier.refreshCalls, 1);
+      expect(authNotifier.refreshCalls(), 1);
       expect(statusCalls, greaterThanOrEqualTo(1));
       expect(summaryCalls, greaterThanOrEqualTo(1));
     },
@@ -261,7 +267,7 @@ void main() {
     expect(await notifier.reconcile(), isTrue);
     expect(await notifier.reconcile(), isNull);
 
-    expect(authNotifier.refreshCalls, 1);
+    expect(authNotifier.refreshCalls(), 1);
   });
 
   test('markPurchasePending toggles hasPendingPurchase', () {
@@ -275,9 +281,9 @@ void main() {
     addTearDown(container.dispose);
     final notifier = container.read(tierReconcileCtrlProvider.notifier);
 
-    expect(notifier.hasPendingPurchase, isFalse);
+    expect(notifier.hasPendingPurchase(), isFalse);
     notifier.markPurchasePending();
-    expect(notifier.hasPendingPurchase, isTrue);
+    expect(notifier.hasPendingPurchase(), isTrue);
   });
 
   test(
@@ -307,8 +313,8 @@ void main() {
       expect(await notifier.reconcile(eager: true), isTrue);
 
       expect(container.read(currentTierProvider), SubscriptionTier.pro);
-      expect(authNotifier.refreshCalls, greaterThanOrEqualTo(1));
-      expect(notifier.hasPendingPurchase, isFalse);
+      expect(authNotifier.refreshCalls(), greaterThanOrEqualTo(1));
+      expect(notifier.hasPendingPurchase(), isFalse);
     },
   );
 
@@ -335,7 +341,7 @@ void main() {
     expect(await notifier.reconcile(eager: true), isTrue);
 
     expect(container.read(currentTierProvider), SubscriptionTier.lite);
-    expect(notifier.hasPendingPurchase, isFalse);
+    expect(notifier.hasPendingPurchase(), isFalse);
   });
 
   test('eager package reconcile confirms from pre-checkout baseline', () async {
@@ -361,7 +367,7 @@ void main() {
       baselinePermanent: 100,
     );
     expect(await notifier.reconcile(eager: true), isTrue);
-    expect(notifier.hasPendingPackagePurchase, isFalse);
+    expect(notifier.hasPendingPackagePurchase(), isFalse);
   });
 
   test(
@@ -455,26 +461,26 @@ void main() {
         expectedCredits: 200,
         baselinePermanent: 100,
       );
-      expect(notifier.hasPendingPackagePurchase, isTrue);
+      expect(notifier.hasPendingPackagePurchase(), isTrue);
       expect(await notifier.reconcile(), isTrue);
       expect(await notifier.reconcile(), isNull);
-      expect(authCtrl.refreshCalls, 1);
+      expect(authCtrl.refreshCalls(), 1);
 
       authCtrl.setAuth(const AuthSignedIn(profile: profileU2));
       await Future<void>.delayed(Duration.zero);
 
-      expect(notifier.hasPendingPurchase, isFalse);
-      expect(notifier.hasPendingPackagePurchase, isFalse);
+      expect(notifier.hasPendingPurchase(), isFalse);
+      expect(notifier.hasPendingPackagePurchase(), isFalse);
       expect(await notifier.reconcile(), isTrue);
-      expect(authCtrl.refreshCalls, 2);
+      expect(authCtrl.refreshCalls(), 2);
 
       notifier.markPurchasePending();
-      expect(notifier.hasPendingSubscriptionPurchase, isTrue);
+      expect(notifier.hasPendingSubscriptionPurchase(), isTrue);
       authCtrl.setAuth(const AuthSignedOut());
       await Future<void>.delayed(Duration.zero);
 
-      expect(notifier.hasPendingPurchase, isFalse);
-      expect(notifier.hasPendingSubscriptionPurchase, isFalse);
+      expect(notifier.hasPendingPurchase(), isFalse);
+      expect(notifier.hasPendingSubscriptionPurchase(), isFalse);
     },
   );
 
@@ -645,8 +651,8 @@ void main() {
 
         expect(result, isTrue);
         expect(container.read(currentTierProvider), SubscriptionTier.pro);
-        expect(authNotifier.refreshCalls, greaterThanOrEqualTo(1));
-        expect(notifier.hasPendingPurchase, isFalse);
+        expect(authNotifier.refreshCalls(), greaterThanOrEqualTo(1));
+        expect(notifier.hasPendingPurchase(), isFalse);
         final completed = analytics.events(
           AnalyticsEvents.subscriptionPurchaseCompleted,
         );
@@ -733,7 +739,7 @@ void main() {
           analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
           isEmpty,
         );
-        expect(notifier.hasPendingPurchase, isFalse);
+        expect(notifier.hasPendingPurchase(), isFalse);
       });
     });
 
@@ -784,7 +790,7 @@ void main() {
             analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
             isEmpty,
           );
-          expect(notifier.hasPendingPurchase, isFalse);
+          expect(notifier.hasPendingPurchase(), isFalse);
         });
       },
     );
@@ -981,7 +987,7 @@ void main() {
           analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
           isEmpty,
         );
-        expect(notifier.hasPendingPurchase, isFalse);
+        expect(notifier.hasPendingPurchase(), isFalse);
       });
     });
 
@@ -1068,7 +1074,7 @@ void main() {
           analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
           isEmpty,
         );
-        expect(notifier.hasPendingPurchase, isFalse);
+        expect(notifier.hasPendingPurchase(), isFalse);
       });
     });
 
@@ -1159,7 +1165,7 @@ void main() {
             analytics.events(AnalyticsEvents.subscriptionPurchaseCompleted),
             isEmpty,
           );
-          expect(notifier.hasPendingPurchase, isFalse);
+          expect(notifier.hasPendingPurchase(), isFalse);
         });
       },
     );
@@ -1205,7 +1211,7 @@ void main() {
             notifier.reconcile(eager: true).then((value) => result = value),
           );
           async.flushMicrotasks();
-          expect(notifier.hasPendingPurchase, isTrue);
+          expect(notifier.hasPendingPurchase(), isTrue);
 
           authCtrl.setAuth(
             const AuthSignedIn(
@@ -1218,7 +1224,7 @@ void main() {
             ),
           );
           async.flushMicrotasks();
-          expect(notifier.hasPendingPurchase, isFalse);
+          expect(notifier.hasPendingPurchase(), isFalse);
 
           async.elapse(const Duration(seconds: 35));
           async.flushMicrotasks();

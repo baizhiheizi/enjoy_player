@@ -4,15 +4,13 @@ library;
 import 'dart:io';
 import 'dart:ui' show lerpDouble;
 
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/glass_overlays.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/helpers.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/media_card_sync_badge.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/thumbnail.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-
-import 'glass_overlays.dart';
-import 'helpers.dart';
-import 'media_card_sync_badge.dart';
-import 'thumbnail.dart';
 
 /// Artwork container shared by [MediaCardTile] and [MediaCardRow]:
 /// superellipse shadow + clip, optional hover zoom, hero thumbnail shell,

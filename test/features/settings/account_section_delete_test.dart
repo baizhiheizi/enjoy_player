@@ -107,7 +107,7 @@ void main() {
       await tester.tap(find.text(l10n.authCancel));
       await tester.pumpAndSettle();
 
-      expect(authCtrl.deleteCalls, 0);
+      expect(authCtrl.deleteCalls(), 0);
       expect(find.text('SIGN_IN_PAGE'), findsNothing);
       expect(find.byType(AccountSection), findsOneWidget);
     },
@@ -140,7 +140,7 @@ void main() {
       await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
       await tester.pumpAndSettle();
 
-      expect(authCtrl.deleteCalls, 1);
+      expect(authCtrl.deleteCalls(), 1);
       expect(find.text('SIGN_IN_PAGE'), findsOneWidget);
     },
   );
@@ -161,7 +161,7 @@ void main() {
     await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
     await tester.pumpAndSettle();
 
-    expect(authCtrl.deleteCalls, 1);
+    expect(authCtrl.deleteCalls(), 1);
     expect(find.text('SIGN_IN_PAGE'), findsNothing);
     expect(find.text(l10n.authDeleteAccountFailed), findsOneWidget);
   });

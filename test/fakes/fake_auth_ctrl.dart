@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/update_profile_request.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -12,43 +12,47 @@ import '../fixtures/test_api_client.dart';
 /// Stub [AuthCtrl] returning a configurable [AuthState] without storage or IO.
 class FakeAuthCtrl extends AuthCtrl {
   FakeAuthCtrl([
-    this.initial = const AuthSignedOut(),
-    this.deleteError,
-    this.deleteCompleter,
-    this.updateProfileError,
-    this.signOutOnSessionRevoked = false,
+    this._initial = const AuthSignedOut(),
+    this._deleteError,
+    this._deleteCompleter,
+    this._updateProfileError,
+    this._signOutOnSessionRevoked = false,
   ]);
 
   FakeAuthCtrl.signedIn({
     UserProfile profile = kTestUserProfile,
-    this.deleteError,
-    this.deleteCompleter,
-    this.updateProfileError,
-    this.signOutOnSessionRevoked = false,
-  }) : initial = AuthSignedIn(profile: profile);
+    this._deleteError,
+    this._deleteCompleter,
+    this._updateProfileError,
+    this._signOutOnSessionRevoked = false,
+  }) : _initial = AuthSignedIn(profile: profile);
 
   FakeAuthCtrl.signedOut()
-    : initial = const AuthSignedOut(),
-      deleteError = null,
-      deleteCompleter = null,
-      updateProfileError = null,
-      signOutOnSessionRevoked = false;
+    : _initial = const AuthSignedOut(),
+      _deleteError = null,
+      _deleteCompleter = null,
+      _updateProfileError = null,
+      _signOutOnSessionRevoked = false;
 
-  AuthState initial;
-  Object? deleteError;
-  Completer<void>? deleteCompleter;
-  Object? updateProfileError;
-  final bool signOutOnSessionRevoked;
+  AuthState _initial;
+  final Object? _deleteError;
+  final Completer<void>? _deleteCompleter;
+  final Object? _updateProfileError;
+  final bool _signOutOnSessionRevoked;
 
-  int refreshCount = 0;
-  int deleteCalls = 0;
-  UpdateProfileRequest? lastUpdateRequest;
+  int _refreshCount = 0;
+  int _deleteCalls = 0;
+  UpdateProfileRequest? _lastUpdateRequest;
+
+  int refreshCount() => _refreshCount;
+  int deleteCalls() => _deleteCalls;
+  UpdateProfileRequest? lastUpdateRequest() => _lastUpdateRequest;
 
   @override
-  Future<AuthState> build() async => initial;
+  Future<AuthState> build() async => _initial;
 
   void emit(AuthState next) {
-    initial = next;
+    _initial = next;
     state = AsyncData<AuthState>(next);
   }
 
@@ -70,15 +74,15 @@ class FakeAuthCtrl extends AuthCtrl {
 
   @override
   Future<void> refreshProfile() async {
-    refreshCount++;
+    _refreshCount++;
   }
 
   @override
   Future<void> updateProfile(UpdateProfileRequest request) async {
-    lastUpdateRequest = request;
-    final error = updateProfileError;
+    _lastUpdateRequest = request;
+    final error = _updateProfileError;
     if (error != null) throw error;
-    final current = state.value ?? initial;
+    final current = state.value ?? _initial;
     if (current is AuthSignedIn) {
       emit(AuthSignedIn(profile: current.profile.copyWith(name: request.name)));
     }
@@ -86,12 +90,12 @@ class FakeAuthCtrl extends AuthCtrl {
 
   @override
   Future<void> deleteAccount() async {
-    deleteCalls++;
-    final gate = deleteCompleter;
+    _deleteCalls++;
+    final gate = _deleteCompleter;
     if (gate != null) await gate.future;
-    final error = deleteError;
+    final error = _deleteError;
     if (error != null) {
-      if (signOutOnSessionRevoked &&
+      if (_signOutOnSessionRevoked &&
           error is AuthFailure &&
           error.code == AuthFailureCode.sessionRevoked) {
         emit(const AuthSignedOut());

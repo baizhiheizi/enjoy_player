@@ -5,11 +5,10 @@ import 'dart:typed_data';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/features/shadow_reading/data/echo_segment_pcm_extractor.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import '../../support/test_path_provider.dart';
 import '../../helpers/temp_dir_cleanup.dart';
+import '../../support/test_path_provider.dart';
 
 final bool _ffmpegCliMissing = () {
   try {

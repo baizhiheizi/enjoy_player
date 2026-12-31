@@ -1,26 +1,21 @@
 /// Line-level controls: prev / next / replay / echo toggle (maps web `usePlayerControls`).
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/domain/subtitle/current_transcript_word.dart';
-
-import 'package:enjoy_player/domain/transcript_line.dart';
-
-import '../../transcript/application/transcript_blur_mode_provider.dart';
-import '../../transcript/application/transcript_lines_provider.dart';
-import '../../transcript/application/transcript_repository_provider.dart';
-
-import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_cue_lookup.dart';
-
-import '../domain/playback_session.dart';
-import '../domain/player_lens.dart';
-import '../domain/transport_decisions.dart';
-import 'echo_mode_provider.dart';
-import 'playback_session_persister.dart';
-import 'player_controller.dart';
-import 'player_lens_provider.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
+import 'package:enjoy_player/features/player/application/playback_session_persister.dart';
+import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:enjoy_player/features/player/application/player_lens_provider.dart';
+import 'package:enjoy_player/features/player/application/word_practice_session.dart';
+import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:enjoy_player/features/player/domain/player_lens.dart';
+import 'package:enjoy_player/features/player/domain/transport_decisions.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'player_interactions.g.dart';
 

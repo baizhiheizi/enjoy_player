@@ -1,10 +1,9 @@
 /// Riverpod wiring for [RecordingPreviewPlayer].
 library;
 
+import 'package:enjoy_player/core/audio/audio_focus_coordinator.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'audio_focus_coordinator.dart';
-import 'recording_preview_player.dart';
 
 final recordingPreviewPlayerProvider = Provider<RecordingPreviewPlayback>((
   ref,

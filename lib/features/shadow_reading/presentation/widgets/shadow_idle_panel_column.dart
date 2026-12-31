@@ -1,15 +1,14 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_pitch_contour_tile.dart';
-import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_record_fab.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_reading_toolbar_row.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_record_fab.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_takes_toolbar_actions.dart';
-import 'package:enjoy_player/core/presentation/share_poster_slot.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Vocabulary-embed idle layout: toolbar row (share, takes actions, record
 /// FAB) over the expandable pitch tile, shown when no capture is running.

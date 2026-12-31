@@ -11,14 +11,13 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/subtitle/align_lines_to_pcm.dart';
 import 'package:enjoy_player/data/subtitle/attach_alignment_to_lines.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_state.dart';
 import 'package:enjoy_player/features/transcript/domain/enrichment_backend.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 /// Maximum span of one FFmpeg decode macro-chunk for long-media alignment.
 const double kMacroChunkMaxDurationSeconds = 240.0;

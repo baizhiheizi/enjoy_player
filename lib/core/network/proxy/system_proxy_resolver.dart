@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/logging/log.dart';
 
-import 'proxy_parsers.dart';
-import 'resolved_proxy.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_parsers.dart';
+import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
 
 typedef ProxyCommandRunner = Future<String?> Function(
   String executable,

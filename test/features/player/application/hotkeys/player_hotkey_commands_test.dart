@@ -1,8 +1,8 @@
+import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
 import 'package:enjoy_player/features/player/application/hotkeys/player_hotkey_commands.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
-import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,9 +72,9 @@ void main() {
 
   group('player.togglePlay', () {
     test('with a live session, toggles playback', () {
-      player.sessionOverride = _session(mediaType: 'video');
+      player.setSessionOverride(_session(mediaType: 'video'));
       const TogglePlayHotkeyCommand().execute(ctx());
-      expect(player.togglePlayCalls, 1);
+      expect(player.togglePlayCalls(), 1);
     });
 
     test('without a session, canExecute is false', () {
@@ -90,20 +90,20 @@ void main() {
 
   group('player.toggleFullscreen', () {
     test('video session on desktop toggles fullscreen', () {
-      player.sessionOverride = _session(mediaType: 'video');
+      player.setSessionOverride(_session(mediaType: 'video'));
       expect(const ToggleFullscreenHotkeyCommand().canExecute(ctx()), isTrue);
       const ToggleFullscreenHotkeyCommand().execute(ctx());
-      expect(fullscreen.toggleCalls, 1);
+      expect(fullscreen.toggleCalls(), 1);
     });
 
     test('audio session does not toggle', () {
-      player.sessionOverride = _session(mediaType: 'audio');
+      player.setSessionOverride(_session(mediaType: 'audio'));
       expect(const ToggleFullscreenHotkeyCommand().canExecute(ctx()), isFalse);
     });
 
     test('non-desktop does not toggle', () {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      player.sessionOverride = _session(mediaType: 'video');
+      player.setSessionOverride(_session(mediaType: 'video'));
       expect(const ToggleFullscreenHotkeyCommand().canExecute(ctx()), isFalse);
     });
 
@@ -114,7 +114,7 @@ void main() {
 
   group('player interactions commands', () {
     void expectInvoked(HotkeyCommand command, int Function() calls) {
-      player.sessionOverride = _session(mediaType: 'video');
+      player.setSessionOverride(_session(mediaType: 'video'));
       command.execute(ctx());
       expect(calls(), 1);
     }

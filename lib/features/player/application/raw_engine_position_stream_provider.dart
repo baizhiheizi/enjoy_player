@@ -4,9 +4,8 @@ library;
 
 import 'dart:async';
 
+import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'player_engine_provider.dart';
 
 final rawEnginePositionStreamProvider = Provider<Stream<Duration>>((ref) {
   final engine = ref.watch(playerEngineProvider);

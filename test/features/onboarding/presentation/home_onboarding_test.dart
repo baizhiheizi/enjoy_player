@@ -1,11 +1,6 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:showcaseview/showcaseview.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
@@ -17,6 +12,10 @@ import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.
 import 'package:enjoy_player/features/onboarding/presentation/showcase_view_onboarding_driver.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:showcaseview/showcaseview.dart';
 
 /// Registers ShowcaseView with animations off so [pumpAndSettle] can finish.
 class _TestShowcaseHost extends ConsumerStatefulWidget {

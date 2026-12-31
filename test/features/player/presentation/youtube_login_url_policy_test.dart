@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/player/presentation/youtube_login_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('isAllowedYoutubeLoginUrl', () {

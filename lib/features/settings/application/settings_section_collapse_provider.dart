@@ -1,9 +1,8 @@
 /// Per-section expand/collapse state for the single-column Settings layout.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Ephemeral (resets each app launch, per research.md decision #3) map of
 /// sectionId → collapsed. Seeded from [SettingsEntryDescriptor.collapsedByDefault].

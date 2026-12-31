@@ -1,26 +1,24 @@
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
-import 'package:flutter_localizations/flutter_localizations.dart'
-    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/temp_dir_cleanup.dart';
 
@@ -83,22 +81,25 @@ AzurePronunciationAssessmentResult _parse(String json) {
 }
 
 class _TrackingPronounce extends PronouncePlaybackController {
-  int stopCount = 0;
-  int playCount = 0;
+  int _stopCount = 0;
+  int _playCount = 0;
+
+  int stopCount() => _stopCount;
+  int playCount() => _playCount;
 
   @override
   PronouncePlaybackState build() => const PronouncePlaybackState.idle();
 
   @override
   Future<void> stop() async {
-    stopCount++;
+    _stopCount++;
     if (!ref.mounted) return;
     state = const PronouncePlaybackState.idle();
   }
 
   @override
   Future<void> play(PronounceTarget target) async {
-    playCount++;
+    _playCount++;
     state = PronouncePlaybackState(
       phase: PronouncePlaybackPhase.playing,
       target: target,
@@ -241,7 +242,7 @@ void main() {
     expect(preview.lastClipPath, takeFile.path);
     expect(preview.lastStart, Duration.zero);
     expect(preview.lastEnd, const Duration(milliseconds: 1000));
-    expect(pronounce.stopCount, greaterThan(0));
+    expect(pronounce.stopCount(), greaterThan(0));
   });
 
   testWidgets('omission disables my-clip', (tester) async {

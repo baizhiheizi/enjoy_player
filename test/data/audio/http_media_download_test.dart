@@ -1,11 +1,10 @@
 import 'dart:io';
 
+import 'package:enjoy_player/data/audio/http_media_download.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-
-import 'package:enjoy_player/data/audio/http_media_download.dart';
 
 void main() {
   test('downloadHttpMediaToTemp writes bytes and cleans up', () async {

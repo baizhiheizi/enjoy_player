@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart' hide RepeatMode;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -13,6 +10,8 @@ import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/player/application/player_preferences_provider.dart';
 import 'package:enjoy_player/features/player/domain/player_settings.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' hide RepeatMode;
 
 String formatRateCore(double rate) {
   final x = (rate * 100).round() / 100;

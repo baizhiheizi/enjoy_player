@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FlashcardSoftError extends StatelessWidget {
   const FlashcardSoftError({super.key, required this.message});

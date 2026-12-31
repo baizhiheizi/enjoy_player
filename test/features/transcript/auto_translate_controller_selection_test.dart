@@ -68,7 +68,7 @@ void main() {
           db: db,
           repo: repo,
           fake: fake,
-          authOverride: () => FakeAuthCtrl.signedIn(),
+          authOverride: FakeAuthCtrl.signedIn,
         );
         await container.read(authCtrlProvider.future);
         await container.read(appPreferencesCtrlProvider.future);
@@ -91,7 +91,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
       );
       await container.read(authCtrlProvider.future);
       await container.read(appPreferencesCtrlProvider.future);
@@ -113,7 +113,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
       );
       await container.read(authCtrlProvider.future);
       await container.read(appPreferencesCtrlProvider.future);
@@ -134,7 +134,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
       );
       await container.read(authCtrlProvider.future);
       await container.read(appPreferencesCtrlProvider.future);
@@ -176,7 +176,7 @@ void main() {
         db: db,
         repo: repo,
         fake: fake,
-        authOverride: () => FakeAuthCtrl.signedIn(),
+        authOverride: FakeAuthCtrl.signedIn,
       );
       await container.read(authCtrlProvider.future);
       await container.read(appPreferencesCtrlProvider.future);

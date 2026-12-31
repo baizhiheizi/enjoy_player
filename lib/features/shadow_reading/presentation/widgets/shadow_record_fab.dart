@@ -1,11 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_progress_ring.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Record FAB with a circular countdown ring + over-target pulse animation.
 ///

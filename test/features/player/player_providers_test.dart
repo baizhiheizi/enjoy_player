@@ -14,9 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../../helpers/temp_dir_cleanup.dart';
 import '../../support/fake_player_engine.dart';
 import '../../support/test_path_provider.dart';
-import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

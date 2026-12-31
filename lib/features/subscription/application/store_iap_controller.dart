@@ -3,16 +3,11 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:logging/logging.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_state.dart';
 import 'package:enjoy_player/features/subscription/application/store_purchase_pipeline.dart';
@@ -23,6 +18,10 @@ import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
 import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart';
+import 'package:flutter/foundation.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:logging/logging.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'package:enjoy_player/features/subscription/application/store_iap_state.dart';
 

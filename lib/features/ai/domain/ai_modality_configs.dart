@@ -1,7 +1,6 @@
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
+import 'package:meta/meta.dart';
 
 /// Per-modality [AIServiceConfig]. Replace via [AiModalityConfigs] override later.
 @immutable

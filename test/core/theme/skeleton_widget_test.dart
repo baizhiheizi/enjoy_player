@@ -1,7 +1,6 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child, {bool reduceMotion = false}) {
   return MaterialApp(

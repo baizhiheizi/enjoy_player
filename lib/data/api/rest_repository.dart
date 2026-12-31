@@ -1,11 +1,10 @@
 /// Shared error-handling template for REST repositories.
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
+import 'package:meta/meta.dart';
 
 /// Mixin for repositories that wrap `*Api` services and translate transport
 /// errors into [AppFailure]s. Consolidates the `try / on ApiException /

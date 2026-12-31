@@ -12,14 +12,12 @@
 /// be remotely configurable, not hard-coded in the app binary.
 library;
 
-import 'package:logging/logging.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
-
-import 'client_profile.dart';
+import 'package:enjoy_player/features/transcript/data/client_profile.dart';
+import 'package:logging/logging.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'youtube_profiles_provider.g.dart';
 

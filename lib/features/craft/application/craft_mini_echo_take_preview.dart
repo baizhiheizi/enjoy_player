@@ -4,12 +4,11 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:path/path.dart' as p;
 
 final _takePreviewLog = logNamed('craft.takePlayback');
 

@@ -3,11 +3,10 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:enjoy_player/core/theme/colors.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/omarchy_palette.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'colors.dart';
-import 'enjoy_tokens.dart';
-import 'omarchy_palette.dart';
 
 const Color _kContrastDarkInk = Color(0xFF111317);
 const Color _kContrastLightInk = Color(0xFFFFFFFF);

@@ -7,16 +7,14 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/webview/webview_environment_gate.dart';
-
-import 'youtube_watch_navigation_policy.dart';
-import 'youtube_webview_bridge.dart';
-import 'youtube_webview_controller.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_watch_navigation_policy.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_controller.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:material_ui/material_ui.dart';
 
 final _logWeb = logNamed('YouTubeWebViewHost');
 

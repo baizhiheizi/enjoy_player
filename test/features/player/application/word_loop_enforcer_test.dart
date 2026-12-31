@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/player/domain/word_loop.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('decideWordLoopTick', () {

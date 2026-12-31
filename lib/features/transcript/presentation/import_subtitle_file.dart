@@ -2,19 +2,16 @@
 /// and the subtitle track picker sheet.
 library;
 
-import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_failure_reason.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
-
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
-
-import 'import_subtitle_preview_flow.dart';
+import 'package:enjoy_player/features/transcript/presentation/import_subtitle_preview_flow.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Subtitle file types offered by the import picker (no leading dot).
 const kSubtitleImportExtensions = <String>['srt', 'vtt', 'ass', 'ssa'];

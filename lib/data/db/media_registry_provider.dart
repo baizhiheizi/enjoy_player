@@ -12,10 +12,9 @@
 /// `@Riverpod(keepAlive: true)` `mediaLibraryRepositoryProvider` beside it.
 library;
 
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'app_database_provider.dart';
-import 'media_registry.dart';
 
 final mediaRegistryProvider = Provider<MediaRegistry>((ref) {
   return MediaRegistry(ref.watch(appDatabaseProvider));

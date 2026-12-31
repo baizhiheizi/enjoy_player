@@ -7,14 +7,12 @@ library;
 
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
-
-import '../../../data/db/app_database_provider.dart';
-import '../../../data/db/settings_keys.dart';
-import '../domain/player_settings.dart';
-import 'player_engine_provider.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
+import 'package:enjoy_player/features/player/domain/player_settings.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'player_preferences_provider.g.dart';
 

@@ -4,9 +4,9 @@ import 'package:enjoy_player/features/player/application/player_controller.dart'
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 PlaybackSession _session() {
   final now = DateTime.utc(2026, 1, 1);
@@ -28,14 +28,16 @@ class _RecordingPlayerController extends PlayerController {
   _RecordingPlayerController(this._session);
 
   PlaybackSession? _session;
-  var clearCalls = 0;
+  var _clearCalls = 0;
+
+  int clearCalls() => _clearCalls;
 
   @override
   PlaybackSession? build() => _session;
 
   @override
   Future<void> clear({bool keepVideoSurface = false}) async {
-    clearCalls++;
+    _clearCalls++;
     _session = null;
     state = null;
   }
@@ -103,7 +105,7 @@ void main() {
       );
 
       await clearLivePlaybackSessionIfNeeded(widgetRef, onPlayerRoute: false);
-      expect(controller.clearCalls, 1);
+      expect(controller.clearCalls(), 1);
     });
 
     testWidgets('does not clear when practice owns video stage', (
@@ -138,7 +140,7 @@ void main() {
       );
 
       await clearLivePlaybackSessionIfNeeded(widgetRef, onPlayerRoute: false);
-      expect(controller.clearCalls, 0);
+      expect(controller.clearCalls(), 0);
     });
   });
 }

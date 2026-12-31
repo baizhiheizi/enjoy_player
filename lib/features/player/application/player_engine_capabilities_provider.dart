@@ -5,10 +5,9 @@
 /// engine-kind-erasure rule as the application layer, expressed as Riverpod.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/features/player/application/player_engine_capabilities.dart';
 import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Whether the active engine plays YouTube sources through the WebView
 /// (ADR-0015). Replaces the old `engine.supportsYouTubePlayback` reads in

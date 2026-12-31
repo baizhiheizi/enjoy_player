@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -19,6 +16,8 @@ import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_draft_review_sections.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_failure_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 sealed class CraftDraftModalOutcome {
   const CraftDraftModalOutcome();
@@ -421,7 +420,7 @@ class _CraftDraftReviewBodyState extends ConsumerState<_CraftDraftReviewBody> {
                       children: [
                         EnjoyButton.ghost(
                           size: EnjoyButtonSize.small,
-                          onPressed: isSubmitting ? null : () => _popWith(),
+                          onPressed: isSubmitting ? null : _popWith,
                           child: Text(
                             MaterialLocalizations.of(context).cancelButtonLabel,
                           ),

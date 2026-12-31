@@ -9,13 +9,12 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:logging/logging.dart';
-import 'package:posthog_flutter/posthog_flutter.dart';
-
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:logging/logging.dart';
+import 'package:posthog_flutter/posthog_flutter.dart';
 
 /// Vendor-generated event names allowed through the beforeSend guard.
 /// Native-initiated lifecycle events never reach beforeSend (vendor docs),

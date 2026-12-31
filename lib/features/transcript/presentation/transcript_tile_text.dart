@@ -1,9 +1,6 @@
 /// Primary and secondary transcript text content with blur and markup styling.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -16,6 +13,8 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_line_se
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 export 'package:enjoy_player/features/transcript/presentation/transcript_karaoke_underline.dart';
 

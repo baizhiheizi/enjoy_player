@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/domain/transcript_constants.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_band_words.dart';
 import 'package:enjoy_player/features/dictation/domain/dictation_models.dart';
-import 'package:enjoy_player/domain/transcript_constants.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';

@@ -2,8 +2,8 @@
 /// range collapses into one card slot, every other line stays its own row.
 library;
 
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 
 sealed class TranscriptVirtualItem {
   const TranscriptVirtualItem();

@@ -18,8 +18,8 @@ import 'package:enjoy_player/features/player/application/player_engine_slot.dart
 import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/application/player_open_coordinator.dart';
 import 'package:enjoy_player/features/player/application/player_position_tracker.dart';
-import 'package:enjoy_player/features/player/application/video_poster_capture_service.dart';
 import 'package:enjoy_player/features/player/application/position_buckets.dart';
+import 'package:enjoy_player/features/player/application/video_poster_capture_service.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
@@ -168,7 +168,7 @@ void main() {
       fake.openDelay = () => hang.future;
 
       final controller = container.read(playerControllerProvider.notifier);
-      final genBefore = controller.openGeneration;
+      final genBefore = controller.openGeneration();
 
       await expectLater(
         controller.openCoordinator.run(
@@ -178,12 +178,12 @@ void main() {
         throwsA(isA<TimeoutException>()),
       );
 
-      expect(controller.session, isNull);
-      expect(controller.openGeneration, greaterThan(genBefore));
+      expect(controller.session(), isNull);
+      expect(controller.openGeneration(), greaterThan(genBefore));
 
       hang.complete();
       await pumpEventQueue();
-      expect(controller.session, isNull);
+      expect(controller.session(), isNull);
     });
 
     test(
@@ -205,7 +205,7 @@ void main() {
 
         expect(attempts, 2);
         expect(
-          controller.session,
+          controller.session(),
           isNotNull,
           reason: 'session must publish after the open retry',
         );
@@ -345,7 +345,7 @@ void main() {
         );
 
         expect(
-          controller.session,
+          controller.session(),
           isNotNull,
           reason: 'session must publish despite the never-completing seek',
         );
@@ -819,7 +819,7 @@ void main() {
         db.countingDao.entryGate!.complete();
         openGate.complete();
         await expectLater(open, completes);
-        expect(controller.session, isNotNull);
+        expect(controller.session(), isNotNull);
       },
     );
 
@@ -857,9 +857,9 @@ void main() {
 
         expect(db.countingDao.getLatestCalls, 1);
         expect(fake.seekCalls, [const Duration(milliseconds: 9000)]);
-        expect(controller.session, isNotNull);
-        expect(controller.session!.currentTimeSeconds, 9);
-        expect(controller.session!.currentSegmentIndex, 5);
+        expect(controller.session(), isNotNull);
+        expect(controller.session()!.currentTimeSeconds, 9);
+        expect(controller.session()!.currentSegmentIndex, 5);
       },
     );
   });
@@ -1035,7 +1035,7 @@ void main() {
         expect(poster.requests.keys, unorderedEquals(['media-a', 'media-b']));
 
         poster.requests['media-a']!('/stale-a.jpg');
-        final sessionAfterStale = controller.session;
+        final sessionAfterStale = controller.session();
         expect(sessionAfterStale, isNotNull);
         expect(sessionAfterStale!.mediaId, 'media-b');
         expect(
@@ -1045,7 +1045,7 @@ void main() {
         );
 
         poster.requests['media-b']!('/fresh-b.jpg');
-        final sessionAfterFresh = controller.session;
+        final sessionAfterFresh = controller.session();
         expect(sessionAfterFresh, isNotNull);
         expect(sessionAfterFresh!.mediaId, 'media-b');
         expect(sessionAfterFresh.thumbnailUrl, '/fresh-b.jpg');

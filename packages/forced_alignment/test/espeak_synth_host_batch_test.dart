@@ -12,9 +12,7 @@ void main() {
     EspeakSynthHost.debugResetBatchHooks();
   });
 
-  tearDown(() {
-    EspeakSynthHost.debugResetBatchHooks();
-  });
+  tearDown(EspeakSynthHost.debugResetBatchHooks);
 
   test('synthesizeBatch uses 1 path resolution and 1 ReceivePort', () async {
     final texts = ['hello world', 'good morning', 'forced alignment'];

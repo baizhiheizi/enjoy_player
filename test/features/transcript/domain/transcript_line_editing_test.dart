@@ -1,7 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_line_editing.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('formatTranscriptTimingMs', () {

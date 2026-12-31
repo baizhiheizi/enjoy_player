@@ -4,9 +4,6 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
@@ -24,6 +21,8 @@ import 'package:enjoy_player/features/share_poster/application/practice_poster_e
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
 import 'package:enjoy_player/features/share_poster/presentation/practice_poster_widget.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> showPracticePosterPreviewSheet(
   BuildContext context,

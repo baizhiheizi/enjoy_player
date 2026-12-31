@@ -7,13 +7,12 @@
 /// of being silently swallowed.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/mobile_purchase_unavailable.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/unified_purchase_sheet_body.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens the unified purchase modal at the chosen catalog tier + interval.
 ///

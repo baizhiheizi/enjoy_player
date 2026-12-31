@@ -1,11 +1,10 @@
 /// All subtitle tracks stored for a media item (embedded + imported).
 library;
 
+import 'package:enjoy_player/data/db/dexie_target_type_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../data/db/dexie_target_type_provider.dart';
-import '../domain/transcript_track.dart';
-import 'transcript_repository_provider.dart';
 
 /// Subtitle tracks for one media item, disposed when the last watcher leaves.
 ///

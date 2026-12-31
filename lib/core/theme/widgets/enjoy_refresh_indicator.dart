@@ -1,9 +1,8 @@
 /// Duet-themed pull-to-refresh wrapper.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EnjoyRefreshIndicator extends StatelessWidget {
   const EnjoyRefreshIndicator({

@@ -10,9 +10,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
@@ -29,6 +26,8 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_explanation_c
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_session_selection.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 export 'vocabulary_review_session_state.dart';
 
@@ -92,5 +91,5 @@ class VocabularyReviewSession extends Notifier<ReviewSessionState>
   ReviewSessionState build() => const ReviewSessionState(queue: []);
 
   /// Whether a review queue is currently loaded (safe to read outside [build]).
-  bool get hasActiveSession => state.hasActiveSession;
+  bool hasActiveSession() => state.hasActiveSession;
 }

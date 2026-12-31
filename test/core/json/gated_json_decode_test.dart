@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('decodes payloads at or below the threshold', () async {

@@ -5,39 +5,36 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/asr/presentation/asr_generation_launcher.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/library/presentation/import_failure_dialog.dart';
 import 'package:enjoy_player/features/library/presentation/library_actions.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
-
 import 'package:enjoy_player/features/onboarding/application/practice_tip_trigger.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
+import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
-import 'package:enjoy_player/features/transcript/application/media_highlights_controller.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/dictate_hint_pill.dart';
 import 'package:enjoy_player/features/transcript/presentation/highlights_panel_view.dart';
 import 'package:enjoy_player/features/transcript/presentation/import_subtitle_file.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_empty_state.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_embedded_extract.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_empty_state.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_scrollable_list.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_typeface_scope.dart';
-import 'package:enjoy_player/core/theme/widgets/skeleton.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TranscriptPanel extends ConsumerStatefulWidget {
   const TranscriptPanel({required this.mediaId, super.key});

@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
@@ -24,6 +21,8 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_markup.
 import 'package:enjoy_player/features/transcript/presentation/transcript_tile_chrome.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_tile_text.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 @visibleForTesting
 int transcriptTileBuildCount = 0;

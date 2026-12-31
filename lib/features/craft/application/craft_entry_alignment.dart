@@ -6,15 +6,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:enjoy_player/data/subtitle/alignment_word_entries.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/application/craft_timeline_enricher.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 final _alignmentLog = logNamed('craft.playback');
 

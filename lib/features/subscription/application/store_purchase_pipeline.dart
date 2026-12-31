@@ -2,22 +2,20 @@
 /// verification pipeline.
 library;
 
-import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
-
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_purchase_helpers.dart';
 import 'package:enjoy_player/features/subscription/data/iap_repository.dart';
 import 'package:enjoy_player/features/subscription/data/store_iap_client.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_verify_result.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:logging/logging.dart';
 
 final Logger _log = logNamed('subscription.iap');
 

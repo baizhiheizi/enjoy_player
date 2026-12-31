@@ -1,12 +1,11 @@
 /// Shared embedded-subtitle extraction for local video (sheet + empty state).
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_embedded_extract_service.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Demuxes embedded subtitle streams via [TranscriptEmbeddedExtractService].
 Future<void> runEmbeddedSubtitleExtract({

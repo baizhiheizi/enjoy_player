@@ -3,7 +3,7 @@ library;
 
 import 'package:drift/drift.dart';
 
-import 'sync_metadata.dart';
+import 'package:enjoy_player/data/db/tables/sync_metadata.dart';
 
 @TableIndex(name: 'idx_craft_entries_created_at', columns: {#createdAt})
 @TableIndex(name: 'idx_craft_entries_updated_at', columns: {#updatedAt})

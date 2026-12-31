@@ -2,9 +2,8 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('event names', () {

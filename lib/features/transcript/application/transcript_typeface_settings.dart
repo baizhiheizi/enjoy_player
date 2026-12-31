@@ -3,10 +3,9 @@
 /// Stored as the [SettingsKeys.transcriptCleanTypeface] device flag.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'transcript_typeface_settings.g.dart';
 

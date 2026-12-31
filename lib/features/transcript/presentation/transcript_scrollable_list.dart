@@ -1,15 +1,11 @@
 /// Scrollable transcript list with auto-scroll (active cue, or echo block in echo mode).
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
-
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
+import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_controller.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_display_providers.dart';
 import 'package:enjoy_player/features/transcript/application/auto_translate_line_request_policy.dart';
@@ -24,6 +20,8 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_auto_sc
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_item_builder.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_pipeline.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Off-screen pre-build window for the transcript list (px above + below the
 /// viewport).

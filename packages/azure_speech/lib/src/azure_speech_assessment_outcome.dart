@@ -1,4 +1,4 @@
-import 'models.dart';
+import 'package:azure_speech/src/models.dart';
 
 /// Result of native pronunciation assessment: parsed model + original JSON map.
 ///

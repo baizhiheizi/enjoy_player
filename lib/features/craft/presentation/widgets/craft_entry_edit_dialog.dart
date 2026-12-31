@@ -3,8 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -13,6 +11,7 @@ import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_request.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_draft_review_sections.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef CraftEditSourceCallback = Future<bool> Function(
   String newSourceText, {

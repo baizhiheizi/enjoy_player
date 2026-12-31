@@ -3,7 +3,7 @@ library;
 
 import 'dart:convert';
 
-import 'vocabulary_models.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 
 /// Matches web `JSON.stringify(locator, Object.keys(locator).sort())`.
 ///

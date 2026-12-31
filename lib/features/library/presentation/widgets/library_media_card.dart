@@ -5,9 +5,6 @@ library;
 
 import 'dart:io' show File;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/presentation/language_labels.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/theme/generative_media_cover.dart';
@@ -21,6 +18,8 @@ import 'package:enjoy_player/features/library/presentation/library_actions.dart'
 import 'package:enjoy_player/features/player/application/local_thumbnail_provider.dart';
 import 'package:enjoy_player/features/player/application/youtube_warm.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LibraryMediaTile extends ConsumerWidget {
   const LibraryMediaTile({

@@ -2,10 +2,9 @@
 /// nothing interactive sits over the video while it plays.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VideoPausedGate extends ConsumerWidget {
   const VideoPausedGate({required this.child, super.key});

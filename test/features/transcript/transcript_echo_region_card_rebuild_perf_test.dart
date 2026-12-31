@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/karaoke_highlight_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_line_recording_counts_provider.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_merged_card.dart';
@@ -9,9 +9,9 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_line_pi
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_tile.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/transcript_settings_overrides.dart';
 

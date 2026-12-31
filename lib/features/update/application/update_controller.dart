@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/package_info_provider.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
@@ -13,6 +10,8 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/update/application/update_providers.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
+import 'package:flutter/widgets.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'update_controller.g.dart';
 

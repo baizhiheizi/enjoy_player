@@ -32,13 +32,12 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart'
     show OnboardingController, onboardingControllerProvider;
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Manual provider — same rationale as `mediaRegistryProvider` /
 /// `libraryHomeRecentsProvider` (riverpod_generator is not used for hand-written

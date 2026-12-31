@@ -6,14 +6,12 @@ library;
 import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_preparation.dart';
-
-import 'import_subtitle_language_dialog.dart';
-import 'import_subtitle_preview_dialog.dart';
+import 'package:enjoy_player/features/transcript/presentation/import_subtitle_language_dialog.dart';
+import 'package:enjoy_player/features/transcript/presentation/import_subtitle_preview_dialog.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef SubtitleBytesReader = Future<Uint8List> Function(String path);
 

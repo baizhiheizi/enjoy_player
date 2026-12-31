@@ -2,24 +2,21 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/craft_entries_api.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
-
-import '../helpers/fake_craft_card_audio_engine.dart';
-
 import 'package:enjoy_player/features/craft/application/craft_entry_playback_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_failure.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
-import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../fakes/fakes.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
+import '../helpers/fake_craft_card_audio_engine.dart';
 
 final class _GatedEntriesApi extends CraftEntriesApi {
   _GatedEntriesApi(this.synthesizeGate)

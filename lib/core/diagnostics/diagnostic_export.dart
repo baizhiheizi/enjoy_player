@@ -6,12 +6,11 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:archive/archive.dart';
-import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/core/logging/diagnostic_log_config.dart';
 import 'package:enjoy_player/core/logging/log_file_sink.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 
 class DiagnosticExportManifest {
   const DiagnosticExportManifest({

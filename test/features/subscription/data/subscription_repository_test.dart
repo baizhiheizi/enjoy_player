@@ -167,7 +167,7 @@ void main() {
           ),
         );
         expect(
-          () => repo.cancelAutoRenew(),
+          repo.cancelAutoRenew,
           throwsA(
             isA<SubscriptionConflictFailure>().having(
               (e) => e.message,
@@ -195,7 +195,7 @@ void main() {
         _ThrowingApi(const ApiException(message: 'limit', statusCode: 402)),
       );
 
-      expect(() => repo.getStatus(), throwsA(isA<CreditsFailure>()));
+      expect(repo.getStatus, throwsA(isA<CreditsFailure>()));
     });
   });
 

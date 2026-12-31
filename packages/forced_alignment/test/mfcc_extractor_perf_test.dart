@@ -96,6 +96,7 @@ void main() {
             0x7fffffff;
       }
       sw.stop();
+      // Manual perf benchmark prints timing summary to test output.
       // ignore: avoid_print
       print(
         'legacy 5s passes=$passes totalMs=${sw.elapsedMilliseconds} '
@@ -115,6 +116,7 @@ void main() {
           0x7fffffff;
     }
     sw.stop();
+    // Manual perf benchmark prints timing summary to test output.
     // ignore: avoid_print
     print(
       'typed-data 5s passes=$passes totalMs=${sw.elapsedMilliseconds} '
@@ -137,6 +139,7 @@ void main() {
             0x7fffffff;
       }
       sw.stop();
+      // Manual perf benchmark prints timing summary to test output.
       // ignore: avoid_print
       print(
         'legacy 30s passes=$passes totalMs=${sw.elapsedMilliseconds} '
@@ -160,6 +163,7 @@ void main() {
             0x7fffffff;
       }
       sw.stop();
+      // Manual perf benchmark prints timing summary to test output.
       // ignore: avoid_print
       print(
         'typed-data 30s passes=$passes totalMs=${sw.elapsedMilliseconds} '
@@ -204,6 +208,7 @@ void main() {
       }
       sw.stop();
       expect(debugMfccTableBuildCount, 1);
+      // Manual perf benchmark prints timing summary to test output.
       // ignore: avoid_print
       print(
         'batch 200x1s totalMs=${sw.elapsedMilliseconds} '

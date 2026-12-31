@@ -1,8 +1,6 @@
 /// Summary body for the `CommunityActivityCard`.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
@@ -11,6 +9,7 @@ import 'package:enjoy_player/features/community/domain/active_user.dart';
 import 'package:enjoy_player/features/community/presentation/community_activity_avatars.dart';
 import 'package:enjoy_player/features/community/presentation/community_activity_metrics.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Internal building block for `CommunityActivityCard`; not public API.
 class SummaryBody extends StatelessWidget {

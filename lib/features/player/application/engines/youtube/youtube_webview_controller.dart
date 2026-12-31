@@ -10,19 +10,18 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_js_channel.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_page_inject.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_playback_stall_watchdog.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_session.dart';
-import 'package:enjoy_player/features/player/application/engines/youtube/youtube_watch_navigation_policy.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_video_event.dart';
+import 'package:enjoy_player/features/player/application/engines/youtube/youtube_watch_navigation_policy.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_bridge.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_events.dart';
 import 'package:enjoy_player/features/player/application/engines/youtube/youtube_webview_navigation.dart';
+import 'package:enjoy_player/features/player/application/player_engine_constants.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 final _logWebView = logNamed('YouTubeWebViewController');
 

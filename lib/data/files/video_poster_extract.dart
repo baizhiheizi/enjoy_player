@@ -6,9 +6,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/files/app_directories.dart';
 import 'package:path/path.dart' as p;
-
-import 'app_directories.dart';
 
 /// Stable key for `media_thumbs/<hex>.jpg` (content hash, else SHA-256 of row id).
 String posterStorageKeyHexForVideo(VideoRow row) {

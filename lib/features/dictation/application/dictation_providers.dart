@@ -95,7 +95,7 @@ class DictationSessionCtrl extends _$DictationSessionCtrl {
     _disposed = true;
   }
 
-  DictationScope get scope => DictationScope(
+  DictationScope scope() => DictationScope(
     targetType: region.targetType,
     targetId: region.targetId,
     referenceStartMs: region.startMs,

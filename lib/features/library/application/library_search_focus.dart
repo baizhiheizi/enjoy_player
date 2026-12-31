@@ -1,14 +1,12 @@
 /// Route guards and focus orchestration for library search (`/` hotkey).
 library;
 
+import 'package:enjoy_player/core/routing/app_router.dart';
+import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
+import 'package:enjoy_player/features/library/application/library_search_route_guard.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart'
     show ProviderListenable;
-
-import 'package:enjoy_player/core/routing/app_router.dart';
-
-import 'library_search_focus_provider.dart';
-import 'library_search_route_guard.dart';
 
 export 'library_search_route_guard.dart';
 

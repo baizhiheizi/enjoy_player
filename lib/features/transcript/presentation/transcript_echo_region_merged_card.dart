@@ -5,9 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -34,6 +31,8 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_echo_re
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_tile_builder.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EchoRegionMergedCard extends ConsumerStatefulWidget {
   const EchoRegionMergedCard({

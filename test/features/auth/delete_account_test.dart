@@ -21,8 +21,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 
-import '../../helpers/temp_dir_cleanup.dart';
 import '../../fakes/fakes.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 const _signedInProfile = UserProfile(
   id: 'user-42',

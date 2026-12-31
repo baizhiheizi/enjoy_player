@@ -2,16 +2,15 @@
 /// engine + Dart HTTP download.
 library;
 
-import 'package:flutter/foundation.dart';
-import 'package:forced_alignment/forced_alignment.dart'
-    hide align, alignSegments;
-import 'package:forced_alignment/forced_alignment.dart'
-    as fa
-    show align, alignSegments;
-
 import 'package:enjoy_player/data/audio/http_media_download.dart';
 import 'package:enjoy_player/data/audio/pcm16k_mono.dart';
 import 'package:enjoy_player/features/transcript/domain/enrichment_backend.dart';
+import 'package:flutter/foundation.dart';
+import 'package:forced_alignment/forced_alignment.dart'
+    as fa
+    show align, alignSegments;
+import 'package:forced_alignment/forced_alignment.dart'
+    hide align, alignSegments;
 
 /// Verbatim delegation to the app's decode / alignment / download helpers.
 ///

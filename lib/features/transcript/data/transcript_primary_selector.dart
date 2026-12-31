@@ -1,8 +1,8 @@
 /// Shared primary transcript selection rules and assignment helper.
 library;
 
-import '../../../core/application/app_language_catalog.dart';
-import '../../../data/db/app_database.dart';
+import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 
 int transcriptSourcePriority(String source) {
   switch (source) {

@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/transcript/application/auto_translate_line_queue.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late AutoTranslateLineQueue queue;

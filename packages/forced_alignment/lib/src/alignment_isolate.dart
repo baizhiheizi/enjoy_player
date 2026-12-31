@@ -2,15 +2,14 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:forced_alignment/src/alignment_pipeline.dart';
+import 'package:forced_alignment/src/cue_window.dart';
+import 'package:forced_alignment/src/failures.dart';
+import 'package:forced_alignment/src/request.dart';
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
+import 'package:forced_alignment/src/types.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
-
-import 'alignment_pipeline.dart';
-import 'cue_window.dart';
-import 'failures.dart';
-import 'request.dart';
-import 'synth/spoken_reference.dart';
-import 'types.dart';
 
 final _log = Logger('forced_alignment');
 
@@ -308,6 +307,7 @@ final class _AlignWorkerHost {
   // Long-lived host subscriptions are cancelled in _resetHostState().
   // ignore: cancel_subscriptions
   static StreamSubscription<Object?>? _errorSub;
+  // Long-lived host subscriptions are cancelled in _resetHostState().
   // ignore: cancel_subscriptions
   static StreamSubscription<Object?>? _exitSub;
   static Completer<SendPort>? _readyCompleter;

@@ -3,8 +3,8 @@ library;
 
 import 'dart:math';
 
-import 'vocabulary_models.dart';
-import 'vocabulary_srs.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_srs.dart';
 
 /// How to build the flashcard queue before a review session.
 enum VocabularyReviewMode { due, all, byStatus, byLanguage, random }

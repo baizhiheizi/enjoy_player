@@ -174,7 +174,7 @@ void main() {
     test('reduces a full happy path and returns the done entry', () async {
       final now = DateTime.utc(2026, 12, 7, 9);
       final controller = StreamController<CraftStreamEvent>();
-      addTearDown(() => controller.close());
+      addTearDown(controller.close);
       final steps = <CraftStreamStep>[];
       final failures = <CraftFailure>[];
       final session = CraftStreamSession(
@@ -244,7 +244,7 @@ void main() {
       'an error event publishes the mapped failure and ends incomplete',
       () async {
         final controller = StreamController<CraftStreamEvent>();
-        addTearDown(() => controller.close());
+        addTearDown(controller.close);
         final failures = <CraftFailure>[];
         final session = CraftStreamSession(
           inputKind: CraftInputKind.text,
@@ -274,7 +274,7 @@ void main() {
       'a transport error maps through the voice-aware failure mapper',
       () async {
         final controller = StreamController<CraftStreamEvent>();
-        addTearDown(() => controller.close());
+        addTearDown(controller.close);
         final failures = <CraftFailure>[];
         final session = CraftStreamSession(
           inputKind: CraftInputKind.voice,
@@ -296,7 +296,7 @@ void main() {
 
     test('cancel() releases a waiting run as incomplete', () async {
       final controller = StreamController<CraftStreamEvent>();
-      addTearDown(() => controller.close());
+      addTearDown(controller.close);
       final session = CraftStreamSession(
         inputKind: CraftInputKind.text,
         initialEntry: _accumulator(),
@@ -315,7 +315,7 @@ void main() {
       'long_text_handoff finishes with CraftStreamLongTextHandoff',
       () async {
         final controller = StreamController<CraftStreamEvent>();
-        addTearDown(() => controller.close());
+        addTearDown(controller.close);
         final failures = <CraftFailure>[];
         final session = CraftStreamSession(
           inputKind: CraftInputKind.voice,
@@ -347,7 +347,7 @@ void main() {
       'error event logging never writes raw SSE strings or newlines to logs',
       () async {
         final controller = StreamController<CraftStreamEvent>();
-        addTearDown(() => controller.close());
+        addTearDown(controller.close);
         final testLogger = Logger.detached('craft.stream.test')
           ..level = Level.ALL;
         final logged = <String>[];
@@ -388,7 +388,7 @@ void main() {
 
     test('error event maps HTTP 403 pro_required error field to CraftProRequiredFailure', () async {
       final controller = StreamController<CraftStreamEvent>();
-      addTearDown(() => controller.close());
+      addTearDown(controller.close);
       final failures = <CraftFailure>[];
       final session = CraftStreamSession(
         inputKind: CraftInputKind.text,

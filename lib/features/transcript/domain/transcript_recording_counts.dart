@@ -3,10 +3,9 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:meta/meta.dart';
 
 /// Whether [recording]'s reference window overlaps [line]'s cue window (ms).
 ///

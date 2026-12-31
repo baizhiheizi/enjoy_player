@@ -1,12 +1,11 @@
 /// Duet labeled field wrapper and custom dropdown trigger + raised menu.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EnjoyLabeledField extends StatelessWidget {
   const EnjoyLabeledField({

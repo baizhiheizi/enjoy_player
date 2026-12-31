@@ -13,9 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/fake_player_engine.dart';
 import '../../../support/test_path_provider.dart';
-import '../../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -99,7 +99,7 @@ void main() {
     expect(sessionBefore!.mediaTitle, 'old title');
     expect(sessionBefore.thumbnailUrl, isNull);
 
-    final captureGen = controller.openGeneration;
+    final captureGen = controller.openGeneration();
     container
         .read(playerMetadataProvider)
         .patchIfCurrent(
@@ -121,7 +121,7 @@ void main() {
     final idB = await insertAudio('mB');
     final controller = container.read(playerControllerProvider.notifier);
     await controller.openMedia(idA);
-    final captureGen = controller.openGeneration;
+    final captureGen = controller.openGeneration();
 
     await controller.openMedia(idB);
 
@@ -144,10 +144,10 @@ void main() {
     final idB = await insertAudio('mB');
     final controller = container.read(playerControllerProvider.notifier);
     await controller.openMedia(idA);
-    final captureGen = controller.openGeneration;
+    final captureGen = controller.openGeneration();
 
     await controller.openMedia(idB);
-    final newGen = controller.openGeneration;
+    final newGen = controller.openGeneration();
     expect(newGen, isNot(captureGen));
 
     container
@@ -181,7 +181,7 @@ void main() {
     final controller = container.read(playerControllerProvider.notifier);
     await controller.openMedia(id);
 
-    final captureGen = controller.openGeneration;
+    final captureGen = controller.openGeneration();
 
     container
         .read(playerMetadataProvider)
@@ -200,7 +200,7 @@ void main() {
         .read(playerMetadataProvider)
         .patchIfCurrent(
           mediaId: id,
-          openGeneration: controller.openGeneration,
+          openGeneration: controller.openGeneration(),
           title: 'newer-title',
         );
     final session = container.read(playerControllerProvider);
@@ -213,8 +213,8 @@ void main() {
     final controller = container.read(playerControllerProvider.notifier);
     await controller.openMedia(id);
 
-    final exactGen = controller.openGeneration;
-    expect(controller.openGeneration, exactGen);
+    final exactGen = controller.openGeneration();
+    expect(controller.openGeneration(), exactGen);
 
     container
         .read(playerMetadataProvider)

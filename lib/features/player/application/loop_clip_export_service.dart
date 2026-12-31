@@ -1,10 +1,6 @@
 /// Application-layer orchestration for encoding the active Echo loop as a clip.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
@@ -18,6 +14,9 @@ import 'package:enjoy_player/features/player/application/loop_clip_export_plan.d
 import 'package:enjoy_player/features/player/application/loop_clip_export_runner.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 final class LoopClipExportArtifact {
   const LoopClipExportArtifact({

@@ -2,26 +2,25 @@
 /// badges, CTA, and the Pro highlight gradient.
 library;
 
-import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/format/cached_number_format.dart';
-import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
-import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_features.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_plan_lookup.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_scaffold.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TierPaidCard extends StatelessWidget {
   const TierPaidCard({

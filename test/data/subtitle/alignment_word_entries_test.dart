@@ -1,7 +1,6 @@
+import 'package:enjoy_player/data/subtitle/alignment_word_entries.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
-
-import 'package:enjoy_player/data/subtitle/alignment_word_entries.dart';
 
 TimelineEntry _entry(
   TimelineEntryType type,

@@ -1,11 +1,10 @@
 import 'dart:async';
 
+import 'package:enjoy_player/core/webview/webview_environment_gate.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-
-import 'package:enjoy_player/core/webview/webview_environment_gate.dart';
 
 import '../../fakes/fakes.dart';
 

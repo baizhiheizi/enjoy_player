@@ -1,10 +1,9 @@
 /// Shared base for thin REST service wrappers around [ApiClient].
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/query_params.dart';
+import 'package:meta/meta.dart';
 
 /// Every `*Api` class in `lib/data/api/services/` is a one-field wrapper
 /// around [ApiClient]: extend this instead of redeclaring the field and

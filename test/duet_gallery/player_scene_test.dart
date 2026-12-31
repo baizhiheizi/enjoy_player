@@ -3,12 +3,16 @@ library;
 
 import 'dart:async';
 
+import 'package:azure_speech/azure_speech.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/dexie_target_type_provider.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
+import 'package:enjoy_player/features/lookup/presentation/lookup_coordinator.dart';
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -17,32 +21,28 @@ import 'package:enjoy_player/features/player/application/player_state_providers.
 import 'package:enjoy_player/features/player/application/transport_slider_position_provider.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/expanded_player_widgets.dart';
-import 'package:enjoy_player/shell/root_shell.dart';
-import 'package:enjoy_player/features/lookup/presentation/lookup_coordinator.dart';
-import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
-import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
-import 'package:azure_speech/azure_speech.dart';
-import 'package:enjoy_player/features/share_poster/presentation/practice_poster_preview_sheet.dart';
 import 'package:enjoy_player/features/shadow_reading/application/echo_practice_session.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_margin.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
+import 'package:enjoy_player/features/share_poster/presentation/practice_poster_preview_sheet.dart';
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
-import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_panel.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_panel.dart';
+import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'fixtures.dart';
 import '../support/fake_player_engine.dart';
+import 'fixtures.dart';
 import 'gallery_support.dart';
 
 const _mediaId = 'm1';

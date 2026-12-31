@@ -133,7 +133,7 @@ void main() {
         getContextsForItems: (_) async =>
             const <String, List<VocabularyContext>>{},
         filters: const VocabularyAnkiExportFilters(),
-        onProgress: (p) => progress.add(p),
+        onProgress: progress.add,
       );
       expect(progress.first, 0.1);
       expect(progress.last, 1.0);

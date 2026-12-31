@@ -11,9 +11,6 @@
 /// See docs/features/settings.md.
 library;
 
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
@@ -27,6 +24,8 @@ import 'package:enjoy_player/features/settings/presentation/widgets/sections/key
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/network_section.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/sections/recording_section.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One searchable row of a section — the `rowId` of a
 /// [SettingsEntryDescriptor] plus its localized title and extra search tokens.

@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
+import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
+import 'package:enjoy_player/features/speech_dna/application/speech_dna_audio_preview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-
-import 'package:enjoy_player/core/audio/recording_preview_player.dart';
-import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
-import 'package:enjoy_player/features/speech_dna/application/speech_dna_audio_preview.dart';
 
 class _StubPreviewPlayer implements RecordingPreviewPlayback {
   final StreamController<bool> _playingCtrl =

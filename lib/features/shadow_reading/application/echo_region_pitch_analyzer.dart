@@ -13,10 +13,10 @@ import 'dart:typed_data';
 
 import 'package:enjoy_player/core/logging/log.dart';
 
-import '../data/echo_segment_pcm_extractor.dart';
-import '../domain/echo_region_analysis.dart';
-import '../domain/waveform_envelope.dart';
-import '../domain/yin_pitch.dart';
+import 'package:enjoy_player/features/shadow_reading/data/echo_segment_pcm_extractor.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/echo_region_analysis.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/waveform_envelope.dart';
+import 'package:enjoy_player/features/shadow_reading/domain/yin_pitch.dart';
 
 /// Analyzes the reference media time range `[startSec, endSec)`.
 ///

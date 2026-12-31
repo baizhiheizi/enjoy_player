@@ -84,7 +84,7 @@ void main() {
 
   group('encodeLocatorForDb error paths', () {
     test('throws when neither media nor ebook provided', () {
-      expect(() => encodeLocatorForDb(), throwsArgumentError);
+      expect(encodeLocatorForDb, throwsArgumentError);
     });
   });
 

@@ -1,10 +1,9 @@
 /// Branch definitions and switching bridge for the primary stateful shell.
 library;
 
+import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
-
-import 'package:enjoy_player/core/routing/route_paths.dart';
 
 /// Primary tab branches managed by `StatefulShellRoute.indexedStack`.
 enum ShellBranch {

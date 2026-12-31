@@ -12,7 +12,7 @@
 /// (issue #665). Everything stateless stays here.
 library;
 
-import 'player_settings.dart';
+import 'package:enjoy_player/features/player/domain/player_settings.dart';
 
 /// When echo is active, seeks should pass through the single-flight
 /// [EchoEnforcer] so a user seek cannot interleave with a reactive per-tick

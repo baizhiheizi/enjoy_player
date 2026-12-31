@@ -17,30 +17,21 @@ import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
-import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
-
-import '../helpers/fake_craft_card_audio_engine.dart';
-
+import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
 import 'package:enjoy_player/features/craft/domain/craft_voice.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_dock.dart';
-import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-
-import '../../../helpers/fake_mic_recorder.dart';
-import '../../../helpers/temp_dir_cleanup.dart';
-import '../../../support/test_path_provider.dart';
-
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
 import 'package:flutter/gestures.dart'
     show TapGestureRecognizer, kLongPressTimeout;
@@ -49,8 +40,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import '../../../fakes/fakes.dart';
+import '../../../helpers/fake_mic_recorder.dart';
+import '../../../helpers/temp_dir_cleanup.dart';
+import '../../../support/test_path_provider.dart';
+import '../helpers/fake_craft_card_audio_engine.dart';
 
 class _StubCraftPrefs extends CraftPreferencesCtrl {
   @override
@@ -333,14 +329,14 @@ void main() {
               null,
         ),
         craftCardAudioEngineFactoryProvider.overrideWithValue(
-          () => FakeCraftCardAudioEngine(),
+          FakeCraftCardAudioEngine.new,
         ),
         syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
         vocabularyRepositoryProvider.overrideWithValue(
           VocabularyRepository(db),
         ),
         micCaptureSessionFactoryProvider.overrideWithValue(
-          () => MicCaptureSession(recorderFactory: () => FakeMicRecorder()),
+          () => MicCaptureSession(recorderFactory: FakeMicRecorder.new),
         ),
       ],
     );
@@ -379,7 +375,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 50 && ctrl.state.recordingEchoEntryId != null; i++) {
-      await tester.runAsync(() => pumpEventQueue());
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
     }
 
@@ -451,7 +447,7 @@ void main() {
               null,
         ),
         craftCardAudioEngineFactoryProvider.overrideWithValue(
-          () => FakeCraftCardAudioEngine(),
+          FakeCraftCardAudioEngine.new,
         ),
         syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
         vocabularyRepositoryProvider.overrideWithValue(
@@ -501,7 +497,7 @@ void main() {
 
     recorder.startGate.complete();
     for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
-      await tester.runAsync(() => pumpEventQueue());
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
     }
 
@@ -582,7 +578,7 @@ void main() {
                 null,
           ),
           craftCardAudioEngineFactoryProvider.overrideWithValue(
-            () => FakeCraftCardAudioEngine(),
+            FakeCraftCardAudioEngine.new,
           ),
           recordingPreviewPlayerProvider.overrideWithValue(preview),
           syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
@@ -639,7 +635,7 @@ void main() {
 
       recorder.startGate.complete();
       for (var i = 0; i < 200 && recorder.stopCalls == 0; i++) {
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
 
@@ -712,7 +708,7 @@ void main() {
                 null,
           ),
           craftCardAudioEngineFactoryProvider.overrideWithValue(
-            () => FakeCraftCardAudioEngine(),
+            FakeCraftCardAudioEngine.new,
           ),
           syncEnqueueProvider.overrideWithValue((_, _, _) async {}),
           vocabularyRepositoryProvider.overrideWithValue(
@@ -742,18 +738,18 @@ void main() {
       await tester.runAsync(() => container.read(authCtrlProvider.future));
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
       final timers = <_ScreenTimer>[];
-      ctrl.voiceCaptureLimitTimerFactory = (duration, callback) {
+      ctrl.setVoiceCaptureLimitTimerFactory((duration, callback) {
         final timer = _ScreenTimer(duration, callback);
         timers.add(timer);
         return timer;
-      };
+      });
 
       final holdButton = find.text('Hold to talk');
       expect(holdButton, findsOneWidget);
       final gesture = await tester.startGesture(tester.getCenter(holdButton));
       await tester.pump(kLongPressTimeout + const Duration(milliseconds: 200));
       for (var i = 0; i < 20 && timers.isEmpty; i++) {
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
       expect(timers, hasLength(1));
@@ -789,7 +785,7 @@ void main() {
                 voiceFile.existsSync());
         i++
       ) {
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
 
@@ -909,13 +905,13 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(ctrl.pausedEntryId, entry.id);
+      expect(ctrl.pausedEntryId(), entry.id);
       expect(engine.playedPaths, hasLength(1));
       expect(container.read(craftEntriesControllerProvider).playingSpeed, 0.85);
 
       final card = tester.widget<CraftEntryCard>(find.byType(CraftEntryCard));
       card.onTapSentence!(const Duration(milliseconds: 1100));
-      await tester.runAsync(() => pumpEventQueue());
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
       await tester.pump();
 
@@ -926,7 +922,7 @@ void main() {
       final after = container.read(craftEntriesControllerProvider);
       expect(after.playingEntryId, entry.id);
       expect(after.playingSpeed, 0.85);
-      expect(ctrl.pausedEntryId, isNull);
+      expect(ctrl.pausedEntryId(), isNull);
 
       await tester.runAsync(() => ctrl.togglePlay(entry, speed: 0.85));
       await tester.pump();
@@ -940,7 +936,7 @@ void main() {
           .toList();
       expect(sentenceSpans, hasLength(2));
       (sentenceSpans[0].recognizer! as TapGestureRecognizer).onTap!();
-      await tester.runAsync(() => pumpEventQueue());
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
       await tester.pump();
 

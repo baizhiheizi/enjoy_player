@@ -3,17 +3,12 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/domain/player_launch_request.dart';
+import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_media.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_explanation_codec.dart';
@@ -24,6 +19,10 @@ import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_review_session_complete_body.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_review_session_header.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VocabularyReviewSessionScreen extends ConsumerStatefulWidget {
   const VocabularyReviewSessionScreen({super.key});

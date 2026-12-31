@@ -3,9 +3,9 @@ import 'package:enjoy_player/features/player/presentation/expanded_player_widget
 import 'package:enjoy_player/features/player/presentation/youtube_login_screen.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   Future<Widget> host(Widget child) async {

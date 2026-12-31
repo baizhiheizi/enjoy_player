@@ -1,14 +1,10 @@
 /// Manage Discover subscriptions and browse recommended channels.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/core/theme/widgets/sheet_header.dart';
@@ -21,6 +17,8 @@ import 'package:enjoy_player/features/discover/presentation/discover_recommended
 import 'package:enjoy_player/features/discover/presentation/discover_subscribe_sheet.dart';
 import 'package:enjoy_player/features/discover/presentation/discover_subscription_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum DiscoverManageChannelsPresentation { sheet, dialog }
 

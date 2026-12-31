@@ -4,13 +4,12 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:http/http.dart' as http;
-
-import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/http_resilience.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/features/update/data/checksum_verifier.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
+import 'package:http/http.dart' as http;
 
 final _log = logNamed('update.manifest');
 

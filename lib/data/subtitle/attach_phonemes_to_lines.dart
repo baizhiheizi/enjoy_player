@@ -1,9 +1,8 @@
 /// Map [phonemizeLines] output onto line-only [TranscriptLine]s (untimed).
 library;
 
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 /// Attaches untimed nested words + IPA labels without changing line identity.
 ///

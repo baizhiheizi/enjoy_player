@@ -3,9 +3,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_capability_providers.dart';
@@ -16,6 +13,8 @@ import 'package:enjoy_player/features/asr/application/asr_generation_controller.
 import 'package:enjoy_player/features/asr/application/asr_generation_job.dart';
 import 'package:enjoy_player/features/asr/data/asr_audio_extractor.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/temp_dir_cleanup.dart';
 
@@ -113,22 +112,22 @@ void main() {
         kind: MediaKind.audio,
       );
       await waitFor(() => capability.callCount == 1);
-      expect(ctrl.isInFlight, isTrue);
+      expect(ctrl.isInFlight(), isTrue);
 
       final second = ctrl.generateTranscript(
         mediaSourceUri: sourcePath,
         kind: MediaKind.audio,
       );
       await waitFor(() => capability.callCount == 2);
-      expect(ctrl.isInFlight, isTrue);
+      expect(ctrl.isInFlight(), isTrue);
 
       capability.gates[0].complete();
       await first;
-      expect(ctrl.isInFlight, isTrue);
+      expect(ctrl.isInFlight(), isTrue);
 
       capability.gates[1].complete();
       await second;
-      expect(ctrl.isInFlight, isFalse);
+      expect(ctrl.isInFlight(), isFalse);
     },
   );
 

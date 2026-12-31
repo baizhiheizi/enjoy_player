@@ -1,7 +1,7 @@
 /// Vocabulary SRS (SM-2 variant) — port of web `vocabulary-srs.ts`.
 library;
 
-import 'vocabulary_models.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 
 const double kMinEaseFactor = 1.3;
 const double kMaxEaseFactor = 2.5;

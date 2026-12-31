@@ -5,13 +5,6 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
-import 'package:ffmpeg_kit_flutter_new/ffprobe_kit.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:media_kit/media_kit.dart' show SubtitleTrack;
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -20,8 +13,14 @@ import 'package:enjoy_player/data/files/ffmpeg_argv_runner.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_parser.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/data/subtitle/transcript_timeline_codec.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new/ffprobe_kit.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:media_kit/media_kit.dart' show SubtitleTrack;
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 part 'embedded_subtitle_ffmpeg.dart';
 part 'embedded_subtitle_srt.dart';

@@ -1,9 +1,8 @@
 /// Raw [PlayerEngine] transport streams for UI (playing / buffering).
 library;
 
+import 'package:enjoy_player/features/player/application/player_engine_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'player_engine_provider.dart';
 
 Stream<T> _seedThenFollow<T>(T seed, Stream<T> rest) async* {
   yield seed;

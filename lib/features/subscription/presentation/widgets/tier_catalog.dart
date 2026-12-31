@@ -13,22 +13,17 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:enjoy_player/domain/subscription_tier.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/features/subscription/application/store_iap_controller.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_plans_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/catalog_interval.dart';
 import 'package:enjoy_player/features/subscription/domain/iap_catalog.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
-import 'package:enjoy_player/domain/subscription_tier.dart';
 import 'package:enjoy_player/features/subscription/presentation/credits_failure_actions.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/plans_unavailable_view.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/store_compliance_footer.dart';
@@ -36,6 +31,10 @@ import 'package:enjoy_player/features/subscription/presentation/widgets/tier_cat
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_interval_toggle.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/tier_catalog_paid_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:material_ui/material_ui.dart';
 
 export 'package:enjoy_player/features/subscription/domain/catalog_interval.dart'
     show CatalogInterval, catalogIntervalFromString, catalogIntervalWire;

@@ -3,12 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/analytics/analytics.dart';
 import 'package:enjoy_player/core/analytics/analytics_provider.dart';
 import 'package:enjoy_player/core/player/player_surface_overlay_coordinator.dart';
@@ -22,14 +16,12 @@ import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_screen.dart';
 import 'package:enjoy_player/features/ai/presentation/settings/ai_providers_screen.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/shell/profile/profile_edit_screen.dart';
-import 'package:enjoy_player/shell/profile/profile_preferences_screen.dart';
-import 'package:enjoy_player/shell/profile/profile_screen.dart';
 import 'package:enjoy_player/features/auth/presentation/sign_in_screen.dart';
-import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/credits/presentation/credits_usage_screen.dart';
 import 'package:enjoy_player/features/discover/presentation/channel_feed_screen.dart';
@@ -38,9 +30,7 @@ import 'package:enjoy_player/features/library/presentation/home_screen.dart';
 import 'package:enjoy_player/features/library/presentation/library_screen.dart';
 import 'package:enjoy_player/features/player/application/leave_player_session.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
-import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/player/presentation/expanded_player_screen.dart';
-import 'package:enjoy_player/shell/root_shell.dart';
 import 'package:enjoy_player/features/player/presentation/youtube_login_screen.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
 import 'package:enjoy_player/features/settings/presentation/hotkeys_settings_screen.dart';
@@ -53,6 +43,15 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_editor_
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_review_session_screen.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/vocabulary_screen.dart';
+import 'package:enjoy_player/shell/profile/profile_edit_screen.dart';
+import 'package:enjoy_player/shell/profile/profile_preferences_screen.dart';
+import 'package:enjoy_player/shell/profile/profile_screen.dart';
+import 'package:enjoy_player/shell/root_shell.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'package:enjoy_player/core/routing/navigator_keys.dart';
 

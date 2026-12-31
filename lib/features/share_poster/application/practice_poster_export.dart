@@ -4,12 +4,11 @@ library;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
-import 'package:flutter/widgets.dart';
-
 import 'package:enjoy_player/core/format/cached_date_format.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/platform/file_share_export.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 final _log = logNamed('PracticePosterExport');
 

@@ -145,9 +145,7 @@ ProviderContainer createAutoTranslateContainer({
     deviceGlobalAppDatabaseProvider.overrideWithValue(db),
     transcriptRepositoryProvider.overrideWithValue(repo),
     translationCapabilityProvider.overrideWithValue(fake),
-    authCtrlProvider.overrideWith(
-      authOverride ?? (() => FakeAuthCtrl.signedIn()),
-    ),
+    authCtrlProvider.overrideWith(authOverride ?? (FakeAuthCtrl.signedIn)),
     appPreferencesCtrlProvider.overrideWith(prefsOverride),
     ...extraOverrides,
   ],

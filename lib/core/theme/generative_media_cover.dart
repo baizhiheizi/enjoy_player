@@ -4,9 +4,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Accent color for a seed — the palette's gradient start.
 Color generativeAccentForSeed(String seed) =>

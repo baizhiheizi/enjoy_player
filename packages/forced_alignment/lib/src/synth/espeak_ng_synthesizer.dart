@@ -4,19 +4,18 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:forced_alignment/src/constants.dart';
+import 'package:forced_alignment/src/failures.dart';
+import 'package:forced_alignment/src/language_map.dart';
+import 'package:forced_alignment/src/synth/espeak_events.dart';
+import 'package:forced_alignment/src/synth/espeak_ffi.dart';
+import 'package:forced_alignment/src/synth/espeak_ng_bindings.dart';
+import 'package:forced_alignment/src/synth/espeak_reference_words.dart';
+import 'package:forced_alignment/src/synth/native_paths.dart';
+import 'package:forced_alignment/src/synth/resample.dart';
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
-
-import '../constants.dart';
-import '../failures.dart';
-import '../language_map.dart';
-import 'espeak_events.dart';
-import 'espeak_ffi.dart';
-import 'espeak_ng_bindings.dart';
-import 'espeak_reference_words.dart';
-import 'native_paths.dart';
-import 'resample.dart';
-import 'spoken_reference.dart';
 
 final _log = Logger('forced_alignment');
 

@@ -8,11 +8,10 @@
 /// not on every frame.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_typeface_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TranscriptTypefaceScope extends ConsumerWidget {
   const TranscriptTypefaceScope({required this.child, super.key});

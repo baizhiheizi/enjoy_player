@@ -1,7 +1,6 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Key _childKey = ValueKey<String>('transition-child');
 

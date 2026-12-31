@@ -1,19 +1,18 @@
 /// Orchestrates subscription API calls and maps failures to [AppFailure].
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/rest_repository.dart';
-import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
+import 'package:enjoy_player/data/api/services/subscription_api.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_start_result.dart';
 import 'package:enjoy_player/features/subscription/domain/payment_session.dart';
 import 'package:enjoy_player/features/subscription/domain/purchase_request.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'subscription_repository.g.dart';
 

@@ -3,10 +3,9 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_filters.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const Duration kVocabularySearchDebounce = Duration(milliseconds: 150);
 

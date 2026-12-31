@@ -1,10 +1,9 @@
 /// Gates child mounting on the shared WebView environment resolving.
 library;
 
+import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-
-import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
 
 /// Builds [placeholder] (or nothing) until [ensureAppWebViewEnvironment]
 /// resolves, then hands the resolved environment (null on non-Windows or

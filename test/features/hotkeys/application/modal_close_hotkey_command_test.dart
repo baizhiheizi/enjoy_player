@@ -5,8 +5,8 @@ import 'package:enjoy_player/core/window/window_fullscreen_provider.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkey_command.dart';
-import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_cheatsheet_open.dart';
+import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/application/modal_close_hotkey_command.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_definitions.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -16,26 +16,29 @@ import 'package:enjoy_player/features/shadow_reading/application/echo_practice_s
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practice.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../fakes/fakes.dart';
 
 class _SpyCraftEntriesController extends CraftEntriesController {
-  var buildCalls = 0;
-  var cancelActiveCaptureCalls = 0;
+  var _buildCalls = 0;
+  var _cancelActiveCaptureCalls = 0;
+
+  int buildCalls() => _buildCalls;
+  int cancelActiveCaptureCalls() => _cancelActiveCaptureCalls;
 
   @override
   CraftEntriesState build() {
-    buildCalls++;
+    _buildCalls++;
     return const CraftEntriesState();
   }
 
   @override
   Future<void> cancelActiveCapture() async {
-    cancelActiveCaptureCalls++;
+    _cancelActiveCaptureCalls++;
   }
 }
 
@@ -122,7 +125,7 @@ _mountHarness(
 
   final container = ProviderContainer(
     overrides: [
-      hotkeysCtrlProvider.overrideWith(() => _EscapeHotkeysCtrl()),
+      hotkeysCtrlProvider.overrideWith(_EscapeHotkeysCtrl.new),
       windowFullscreenProvider.overrideWith(() => fakeFullscreen),
       echoPracticeSessionProvider.overrideWith(() => fakeEchoSession),
       if (craftEntries != null)
@@ -178,8 +181,8 @@ void main() {
       HotkeyCtx(read: h.container.read, listenerContext: null),
     );
     await tester.pump();
-    expect(h.echoSession.cancelRecordingCalls, 0);
-    expect(h.fullscreen.setFullscreenCalls, isEmpty);
+    expect(h.echoSession.cancelRecordingCalls(), 0);
+    expect(h.fullscreen.setFullscreenCalls(), isEmpty);
   });
 
   testWidgets('fullscreen on desktop → exitFullscreen', (tester) async {
@@ -189,7 +192,7 @@ void main() {
       HotkeyCtx(read: h.container.read, listenerContext: null),
     );
     await tester.pumpAndSettle();
-    expect(h.fullscreen.setFullscreenCalls, contains(false));
+    expect(h.fullscreen.setFullscreenCalls(), contains(false));
   });
 
   testWidgets('shadow-reading recording active → cancelRecording', (
@@ -201,7 +204,7 @@ void main() {
       HotkeyCtx(read: h.container.read, listenerContext: null),
     );
     await tester.pump();
-    expect(h.echoSession.cancelRecordingCalls, 1);
+    expect(h.echoSession.cancelRecordingCalls(), 1);
   });
 
   testWidgets('shell popup → popShellPopup', (tester) async {
@@ -225,7 +228,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('pushed-page'), findsNothing);
     expect(find.text('library'), findsOneWidget);
-    expect(h.echoSession.cancelRecordingCalls, 0);
+    expect(h.echoSession.cancelRecordingCalls(), 0);
   });
 
   testWidgets(
@@ -239,7 +242,7 @@ void main() {
       command.execute(ctx);
       await tester.pumpAndSettle();
       expect(find.text('player'), findsOneWidget);
-      expect(h.fullscreen.setFullscreenCalls, isEmpty);
+      expect(h.fullscreen.setFullscreenCalls(), isEmpty);
     },
   );
 
@@ -255,7 +258,7 @@ void main() {
       HotkeyCtx(read: h.container.read, listenerContext: null),
     );
     await tester.pumpAndSettle();
-    expect(h.vocabSession.clearPracticeCalls, 1);
+    expect(h.vocabSession.clearPracticeCalls(), 1);
   });
 
   testWidgets(
@@ -267,7 +270,7 @@ void main() {
 
       const ModalCloseHotkeyCommand().canExecute(ctx);
 
-      expect(spy.buildCalls, 0);
+      expect(spy.buildCalls(), 0);
     },
   );
 
@@ -284,7 +287,7 @@ void main() {
       const ModalCloseHotkeyCommand().execute(ctx);
       await tester.pump();
 
-      expect(spy.cancelActiveCaptureCalls, 1);
+      expect(spy.cancelActiveCaptureCalls(), 1);
     },
   );
 }

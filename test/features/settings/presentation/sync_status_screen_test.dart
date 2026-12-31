@@ -1,11 +1,5 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
-
-import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -17,6 +11,11 @@ import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _SignedInAuthCtrl extends AuthCtrl {
   @override
@@ -31,14 +30,16 @@ class _SignedOutAuthCtrl extends AuthCtrl {
 }
 
 class _FakeSyncCtrl extends SyncCtrl {
-  int pullFreshCalls = 0;
+  int _pullFreshCalls = 0;
+
+  int pullFreshCalls() => _pullFreshCalls;
 
   @override
   int build() => 0;
 
   @override
   Future<SyncResult> pullVocabularyFresh() async {
-    pullFreshCalls++;
+    _pullFreshCalls++;
     return const SyncResult(success: true, synced: 2, failed: 0);
   }
 }
@@ -389,7 +390,7 @@ void main() {
       await tester.tap(find.text(l10n.syncScreenRepullVocabulary));
       await tester.pumpAndSettle();
 
-      expect(fakeSyncCtrl.pullFreshCalls, 1);
+      expect(fakeSyncCtrl.pullFreshCalls(), 1);
       expect(find.text(l10n.syncSnackSuccess), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

@@ -1,5 +1,5 @@
-import 'constants.dart';
-import 'types.dart';
+import 'package:forced_alignment/src/constants.dart';
+import 'package:forced_alignment/src/types.dart';
 
 double _clamp(double value, double lo, double hi) {
   if (value < lo) return lo;

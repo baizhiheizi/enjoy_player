@@ -5,10 +5,8 @@ import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/auth/presentation/widgets/delete_account_flow.dart';
-import 'package:enjoy_player/shell/profile/profile_content.dart';
 import 'package:enjoy_player/features/library/domain/learning_statistics.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dart';
@@ -17,6 +15,8 @@ import 'package:enjoy_player/features/vocabulary/application/vocabulary_provider
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:enjoy_player/shell/profile/profile_content.dart';
+import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,7 +137,7 @@ void main() {
     await tester.tap(find.text(l10n.authCancel));
     await tester.pumpAndSettle();
 
-    expect(authCtrl.deleteCalls, 0);
+    expect(authCtrl.deleteCalls(), 0);
     expect(find.text('SIGN_IN_PAGE'), findsNothing);
     expect(find.byType(ProfileContent), findsOneWidget);
   });
@@ -160,7 +160,7 @@ void main() {
       await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
       await tester.pumpAndSettle();
 
-      expect(authCtrl.deleteCalls, 1);
+      expect(authCtrl.deleteCalls(), 1);
       expect(find.text('SIGN_IN_PAGE'), findsOneWidget);
     },
   );
@@ -190,7 +190,7 @@ void main() {
       await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
       await tester.pumpAndSettle();
 
-      expect(authCtrl.deleteCalls, 1);
+      expect(authCtrl.deleteCalls(), 1);
       expect(find.text('SIGN_IN_PAGE'), findsNothing);
       expect(find.text(l10n.authDeleteAccountRateLimited), findsOneWidget);
     },
@@ -320,7 +320,7 @@ void main() {
       await tester.tap(find.text(l10n.authDeleteAccountConfirmAction));
       await tester.pumpAndSettle();
 
-      expect(authCtrl.deleteCalls, 1);
+      expect(authCtrl.deleteCalls(), 1);
       expect(find.text(l10n.authDeleteAccountSessionExpired), findsOneWidget);
       expect(find.text('SIGN_IN_PAGE'), findsOneWidget);
     },

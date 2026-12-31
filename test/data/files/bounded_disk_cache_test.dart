@@ -15,9 +15,9 @@ import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import '../../fakes/fakes.dart';
 import '../../helpers/temp_dir_cleanup.dart';
 import '../../support/test_path_provider.dart';
-import '../../fakes/fakes.dart';
 
 UserProfile _profile(String id) =>
     UserProfile(id: id, name: 'User $id', email: '$id@example.test');

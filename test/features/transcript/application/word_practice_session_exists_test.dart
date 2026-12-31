@@ -1,17 +1,18 @@
+import 'package:enjoy_player/features/player/application/word_practice_session.dart';
+import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:enjoy_player/features/transcript/application/ipa_overlay_settings.dart';
-import 'package:enjoy_player/features/player/application/word_practice_session.dart';
 
 /// Counts how often the session provider's dependency was built, so a test
 /// can prove that an existence check never initializes the session provider.
 class _CountingIpaOverlaySettings extends IpaOverlaySettings {
-  var builds = 0;
+  var _builds = 0;
+
+  int builds() => _builds;
 
   @override
   Future<bool> build() async {
-    builds++;
+    _builds++;
     return false;
   }
 }
@@ -43,13 +44,13 @@ void main() {
 
     test('reading the existence guard does not initialize the provider', () {
       expect(container.read(wordPracticeSessionProvider('m1').exists), isFalse);
-      expect(ipa.builds, 0);
+      expect(ipa.builds(), 0);
 
       expect(container.read(wordPracticeSessionProvider('m1').exists), isFalse);
-      expect(ipa.builds, 0);
+      expect(ipa.builds(), 0);
 
       container.read(wordPracticeSessionProvider('m1'));
-      expect(ipa.builds, 1);
+      expect(ipa.builds(), 1);
       expect(container.read(wordPracticeSessionProvider('m1').exists), isTrue);
     });
 

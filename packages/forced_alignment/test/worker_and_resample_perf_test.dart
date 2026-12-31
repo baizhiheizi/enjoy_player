@@ -122,6 +122,7 @@ void main() {
       }
       sw.stop();
       expect(debugAlignWorkerSpawnCount, 0);
+      // Manual perf benchmark prints timing summary to test output.
       // ignore: avoid_print
       print(
         'align_pooled_20x2s totalMs=${sw.elapsedMilliseconds} '
@@ -149,6 +150,7 @@ void main() {
         sink = (sink + out.length + (out[100] * 1000).round()) & 0x7fffffff;
       }
       sw.stop();
+      // Manual perf benchmark prints timing summary to test output.
       // ignore: avoid_print
       print(
         'resample_30s_10x totalMs=${sw.elapsedMilliseconds} '

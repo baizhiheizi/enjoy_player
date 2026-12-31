@@ -1,10 +1,5 @@
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
@@ -16,6 +11,10 @@ import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _AuthSignedOutCtrl extends AuthCtrl {
   @override
@@ -23,14 +22,16 @@ class _AuthSignedOutCtrl extends AuthCtrl {
 }
 
 class _TrackingPlaybackController extends PronouncePlaybackController {
-  int stopCount = 0;
+  int _stopCount = 0;
+
+  int stopCount() => _stopCount;
 
   @override
   PronouncePlaybackState build() => const PronouncePlaybackState.idle();
 
   @override
   Future<void> stop() async {
-    stopCount++;
+    _stopCount++;
     state = const PronouncePlaybackState.idle();
   }
 }
@@ -118,6 +119,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
 
-    expect(playback.stopCount, greaterThan(0));
+    expect(playback.stopCount(), greaterThan(0));
   });
 }

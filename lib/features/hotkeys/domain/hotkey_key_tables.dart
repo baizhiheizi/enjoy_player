@@ -2,9 +2,8 @@
 /// desktop hotkey matching and token resolution.
 library;
 
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_parser.dart';
+import 'package:flutter/services.dart';
 
 /// Shifted punctuation the platforms report as its own logical key (Linux and
 /// macOS send `?` for Shift+/, `<` for Shift+, …), mapped back to the key that

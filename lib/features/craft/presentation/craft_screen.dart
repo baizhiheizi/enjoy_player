@@ -3,21 +3,18 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/layout/enjoy_page_kind.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/routing/player_navigation.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_page.dart';
+import 'package:enjoy_player/domain/craft_route.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
-import 'package:enjoy_player/domain/craft_route.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_mini_echo_assessment.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_day_header.dart';
 import 'package:enjoy_player/features/craft/presentation/craft_screen_voice_sheet.dart';
@@ -30,8 +27,10 @@ import 'package:enjoy_player/features/craft/presentation/widgets/craft_input_doc
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_player_return_banner.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_status_banners.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_top_controls.dart';
-import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftScreen extends ConsumerStatefulWidget {
   const CraftScreen({this.returnContext, super.key});

@@ -4,11 +4,10 @@
 /// brandSoft pill, a filled glyph in brandInk, and a 600 label.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EnjoyBottomNavDestination {
   const EnjoyBottomNavDestination({

@@ -1,10 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:forced_alignment/src/synth/espeak_events.dart';
+import 'package:forced_alignment/src/synth/espeak_token_mapping.dart';
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
 import 'package:meta/meta.dart';
-
-import 'espeak_events.dart';
-import 'espeak_token_mapping.dart';
-import 'spoken_reference.dart';
 
 /// Event-clock duration for the phonemesOnly (YouTube IPA) path, which has
 /// no PCM to measure. Ends at the last event's *onset*, so the final

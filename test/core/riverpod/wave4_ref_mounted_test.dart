@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/subscription_api.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_controller.dart';
 import 'package:enjoy_player/features/onboarding/application/onboarding_progress_provider.dart';
 import 'package:enjoy_player/features/onboarding/domain/tip_eligibility.dart';
@@ -12,8 +14,6 @@ import 'package:enjoy_player/features/subscription/domain/auto_renew_billing.dar
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
-import 'package:drift/native.dart';
-import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

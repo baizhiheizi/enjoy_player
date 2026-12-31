@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,13 +13,17 @@ const _userB = UserProfile(id: 'user-b', email: 'b@example.com', name: 'B');
 class _MutableAuthCtrl extends AuthCtrl {
   _MutableAuthCtrl(this._initial);
   final AuthState _initial;
-  Completer<AuthState>? nextBuild;
+  Completer<AuthState>? _nextBuild;
+
+  void queueNextBuild(Completer<AuthState> completer) {
+    _nextBuild = completer;
+  }
 
   @override
   Future<AuthState> build() {
-    final pending = nextBuild;
+    final pending = _nextBuild;
     if (pending != null) {
-      nextBuild = null;
+      _nextBuild = null;
       return pending.future;
     }
     return Future<AuthState>.value(_initial);
@@ -45,7 +49,7 @@ void main() {
     expect(container.read(authIsSignedInProvider), isTrue);
 
     final reloadGate = Completer<AuthState>();
-    authCtrl.nextBuild = reloadGate;
+    authCtrl.queueNextBuild(reloadGate);
     container.invalidate(authCtrlProvider);
     await Future<void>.delayed(Duration.zero);
 

@@ -13,11 +13,10 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/features/discover/domain/discover_channel.dart';
 import 'package:enjoy_player/features/discover/domain/feed_entry.dart';
+import 'package:flutter/foundation.dart';
 
 /// Display name used when an entry's channel is no longer subscribed.
 const String kDiscoverFeedFallbackChannelName = 'YouTube';

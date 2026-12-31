@@ -1,7 +1,4 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/domain/subtitle/transcript_display_readiness.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_availability.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
@@ -10,9 +7,11 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_more_me
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_display_readiness_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_enrichment_controller.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _mediaId = 'more-menu-media';
 final _epoch = DateTime.utc(2026);
@@ -43,7 +42,7 @@ Future<(PlayerMoreMenuPanel, List<PlayerMenuChoice>)> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        playerControllerProvider.overrideWith(() => _Session()),
+        playerControllerProvider.overrideWith(_Session.new),
         videoRowForMediaProvider(_mediaId).overrideWith((ref) async => null),
         allTranscriptsForMediaProvider(_mediaId)
             .overrideWith((ref) => Stream.value(const [])),

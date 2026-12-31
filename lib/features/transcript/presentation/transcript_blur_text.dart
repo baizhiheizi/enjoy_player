@@ -6,12 +6,11 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/cache/lru_store.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/utils/text_normalization.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:material_ui/material_ui.dart';
 
 /// Estimated word-bar widths keyed by (text, fontSize, weight).
 @visibleForTesting

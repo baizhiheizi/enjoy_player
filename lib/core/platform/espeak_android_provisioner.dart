@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:flutter/services.dart';
 import 'package:forced_alignment/forced_alignment.dart'
     show
@@ -9,8 +10,6 @@ import 'package:forced_alignment/forced_alignment.dart'
         missingEspeakRequiredDataFiles,
         setEspeakNativePathOverrides;
 import 'package:path_provider/path_provider.dart';
-
-import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('espeak.provision');
 

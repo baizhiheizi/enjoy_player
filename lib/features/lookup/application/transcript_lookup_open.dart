@@ -1,10 +1,6 @@
 /// Builds [LookupRequest] payloads for transcript selection lookup.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart'
-    show AsyncData, ProviderListenable;
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/logging/log.dart';
@@ -22,6 +18,9 @@ import 'package:enjoy_player/features/transcript/domain/transcript_track.dart';
 import 'package:enjoy_player/features/vocabulary/application/media_vocabulary_context_builder.dart';
 import 'package:enjoy_player/features/vocabulary/domain/media_vocabulary_context.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart'
+    show AsyncData, ProviderListenable;
 
 typedef TranscriptLookupRead = T Function<T>(ProviderListenable<T> provider);
 

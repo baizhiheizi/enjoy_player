@@ -10,9 +10,8 @@
 /// owner and the staleness re-check cannot be dropped from one of them.
 library;
 
-import 'package:flutter/widgets.dart';
-
 import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
+import 'package:flutter/widgets.dart';
 
 /// How wide the "worth translating" window is for a given surface.
 enum AutoTranslateRequestScope {

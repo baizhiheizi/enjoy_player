@@ -8,10 +8,9 @@
 /// polarity (missing ≡ on) live in the key's declaration, not here.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'analytics_capture_pref.g.dart';
 

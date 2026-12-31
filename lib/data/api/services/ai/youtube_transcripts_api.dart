@@ -2,12 +2,11 @@
 /// (see docs/features/transcript.md, "YouTube (Worker)").
 library;
 
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/core/json/json_cast.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/rest_api.dart';
+import 'package:logging/logging.dart';
 
 /// Module-level logger for worker transit calls.
 ///

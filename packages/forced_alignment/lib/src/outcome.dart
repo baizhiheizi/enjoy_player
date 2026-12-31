@@ -1,5 +1,5 @@
-import 'failures.dart';
-import 'types.dart';
+import 'package:forced_alignment/src/failures.dart';
+import 'package:forced_alignment/src/types.dart';
 
 /// Public return of [align] / [alignSegments].
 sealed class AlignmentOutcome {

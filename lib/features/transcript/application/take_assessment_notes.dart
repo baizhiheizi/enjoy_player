@@ -1,8 +1,8 @@
 /// Decoded pronunciation notes for an assessed shadow-reading take.
 library;
 
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_assessment_json.dart';
 
 /// Above this payload size the assessment JSON decodes off the UI isolate.

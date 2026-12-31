@@ -3,10 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
@@ -20,12 +16,11 @@ import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/features/ai/application/ai_services.dart';
-import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_arbiter.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
-import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart';
 import 'package:enjoy_player/features/craft/application/craft_capture_session.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
@@ -38,6 +33,7 @@ import 'package:enjoy_player/features/craft/application/craft_library_repository
 import 'package:enjoy_player/features/craft/application/craft_long_audio_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_mini_echo_service.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_service_providers.dart';
 import 'package:enjoy_player/features/craft/application/craft_session_env.dart';
 import 'package:enjoy_player/features/craft/application/craft_sse_stream_runner.dart';
@@ -52,6 +48,9 @@ import 'package:enjoy_player/features/shadow_reading/application/recording_input
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_types.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 export 'package:enjoy_player/features/craft/application/craft_capture_coordinator.dart'
     show kCraftMaxVoiceDuration;
@@ -122,10 +121,10 @@ final class _ControllerSessionEnv implements CraftSessionEnv {
 
 class CraftEntriesController extends Notifier<CraftEntriesState> {
   /// Timer seam for the tombstone debounce; tests substitute a fake clock.
-  Timer Function(Duration, void Function()) tombstoneTimerFactory = Timer.new;
+  Timer Function(Duration, void Function()) _tombstoneTimerFactory = Timer.new;
 
   /// Timer seam for the maximum voice capture duration limit.
-  Timer Function(Duration, void Function()) voiceCaptureLimitTimerFactory =
+  Timer Function(Duration, void Function()) _voiceCaptureLimitTimerFactory =
       Timer.new;
 
   /// Export seam for handing a cached Craft MP3 to the platform share/save UI.
@@ -135,7 +134,25 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     required String mimeType,
     String? dialogTitle,
   })
-  saveOrShareFileFn = saveOrShareFile;
+  _saveOrShareFileFn = saveOrShareFile;
+
+  void setTombstoneTimerFactory(
+    Timer Function(Duration, void Function()) factory,
+  ) => _tombstoneTimerFactory = factory;
+
+  void setVoiceCaptureLimitTimerFactory(
+    Timer Function(Duration, void Function()) factory,
+  ) => _voiceCaptureLimitTimerFactory = factory;
+
+  void setSaveOrShareFileFn(
+    Future<FileShareOutcome> Function({
+      required String sourcePath,
+      required String fileName,
+      required String mimeType,
+      String? dialogTitle,
+    })
+    fn,
+  ) => _saveOrShareFileFn = fn;
 
   late final CraftSessionEnv _sessionEnv = _ControllerSessionEnv(this);
   CraftEntryPlaybackCoordinator? _playback;
@@ -165,7 +182,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
 
   late final _audio = CraftAudioArbiter(
     state: () => _state,
-    pausedId: () => pausedEntryId,
+    pausedId: pausedEntryId,
     stopCard: stopPlayback,
     stopTake: stopTakePlayback,
     capturing: () => _capture?.isBusy ?? false,
@@ -178,7 +195,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
         publishAmplitude: _publishCaptureAmplitude,
         publishCaptureActive: _publishCapturing,
         focusEntry: focusEntry,
-        readTimerFactory: () => voiceCaptureLimitTimerFactory,
+        readTimerFactory: () => _voiceCaptureLimitTimerFactory,
         readMaxVoiceDuration: () =>
             Duration(seconds: _state.capabilities.maxVoiceDurationSeconds),
         isAssessmentBusy: () => _miniEcho?.isAssessing ?? false,
@@ -219,7 +236,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
           SyncAction.delete,
         ),
         timerFactory: (duration, callback) =>
-            tombstoneTimerFactory(duration, callback),
+            _tombstoneTimerFactory(duration, callback),
         onDeleteFinalized: (id) =>
             _miniEchoService.takes.deleteRetainedTakeFile(id),
       );
@@ -363,7 +380,7 @@ class CraftEntriesController extends Notifier<CraftEntriesState> {
     double speed = 1.0,
   }) => _togglePlayImpl(entry, variant: variant, speed: speed);
 
-  String? get pausedEntryId => _playback?.pausedEntryId;
+  String? pausedEntryId() => _playback?.pausedEntryId;
 
   Future<void> playFromOffset(
     CraftEntryModel entry,

@@ -3,11 +3,10 @@ library;
 
 import 'dart:io';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:forced_alignment/forced_alignment.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
-
-import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('audio.httpDownload');
 

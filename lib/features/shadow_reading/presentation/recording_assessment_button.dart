@@ -1,19 +1,13 @@
 /// Toolbar control: run / view pronunciation assessment for a take.
 library;
 
-import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/cache/lru_store.dart';
-
-import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
@@ -24,6 +18,8 @@ import 'package:enjoy_player/features/shadow_reading/presentation/recording_asse
 import 'package:enjoy_player/features/shadow_reading/presentation/score_level.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_take_bits.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bounded memo for the fallback score parse: the derivation is pure in the
 /// raw JSON string, so entries never expire, and take widgets re-call it per

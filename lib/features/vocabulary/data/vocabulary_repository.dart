@@ -11,8 +11,6 @@
 library;
 
 import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
-
 import 'package:enjoy_player/core/ids/enjoy_ids.dart';
 import 'package:enjoy_player/core/utils/list_equality.dart';
 import 'package:enjoy_player/core/utils/stream_distinct.dart';
@@ -23,6 +21,7 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_locator_json.
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_normalize.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_srs.dart';
+import 'package:uuid/uuid.dart';
 
 part 'vocabulary_repository_entries.dart';
 part 'vocabulary_repository_mappers.dart';

@@ -1,14 +1,13 @@
 /// Rails credits packages catalog + checkout.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/rest_repository.dart';
 import 'package:enjoy_player/data/api/services/api_providers.dart';
 import 'package:enjoy_player/data/api/services/credits_packages_api.dart';
 import 'package:enjoy_player/features/credits/domain/credits_package.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'credits_packages_repository.g.dart';
 

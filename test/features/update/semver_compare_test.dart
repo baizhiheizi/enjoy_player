@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/update/domain/semver_compare.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('compareSemver', () {

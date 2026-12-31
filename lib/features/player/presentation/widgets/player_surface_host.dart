@@ -1,15 +1,14 @@
 /// Permanent shell host for the active engine video / WebView surface.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/player/player_surface_overlay_coordinator.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_engine.dart';
 import 'package:enjoy_player/features/player/application/player_engine_rev.dart';
 import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_stage_resolver.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Owns the single video stage for the current engine.
 ///
@@ -65,7 +64,7 @@ class PlayerSurfaceHost extends ConsumerWidget {
 
     final engine = ref
         .read(playerControllerProvider.notifier)
-        .engineIdentity
+        .engineIdentity()
         .resolveOrNull();
     if (engine == null) {
       return const SizedBox.shrink();

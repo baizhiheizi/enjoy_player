@@ -17,13 +17,12 @@ library;
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:enjoy_player/core/logging/diagnostic_log_config.dart';
+import 'package:enjoy_player/core/logging/diagnostic_session_header.dart';
+import 'package:enjoy_player/core/logging/log_file_sink.dart';
+import 'package:enjoy_player/core/logging/log_redaction.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
-
-import 'diagnostic_log_config.dart';
-import 'diagnostic_session_header.dart';
-import 'log_file_sink.dart';
-import 'log_redaction.dart';
 
 typedef DeveloperLogCallback = void Function(
   String message, {

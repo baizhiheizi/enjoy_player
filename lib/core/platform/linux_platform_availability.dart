@@ -8,13 +8,12 @@ library;
 
 import 'dart:async';
 
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/webview/linux_webview_environment.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'package:enjoy_player/core/logging/log.dart';
-import 'package:enjoy_player/core/webview/linux_webview_environment.dart';
 
 part 'linux_platform_availability.g.dart';
 

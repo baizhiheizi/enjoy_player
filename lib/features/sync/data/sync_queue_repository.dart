@@ -4,14 +4,13 @@ library;
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
-
 import 'package:enjoy_player/core/utils/stream_combine_latest.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/sync/data/sync_retry_queries.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_job.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
 import 'package:enjoy_player/features/sync/domain/sync_retry_policy.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 class SyncQueueRepository {
   /// [retryPolicy] supplies the threshold every predicate below derives

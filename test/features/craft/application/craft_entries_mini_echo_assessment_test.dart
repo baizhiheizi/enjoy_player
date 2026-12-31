@@ -284,7 +284,7 @@ void main() {
 
       auth.switchTo('u2');
       expect(session.isCurrent, isFalse);
-      expect(tier.hasPendingPurchase, isFalse);
+      expect(tier.hasPendingPurchase(), isFalse);
       expect(cache.peek(kind: AiKind.translation, key: 'a'), isNull);
       auth.switchTo('u1');
       expect(c.read(accountSessionCtrlProvider).epoch, session.epoch + 2);

@@ -2,12 +2,11 @@
 /// HTTP(S) URL when no local copy exists.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/utils/youtube_video_identity.dart';
 import 'package:enjoy_player/data/db/media_registry.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/data/files/ffmpeg_media_probe.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Local file path of [mediaId] when the row has a local copy; otherwise its
 /// `http(s)` media URL (cloud-streamed library items). `null` for YouTube

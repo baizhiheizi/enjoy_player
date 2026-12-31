@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 SettingsSearchEntry _entry({
   required String sectionId,

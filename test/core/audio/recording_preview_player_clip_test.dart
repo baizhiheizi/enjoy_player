@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
-
-import 'package:enjoy_player/core/audio/recording_preview_player.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

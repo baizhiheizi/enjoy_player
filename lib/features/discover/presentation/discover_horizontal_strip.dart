@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/horizontal_drag_scroll_behavior.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DiscoverHorizontalStrip extends StatefulWidget {
   const DiscoverHorizontalStrip({

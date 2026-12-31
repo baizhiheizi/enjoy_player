@@ -1,7 +1,7 @@
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_focus_policy.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_text_selection_scope.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('primaryFocusBlocksGlobalHotkeys', () {

@@ -1,12 +1,11 @@
 /// Preset and custom month selection for subscription checkout.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum SubscriptionDurationPreset { oneMonth, oneSeason, oneYear, custom }
 

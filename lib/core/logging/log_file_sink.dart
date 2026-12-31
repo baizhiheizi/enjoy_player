@@ -6,12 +6,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:enjoy_player/core/logging/log_redaction.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
-import 'log_redaction.dart';
 
 const int kLogFileMaxBytes = 2 * 1024 * 1024;
 const int kLogFileRetentionCount = 3;

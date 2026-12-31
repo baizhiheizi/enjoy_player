@@ -1,8 +1,6 @@
 /// Per-path call-to-action blocks beneath the unified modal's path selector.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
@@ -12,6 +10,7 @@ import 'package:enjoy_player/features/subscription/presentation/widgets/payment_
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/subscription_duration_selector.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Auto-renew call to action: provider caption plus the subscribe button.
 /// Stays disabled while [busy], while [blocked] by an existing active

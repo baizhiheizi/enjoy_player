@@ -1,13 +1,12 @@
 /// Shared dialog: pick SRT or VTT before downloading the transcript.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/domain/subtitle/subtitle_serializer.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Returns the chosen format, or null when the dialog is dismissed.
 Future<SubtitleExportFormat?> showTranscriptExportFormatDialog(

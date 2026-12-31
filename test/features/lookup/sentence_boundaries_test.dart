@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/lookup/application/sentence_boundaries.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('getSentenceBoundaries', () {

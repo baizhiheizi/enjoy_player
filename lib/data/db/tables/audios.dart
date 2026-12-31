@@ -3,8 +3,8 @@ library;
 
 import 'package:drift/drift.dart';
 
-import 'media_core_columns.dart';
-import 'sync_metadata.dart';
+import 'package:enjoy_player/data/db/tables/media_core_columns.dart';
+import 'package:enjoy_player/data/db/tables/sync_metadata.dart';
 
 @TableIndex(name: 'idx_audios_local_uri', columns: {#localUri})
 @TableIndex(name: 'idx_audios_md5', columns: {#md5})

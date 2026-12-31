@@ -4,9 +4,8 @@ library;
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Hosts the single shared shimmer ticker for every [Skeleton] below it
 /// (issue #810 G): a loading surface with dozens of boxes drives one

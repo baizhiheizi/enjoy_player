@@ -2,17 +2,16 @@ import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
+import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
+import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
+import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
-import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
-import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_card.dart';
-import 'package:enjoy_player/l10n/app_localizations.dart';
 
 CraftEntryModel _entry({
   String? takePath,

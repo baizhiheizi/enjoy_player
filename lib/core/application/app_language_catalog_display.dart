@@ -40,10 +40,10 @@ String localeToBcp47(Locale locale) => locale.toLanguageTag();
 }
 
 bool _isScriptSubtag(String part) =>
-    part.length == 4 && part.codeUnits.every((unit) => _isAsciiAlpha(unit));
+    part.length == 4 && part.codeUnits.every(_isAsciiAlpha);
 
 bool _isRegionSubtag(String part) =>
-    part.length == 2 && part.codeUnits.every((unit) => _isAsciiAlpha(unit));
+    part.length == 2 && part.codeUnits.every(_isAsciiAlpha);
 
 bool _isAsciiAlpha(int unit) =>
     (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A);

@@ -5,13 +5,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/core/theme/omarchy_palette.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-
-import 'package:enjoy_player/core/logging/log.dart';
-
-import 'omarchy_palette.dart';
 
 final _log = logNamed('omarchy.theme');
 

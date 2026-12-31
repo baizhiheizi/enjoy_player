@@ -2,7 +2,7 @@
 /// this device (e.g. synced metadata from another client).
 library;
 
-import '../../library/domain/media.dart';
+import 'package:enjoy_player/features/library/domain/media.dart';
 
 class MediaNeedsRelocateException implements Exception {
   const MediaNeedsRelocateException({

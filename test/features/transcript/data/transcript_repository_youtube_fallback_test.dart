@@ -368,7 +368,7 @@ void main() {
         db,
         youtubeTranscripts: api,
         youtubeFetcher: fetcher,
-        enqueueJob: (job) => queue.addJob(job),
+        enqueueJob: queue.addJob,
       );
 
       await repo.fetchCloudTranscripts(mediaId, force: true);
@@ -409,7 +409,7 @@ void main() {
           db,
           youtubeTranscripts: api,
           youtubeFetcher: fetcher,
-          enqueueJob: (job) => queue.addJob(job),
+          enqueueJob: queue.addJob,
         );
         await repo.fetchCloudTranscripts(mediaId, force: true);
         await _drain();
@@ -563,7 +563,7 @@ void main() {
           db,
           youtubeTranscripts: api,
           youtubeFetcher: fetcher,
-          enqueueJob: (job) => queue.addJob(job),
+          enqueueJob: queue.addJob,
         );
 
         final result = await repo.fetchCloudTranscripts(mediaId);
@@ -728,7 +728,7 @@ void main() {
         db,
         youtubeTranscripts: api,
         youtubeFetcher: fetcher,
-        enqueueJob: (job) => queue.addJob(job),
+        enqueueJob: queue.addJob,
       );
 
       final result = await repo.fetchCloudTranscripts(mediaId);

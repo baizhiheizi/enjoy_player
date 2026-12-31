@@ -1,17 +1,15 @@
-import 'package:enjoy_player/core/echo/echo_region_key.dart';
-
 import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/native.dart';
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/dictation/application/dictation_providers.dart';
 import 'package:enjoy_player/features/transcript/domain/transcript_recording_counts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 const int _kTranscriptLines = 2000;
 const int _kRecordings = 200;

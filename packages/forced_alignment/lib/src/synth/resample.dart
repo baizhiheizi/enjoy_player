@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import '../constants.dart';
+import 'package:forced_alignment/src/constants.dart';
 
 /// Linear-resample mono PCM to [kAlignmentSampleRate] Float32 in `[-1, 1]`.
 Float32List resampleToAlignmentRate(Float32List input, int inputRate) {

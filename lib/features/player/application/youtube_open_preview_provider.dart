@@ -1,10 +1,9 @@
 /// Thumbnail preview for YouTube rows while [openMediaActionProvider] resolves.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 typedef YoutubeOpenPreview = ({String videoId, String? thumbnailUrl});
 

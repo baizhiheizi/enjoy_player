@@ -5,8 +5,11 @@ class FakeWindowFullscreen extends WindowFullscreen {
   FakeWindowFullscreen({required bool fullscreen}) : _isFullscreen = fullscreen;
 
   bool _isFullscreen;
-  final List<bool> setFullscreenCalls = <bool>[];
-  int toggleCalls = 0;
+  final List<bool> _setFullscreenCalls = <bool>[];
+  int _toggleCalls = 0;
+
+  List<bool> setFullscreenCalls() => _setFullscreenCalls;
+  int toggleCalls() => _toggleCalls;
 
   @override
   bool build() => _isFullscreen;
@@ -15,12 +18,12 @@ class FakeWindowFullscreen extends WindowFullscreen {
   Future<void> setFullscreen(bool value) async {
     _isFullscreen = value;
     state = value;
-    setFullscreenCalls.add(value);
+    _setFullscreenCalls.add(value);
   }
 
   @override
   Future<void> toggle() async {
-    toggleCalls++;
+    _toggleCalls++;
     await setFullscreen(!state);
   }
 }

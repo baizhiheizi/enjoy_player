@@ -4,13 +4,12 @@ library;
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/platform/linux_desktop_bridge.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/application/player_interactions.dart';
 import 'package:enjoy_player/features/player/application/player_state_providers.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Whether active playback should inhibit the desktop screensaver and idle lock.
 bool shouldInhibitScreenSaver({
@@ -54,7 +53,7 @@ final linuxDesktopIntegrationProvider = Provider<void>((ref) {
         await ctrl.play();
       case 'pause':
       case 'stop':
-        await ctrl.activeEngine.pause();
+        await ctrl.activeEngine().pause();
       case 'playPause':
         await ctrl.togglePlay();
       case 'next':

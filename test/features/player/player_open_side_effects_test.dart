@@ -138,6 +138,7 @@ ProviderContainer _container({
       authCtrlProvider.overrideWith(
         signedIn ? _SignedInAuthCtrl.new : _SignedOutAuthCtrl.new,
       ),
+      // Overrides the deprecated provider to verify legacy fetch-side wiring.
       // ignore: deprecated_member_use
       transcriptFetchCtrlProvider.overrideWith(_FakeTranscriptFetchCtrl.new),
       recordingTargetSyncServiceProvider.overrideWithValue(

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'proxy_http_overrides.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_http_overrides.dart';
 
 final class ProxyProbeTarget {
   const ProxyProbeTarget({required this.label, required this.uri});

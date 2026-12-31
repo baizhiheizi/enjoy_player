@@ -1,10 +1,6 @@
 /// Narrow-pane Craft input row: hold-to-talk pill plus the keyboard button.
 library;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -13,6 +9,9 @@ import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_m
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capturing_row.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_wide_input_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftNarrowInputRow extends StatelessWidget {
   const CraftNarrowInputRow({

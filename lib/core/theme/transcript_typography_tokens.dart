@@ -1,9 +1,8 @@
 /// Theme extension carrying typography styles for transcript reading.
 library;
 
+import 'package:enjoy_player/core/theme/typography_fallbacks.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'typography_fallbacks.dart';
 
 /// Theme extension carrying Source Serif 4 styles for transcript reading.
 @immutable

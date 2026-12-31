@@ -1,9 +1,8 @@
 /// Pure rules for keeping display, learning, and native languages consistent.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// True when [displayLocale] matches [learningTag] or [nativeTag] by primary
 /// language subtag (`en-US` matches `en-GB`, `ar-EG` matches `ar-SA`).

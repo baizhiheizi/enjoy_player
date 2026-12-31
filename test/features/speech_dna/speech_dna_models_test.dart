@@ -1,7 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
 import 'package:enjoy_player/features/speech_dna/domain/speech_dna_text_highlight.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('parses insufficient_sample overview and hides home entry', () {

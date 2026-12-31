@@ -1,17 +1,16 @@
 library;
 
 import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/analytics/analytics_capture_pref.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_switch.dart';
-import 'package:enjoy_player/features/settings/presentation/widgets/analytics_capture_toggle_row.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/features/settings/presentation/widgets/analytics_capture_toggle_row.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> _pumpRow(WidgetTester tester, ProviderContainer container) async {
   await tester.pumpWidget(

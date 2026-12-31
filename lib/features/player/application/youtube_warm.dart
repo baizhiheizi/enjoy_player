@@ -1,9 +1,8 @@
 /// Best-effort YouTube WebView pre-warm before navigating to the player.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/features/player/application/player_controller.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Warms the YouTube surface when [provider] names YouTube.
 ///

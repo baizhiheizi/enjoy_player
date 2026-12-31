@@ -1,11 +1,10 @@
 /// Desktop [KeyEvent] matching and chord serialization against [ParsedHotkey].
 library;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_key_tables.dart';
 import 'package:enjoy_player/features/hotkeys/domain/hotkey_parser.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 final class HotkeyEventSnapshot {
   HotkeyEventSnapshot.fromEvent(KeyDownEvent event)

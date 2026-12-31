@@ -6,14 +6,14 @@ import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
-import '../support/test_path_provider.dart';
 import '../helpers/temp_dir_cleanup.dart';
+import '../support/test_path_provider.dart';
 
 /// Directory (relative to the repo root) the board PNGs are written to;
 /// `tool/duet_compare.sh` pairs them with `docs/design/duet/renders/`.

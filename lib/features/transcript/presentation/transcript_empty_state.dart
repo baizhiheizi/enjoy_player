@@ -1,20 +1,17 @@
 /// Placeholder when a medium has no transcript cues yet.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/features/onboarding/domain/onboarding_tip_id.dart';
 import 'package:enjoy_player/features/onboarding/presentation/onboarding_target.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_busy_action.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'transcript_busy_action.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TranscriptEmptyState extends StatelessWidget {
   const TranscriptEmptyState({

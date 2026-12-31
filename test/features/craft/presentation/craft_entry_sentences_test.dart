@@ -1,9 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_sentences.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 CraftEntryModel _entry({
   required String naturalText,

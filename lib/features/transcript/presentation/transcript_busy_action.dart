@@ -1,9 +1,8 @@
 /// Shared loading affordance for transcript manual actions.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Outlined or filled action button with inline loading spinner.
 class TranscriptBusyButton extends StatefulWidget {

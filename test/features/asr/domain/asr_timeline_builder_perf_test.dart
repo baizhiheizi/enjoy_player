@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter_test/flutter_test.dart' hide collapseWhitespace;
-
 import 'package:enjoy_player/core/utils/text_normalization.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/asr/domain/asr_timeline_builder.dart';
+import 'package:flutter_test/flutter_test.dart' hide collapseWhitespace;
 
 const int _kFuzzCases = 300;
 const int _kWordCount = 18000;

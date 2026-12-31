@@ -1211,11 +1211,11 @@ void main() {
   group('notifier hasActiveSession', () {
     test('reflects state.hasActiveSession', () {
       final session = container.read(vocabularyReviewSessionProvider.notifier);
-      expect(session.hasActiveSession, isFalse);
+      expect(session.hasActiveSession(), isFalse);
       session.startWithQueue([_makeItem()]);
-      expect(session.hasActiveSession, isTrue);
+      expect(session.hasActiveSession(), isTrue);
       session.clear();
-      expect(session.hasActiveSession, isFalse);
+      expect(session.hasActiveSession(), isFalse);
     });
   });
 }

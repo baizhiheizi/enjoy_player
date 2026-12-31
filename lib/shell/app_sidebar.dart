@@ -2,11 +2,6 @@
 /// search, nav rows, and the account footer (ADR-0093).
 library;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -16,15 +11,19 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_chrome_icon.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 import 'package:enjoy_player/core/theme/widgets/nav_item_pill.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
-import 'package:enjoy_player/shell/sidebar_account_chip.dart';
 import 'package:enjoy_player/features/hotkeys/application/hotkeys_ctrl.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_format.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_tooltip_label.dart';
-import 'package:enjoy_player/features/library/application/library_search_route_guard.dart';
 import 'package:enjoy_player/features/library/application/library_search_focus_provider.dart';
 import 'package:enjoy_player/features/library/application/library_search_provider.dart';
-import 'package:enjoy_player/shell/app_sidebar_widgets.dart';
+import 'package:enjoy_player/features/library/application/library_search_route_guard.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:enjoy_player/shell/app_sidebar_widgets.dart';
+import 'package:enjoy_player/shell/sidebar_account_chip.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppSidebar extends ConsumerStatefulWidget {
   const AppSidebar({this.branchController, super.key});

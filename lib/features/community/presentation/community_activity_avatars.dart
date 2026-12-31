@@ -2,12 +2,11 @@
 library;
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/utils/local_thumbnail.dart';
 import 'package:enjoy_player/features/community/domain/active_user.dart';
+import 'package:material_ui/material_ui.dart';
 
 const int kMaxAvatarsSummary = 4;
 const double kSummaryAvatarSize = 28;

@@ -1,9 +1,6 @@
 /// Profile Credits today card.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:enjoy_player/core/format/cached_number_format.dart';
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
@@ -15,6 +12,8 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/domain/credits_thresholds.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileCreditsCard extends StatelessWidget {
   const ProfileCreditsCard({

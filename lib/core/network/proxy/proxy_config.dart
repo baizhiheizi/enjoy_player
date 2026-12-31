@@ -1,5 +1,5 @@
-import 'proxy_parsers.dart';
-import 'resolved_proxy.dart';
+import 'package:enjoy_player/core/network/proxy/proxy_parsers.dart';
+import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
 
 enum ProxyMode {
   system,

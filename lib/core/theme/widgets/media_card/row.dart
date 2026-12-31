@@ -5,17 +5,15 @@ import 'dart:io';
 
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
-
-import 'artwork_stack.dart';
-import 'helpers.dart';
-import 'media_card_sync_badge.dart';
-import 'mono_chips.dart';
-import 'pressable.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/artwork_stack.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/helpers.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/media_card_sync_badge.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/mono_chips.dart';
+import 'package:enjoy_player/core/theme/widgets/media_card/pressable.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MediaCardRow extends StatelessWidget {
   const MediaCardRow({

@@ -5,9 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
@@ -22,10 +19,11 @@ import 'package:enjoy_player/features/shadow_reading/application/recording_asses
 import 'package:enjoy_player/features/shadow_reading/application/shadow_take_providers.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_button.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/recording_assessment_flow.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_take_bits.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/widgets/shadow_takes_toolbar_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'shadow_take_bits.dart';
-import 'shadow_takes_toolbar_actions.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ShadowTakesListPanel extends ConsumerWidget {
   const ShadowTakesListPanel({

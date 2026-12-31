@@ -1,13 +1,12 @@
 /// Which native auth providers are offered on the current platform.
 library;
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
-
-import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/platform/linux_platform_availability.dart';
 import 'package:enjoy_player/core/release/distribution_channel.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/features/auth/domain/google_auth_config.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 
 /// Google native SDK is unreliable on Windows desktop and disabled on Linux
 /// after failed first smoke (ADR-0084). On iOS/macOS it is additionally gated

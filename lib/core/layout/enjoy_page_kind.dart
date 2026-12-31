@@ -3,9 +3,8 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Page layout family. Pick one per screen; see ADR-0055 / docs/features/app-ui.md.
 enum EnjoyPageKind {

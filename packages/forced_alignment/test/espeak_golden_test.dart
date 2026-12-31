@@ -3,10 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
+import 'package:forced_alignment/src/synth/espeak_synth_host.dart';
 
 import 'helpers/word_phone_timings.dart';
-
-import 'package:forced_alignment/src/synth/espeak_synth_host.dart';
 
 void main() {
   test('eSpeak hello-world golden ±50 ms vs that run’s word events', () async {

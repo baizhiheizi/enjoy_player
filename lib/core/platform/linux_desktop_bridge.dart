@@ -3,11 +3,10 @@ library;
 
 import 'dart:io' show Platform;
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('linux.desktop');
 

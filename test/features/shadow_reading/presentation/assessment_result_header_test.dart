@@ -1,11 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_dialog.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_header.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/assessment_result_harness.dart';
 

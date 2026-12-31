@@ -1,8 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_result.dart';
 import 'package:enjoy_player/features/asr/domain/asr_timeline_builder.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AsrTimelineBuilder — word-level path', () {

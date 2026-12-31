@@ -1,10 +1,6 @@
 /// Application shell: adaptive navigation + page stack + player-route transport.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/notices/root_shell_bottom_inset.dart';
 import 'package:enjoy_player/core/routing/route_paths.dart';
 import 'package:enjoy_player/core/routing/shell_branch_controller.dart';
@@ -18,13 +14,15 @@ import 'package:enjoy_player/features/onboarding/presentation/onboarding_showcas
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/playback_session.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock.dart';
+import 'package:enjoy_player/features/player/presentation/widgets/player_surface_host.dart';
 import 'package:enjoy_player/features/subscription/presentation/store_iap_host.dart';
 import 'package:enjoy_player/features/subscription/presentation/tier_reconcile_host.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
 import 'package:enjoy_player/shell/app_sidebar.dart';
-import 'package:enjoy_player/features/player/presentation/widgets/player_surface_host.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Whether the shell route at [uri] hosts its own [PlayerSurfaceTarget].
 ///

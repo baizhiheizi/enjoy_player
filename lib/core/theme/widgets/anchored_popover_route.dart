@@ -1,9 +1,8 @@
 /// The shared anchored-popover route (ADR-0018).
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/widgets/enjoy_fade_slide_transition.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Resolves the insets between the anchored edge and the popover's child.
 typedef AnchoredPopoverInsets = EdgeInsetsGeometry Function(

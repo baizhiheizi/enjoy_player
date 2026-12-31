@@ -5,11 +5,10 @@
 /// idiom, rendered identically on every platform).
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Recessed track color shared by segmented controls and segmented [TabBar]s.
 Color enjoySegmentTrackColor(BuildContext context) =>

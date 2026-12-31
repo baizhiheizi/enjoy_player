@@ -1,8 +1,7 @@
 import 'dart:convert';
 
+import 'package:forced_alignment/src/synth/native_paths.dart';
 import 'package:meta/meta.dart';
-
-import 'native_paths.dart';
 
 bool? _ffiAvailableOverride;
 

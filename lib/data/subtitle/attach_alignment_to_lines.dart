@@ -3,10 +3,9 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:forced_alignment/forced_alignment.dart';
-
 import 'package:enjoy_player/data/subtitle/alignment_word_entries.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:forced_alignment/forced_alignment.dart';
 
 /// Attaches nested word/phone spans onto [lines] without changing line
 /// identity (`text`, `startMs`, `durationMs`, `sourceKey`, `confidence`).

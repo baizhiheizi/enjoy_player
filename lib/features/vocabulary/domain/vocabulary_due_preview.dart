@@ -1,8 +1,8 @@
 /// Due count + first words for the Review tab's due card.
 library;
 
-import 'vocabulary_models.dart';
-import 'vocabulary_srs.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
+import 'package:enjoy_player/features/vocabulary/domain/vocabulary_srs.dart';
 
 /// How many due words the due card previews before the overflow chip.
 const int kVocabularyDuePreviewWords = 5;

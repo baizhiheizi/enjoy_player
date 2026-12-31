@@ -3,18 +3,16 @@ library;
 
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import '../../../core/analytics/analytics_events.dart';
-import '../../../core/analytics/analytics_failure_reason.dart';
-import '../../../core/analytics/analytics_provider.dart';
-import '../../../core/application/app_preferences_provider.dart';
-import '../../../core/application/single_flight_gate.dart';
-import '../../../core/player/player_metadata_patcher.dart';
-import '../domain/transcript_fetch_status.dart';
-import 'transcript_repository_provider.dart';
-
+import 'package:enjoy_player/core/analytics/analytics_events.dart';
+import 'package:enjoy_player/core/analytics/analytics_failure_reason.dart';
+import 'package:enjoy_player/core/analytics/analytics_provider.dart';
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/core/application/single_flight_gate.dart';
+import 'package:enjoy_player/core/player/player_metadata_patcher.dart';
 import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/domain/transcript_fetch_status.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'transcript_fetch_controller.g.dart';
 

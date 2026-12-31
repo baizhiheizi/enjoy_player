@@ -1,12 +1,11 @@
 /// Interactive shell, gutter layout, and surface framing for a transcript tile.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/transcript/transcript_lens_metrics.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TranscriptTileChrome extends StatelessWidget {
   const TranscriptTileChrome({

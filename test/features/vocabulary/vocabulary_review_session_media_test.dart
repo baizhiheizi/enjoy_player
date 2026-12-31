@@ -1,5 +1,5 @@
-import 'package:enjoy_player/features/player/domain/echo_window.dart';
 import 'package:enjoy_player/domain/player_launch_request.dart';
+import 'package:enjoy_player/features/player/domain/echo_window.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_media.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:flutter_test/flutter_test.dart';

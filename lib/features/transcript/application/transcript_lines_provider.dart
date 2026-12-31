@@ -7,14 +7,11 @@
 /// target-type resolution so one media open pays the lookup once.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../data/db/app_database_provider.dart';
-import '../../../data/db/dexie_target_type_provider.dart';
-
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/dexie_target_type_provider.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
-
-import 'transcript_repository_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_repository_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Lines for the primary (shadow-reading) transcript.
 final transcriptLinesForMediaProvider = StreamProvider.autoDispose

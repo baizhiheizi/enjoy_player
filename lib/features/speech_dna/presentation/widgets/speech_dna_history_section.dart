@@ -1,8 +1,6 @@
 /// Chronological Before/After history list with baseline/retest audio replay.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/presentation/section_label.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -13,6 +11,7 @@ import 'package:enjoy_player/features/speech_dna/domain/speech_dna_models.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_audio_button.dart';
 import 'package:enjoy_player/features/speech_dna/presentation/widgets/speech_dna_score_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SpeechDnaHistorySection extends StatelessWidget {
   const SpeechDnaHistorySection({required this.history, super.key});

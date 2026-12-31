@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
-import 'constants.dart';
-import 'dtw/windowed_dtw.dart';
-import 'failures.dart';
-import 'mfcc/mfcc_extractor.dart';
-import 'synth/spoken_reference.dart';
-import 'types.dart';
+import 'package:forced_alignment/src/constants.dart';
+import 'package:forced_alignment/src/dtw/windowed_dtw.dart';
+import 'package:forced_alignment/src/failures.dart';
+import 'package:forced_alignment/src/mfcc/mfcc_extractor.dart';
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
+import 'package:forced_alignment/src/types.dart';
 
 /// Pure DSP body: spoken reference, MFCC both sides, DTW, remap events.
 ///

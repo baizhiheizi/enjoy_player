@@ -1,11 +1,10 @@
 import 'dart:io';
 
+import 'package:enjoy_player/core/platform/file_share_export.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
-
-import 'package:enjoy_player/core/platform/file_share_export.dart';
 
 import '../../helpers/temp_dir_cleanup.dart';
 

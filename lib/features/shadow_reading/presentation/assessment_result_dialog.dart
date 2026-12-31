@@ -12,17 +12,15 @@ library;
 import 'dart:math' as math;
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_body.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_header.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_result_sheet.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'assessment_result_body.dart';
-import 'assessment_result_header.dart';
-import 'assessment_result_sheet.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _NoResultAlertDialog extends StatelessWidget {
   const _NoResultAlertDialog();

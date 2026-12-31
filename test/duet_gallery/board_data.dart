@@ -1,7 +1,7 @@
 import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/domain/youtube_subscription_source.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
-import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/credits/application/credits_packages_provider.dart';
@@ -24,12 +24,12 @@ import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart
 import 'package:enjoy_player/features/subscription/domain/subscription_status.dart';
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/sync/domain/sync_queue_snapshot.dart';
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_providers.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_session.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_models.dart';
 import 'package:enjoy_player/features/vocabulary/domain/vocabulary_stats.dart';
+import 'package:enjoy_player/shell/profile/profile_practice_stats_provider.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fixtures.dart';

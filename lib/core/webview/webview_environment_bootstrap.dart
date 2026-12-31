@@ -3,11 +3,10 @@ library;
 
 import 'dart:io';
 
+import 'package:enjoy_player/core/logging/log.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
-import 'package:enjoy_player/core/logging/log.dart';
 
 final _log = logNamed('WebViewEnvironment');
 

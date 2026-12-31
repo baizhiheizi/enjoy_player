@@ -2,9 +2,6 @@
 /// [TranscriptVirtualItem] into exactly one list row.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/transcript/transcript_density.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
@@ -16,6 +13,8 @@ import 'package:enjoy_player/features/transcript/presentation/transcript_auto_sc
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_loop_edge_row.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_echo_region_merged_card.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_line_pipeline.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Values the per-row builder reads that are stable for one list build, so the
 /// [ListView.builder] closure allocates one scope per build instead of

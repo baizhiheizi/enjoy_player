@@ -1,14 +1,13 @@
 /// Predicted AI track id for auto-translate picker radio state.
 library;
 
+import 'package:enjoy_player/core/application/app_preferences_provider.dart';
+import 'package:enjoy_player/data/db/app_database_provider.dart';
+import 'package:enjoy_player/data/db/media_target_resolver.dart';
+import 'package:enjoy_player/features/auth/application/auth_controller.dart';
+import 'package:enjoy_player/features/auth/domain/auth_state.dart';
+import 'package:enjoy_player/features/transcript/domain/auto_translate.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import '../../../core/application/app_preferences_provider.dart';
-import '../../../data/db/app_database_provider.dart';
-import '../../../data/db/media_target_resolver.dart';
-import '../../auth/application/auth_controller.dart';
-import '../../auth/domain/auth_state.dart';
-import '../domain/auto_translate.dart';
 
 part 'auto_translate_selection_providers.g.dart';
 

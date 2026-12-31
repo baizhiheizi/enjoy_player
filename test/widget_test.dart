@@ -16,16 +16,16 @@ import 'package:enjoy_player/features/player/application/player_engine_test_doub
 import 'package:enjoy_player/features/sync/application/sync_providers.dart';
 import 'package:enjoy_player/features/update/application/update_controller.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
+import 'helpers/temp_dir_cleanup.dart';
 import 'support/fake_player_engine.dart';
 import 'support/test_path_provider.dart';
-import 'helpers/temp_dir_cleanup.dart';
 
 ThemeData _testTheme() {
   final scheme = ColorScheme.fromSeed(

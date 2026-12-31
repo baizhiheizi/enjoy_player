@@ -3,8 +3,8 @@ import 'dart:io' show Platform;
 
 import 'package:enjoy_player/features/player/application/engines/media_kit/media_kit_player_engine.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/media_kit_video_stage.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:media_kit_video/media_kit_video.dart'
     show PlatformVideoController, Video, VideoController;
@@ -165,7 +165,7 @@ void main() {
 
     test('warmVideoSurface does not throw on Linux', () {
       final engine = MediaKitPlayerEngine();
-      expect(() => engine.warmVideoSurface(), returnsNormally);
+      expect(engine.warmVideoSurface, returnsNormally);
     }, skip: !Platform.isLinux);
 
     test(

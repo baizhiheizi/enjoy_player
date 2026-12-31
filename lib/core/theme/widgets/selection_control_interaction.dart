@@ -1,7 +1,6 @@
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/interaction/mouse_tracker_safe.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SelectionControlInteraction extends StatefulWidget {
   const SelectionControlInteraction({

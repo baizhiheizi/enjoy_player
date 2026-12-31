@@ -10,12 +10,11 @@ library;
 
 import 'dart:io';
 
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
-
-import 'package:enjoy_player/domain/app_links.dart';
-import 'package:enjoy_player/core/logging/log.dart';
 
 final Logger _log = logNamed('linux.url_scheme');
 

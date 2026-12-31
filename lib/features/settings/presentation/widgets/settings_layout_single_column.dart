@@ -12,9 +12,6 @@
 /// grouped-list rhythm); the two-pane layout names sections in its rail.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/editorial_header.dart';
 import 'package:enjoy_player/features/settings/application/settings_search_query_provider.dart';
@@ -24,6 +21,8 @@ import 'package:enjoy_player/features/settings/presentation/widgets/settings_col
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_no_results.dart';
 import 'package:enjoy_player/features/settings/presentation/widgets/settings_section_card.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsLayoutSingleColumn extends ConsumerWidget {
   const SettingsLayoutSingleColumn({super.key});

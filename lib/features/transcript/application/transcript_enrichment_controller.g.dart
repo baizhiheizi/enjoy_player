@@ -55,7 +55,7 @@ final class TranscriptEnricherProvider
 }
 
 String _$transcriptEnricherHash() =>
-    r'2de1e4884094f26def55abd9b9a0143a5af86aef';
+    r'57c63cf16efd8b4468543c48b650d834f92f6080';
 
 @ProviderFor(TranscriptEnrichmentController)
 final transcriptEnrichmentControllerProvider =

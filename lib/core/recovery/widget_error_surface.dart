@@ -1,13 +1,12 @@
 /// Full-screen fallback when a widget throws during build (release builds).
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/recovery/recovery_actions.dart';
 import 'package:enjoy_player/core/recovery/recovery_busy_action.dart';
 import 'package:enjoy_player/core/recovery/recovery_error_panel.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shown via [ErrorWidget.builder] when the widget tree hits an uncaught error.
 class WidgetErrorSurface extends StatefulWidget {

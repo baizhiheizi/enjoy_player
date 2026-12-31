@@ -12,10 +12,9 @@
 /// 2026-07-08) for the rule and the user-facing rationale.
 library;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
 import 'package:enjoy_player/features/transcript/application/tap_reveal_hold_provider.dart';
+import 'package:enjoy_player/features/transcript/application/transcript_blur_mode_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'transcript_cue_reveal_provider.g.dart';
 

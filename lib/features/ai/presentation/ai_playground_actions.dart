@@ -4,11 +4,6 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/core/errors/app_failure.dart';
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
@@ -21,6 +16,10 @@ import 'package:enjoy_player/features/ai/domain/models/assessment_request.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_azure_error.dart';
 import 'package:enjoy_player/features/ai/presentation/ai_playground_inputs.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:go_router/go_router.dart';
+import 'package:logging/logging.dart';
+import 'package:material_ui/material_ui.dart';
 
 final Logger _log = logNamed('ai.playground');
 

@@ -4,7 +4,7 @@
 /// to teaching-friendly forms. UI-free; no Flutter imports.
 library;
 
-import 'ipa_tables.dart';
+import 'package:enjoy_player/domain/subtitle/ipa_tables.dart';
 
 export 'ipa_tables.dart';
 

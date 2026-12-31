@@ -2,12 +2,10 @@
 /// primitive so the app has exactly one keycap style (ADR-0089 §3 / §5).
 library;
 
-import 'package:material_ui/material_ui.dart';
-
-import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
-
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/features/hotkeys/presentation/hotkey_format.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Renders a chord as a row of adjacent [EnjoyKeycap]s, without joiners.
 class KbdChordRow extends StatelessWidget {

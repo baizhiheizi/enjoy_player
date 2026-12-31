@@ -2,9 +2,6 @@
 /// and connection test.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/network/proxy/proxy_config.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_probe.dart';
 import 'package:enjoy_player/core/network/proxy/proxy_providers.dart';
@@ -14,9 +11,11 @@ import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
-import 'package:enjoy_player/features/settings/application/api_endpoint_settings_provider.dart';
 import 'package:enjoy_player/core/theme/widgets/settings_row.dart';
+import 'package:enjoy_player/features/settings/application/api_endpoint_settings_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 const String _kYoutubeProbeUrl = 'https://www.youtube.com/generate_204';
 

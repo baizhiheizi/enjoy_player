@@ -5,9 +5,6 @@ library;
 import 'dart:async';
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:flutter/gestures.dart';
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/json/gated_json_decode.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -18,6 +15,8 @@ import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ipa.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_sentences.dart';
 import 'package:enjoy_player/features/transcript/presentation/transcript_word_ipa_layer.dart';
+import 'package:flutter/gestures.dart';
+import 'package:material_ui/material_ui.dart';
 
 final RegExp _annotatedTokenPattern = RegExp(
   r"([\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*|\s+|[^\p{L}\p{N}\s]+)",

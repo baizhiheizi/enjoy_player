@@ -10,17 +10,15 @@ library;
 import 'dart:async';
 
 import 'package:azure_speech/azure_speech.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/audio/recording_preview_player_provider.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_playback_controller.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_score_summary.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/assessment_word_chips.dart';
+import 'package:enjoy_player/features/shadow_reading/presentation/selected_word_panel.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
-
-import 'assessment_playback_controller.dart';
-import 'assessment_score_summary.dart';
-import 'assessment_word_chips.dart';
-import 'selected_word_panel.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AssessmentResultBody extends ConsumerStatefulWidget {
   const AssessmentResultBody({

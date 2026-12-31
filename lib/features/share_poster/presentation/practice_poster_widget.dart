@@ -1,9 +1,6 @@
 /// Fixed 9:16 branded practice poster layout for export and preview.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-
 import 'package:enjoy_player/core/theme/colors.dart';
 import 'package:enjoy_player/core/theme/generative_media_cover.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
@@ -11,6 +8,8 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_logo.dart';
 import 'package:enjoy_player/core/utils/time_format.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
 import 'package:enjoy_player/features/share_poster/presentation/practice_poster_cover.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 export 'package:enjoy_player/features/share_poster/presentation/practice_poster_cover.dart';
 

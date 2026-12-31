@@ -1,9 +1,6 @@
 /// Riverpod wiring for Enjoy worker AI HTTP clients.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/data/api/api_client_provider.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_api.dart';
 import 'package:enjoy_player/data/api/services/ai/asr_media_upload_api.dart';
@@ -18,6 +15,8 @@ import 'package:enjoy_player/data/api/services/ai/pronounce_api.dart';
 import 'package:enjoy_player/data/api/services/ai/translation_api.dart';
 import 'package:enjoy_player/data/api/services/ai/youtube_transcripts_api.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'ai_api_providers.g.dart';
 

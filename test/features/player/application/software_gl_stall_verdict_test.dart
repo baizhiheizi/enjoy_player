@@ -1,11 +1,10 @@
 import 'dart:io';
 
+import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
+import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-
-import 'package:enjoy_player/core/platform/webview_software_gl_marker.dart';
-import 'package:enjoy_player/features/player/application/player_controller.dart';
 
 import '../../../helpers/temp_dir_cleanup.dart';
 

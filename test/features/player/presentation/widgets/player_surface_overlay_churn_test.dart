@@ -1,23 +1,26 @@
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
 import 'package:enjoy_player/features/player/presentation/layouts/video_player_layout.dart';
-import 'package:enjoy_player/features/player/application/player_engine_test_double_provider.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../support/fake_player_engine.dart';
 
 /// Registry double that counts entry into each mutation.
 class _CountingRegistry extends PlayerSurfaceRegistry {
-  int attachCalls = 0;
-  int updateCalls = 0;
+  int _attachCalls = 0;
+  int _updateCalls = 0;
+
+  int attachCalls() => _attachCalls;
+  int updateCalls() => _updateCalls;
 
   @override
   void attach(PlayerSurfaceAttachment attachment) {
-    attachCalls++;
+    _attachCalls++;
     super.attach(attachment);
   }
 
@@ -30,7 +33,7 @@ class _CountingRegistry extends PlayerSurfaceRegistry {
     PlayerSurfaceOverlayBuilder? overlayBuilder,
     bool clearOverlay = false,
   }) {
-    updateCalls++;
+    _updateCalls++;
     super.update(
       id: id,
       owner: owner,
@@ -136,7 +139,7 @@ void main() {
         engine: engine,
       );
 
-      final afterAttach = registry.updateCalls;
+      final afterAttach = registry.updateCalls();
       final attachment = container.read(playerSurfaceRegistryProvider);
       expect(attachment, isNotNull);
 
@@ -146,7 +149,7 @@ void main() {
         await tester.pump();
       }
 
-      expect(registry.updateCalls, afterAttach);
+      expect(registry.updateCalls(), afterAttach);
       expect(
         container.read(playerSurfaceRegistryProvider),
         same(attachment),
@@ -173,11 +176,11 @@ void main() {
 
       var updatesDuringDrag = 0;
       for (var i = 0; i < 6; i++) {
-        final before = registry.updateCalls;
+        final before = registry.updateCalls();
         _dragSplitter(tester, -12);
         await tester.pump();
         await tester.pump();
-        updatesDuringDrag += registry.updateCalls - before;
+        updatesDuringDrag += registry.updateCalls() - before;
       }
 
       final after = container

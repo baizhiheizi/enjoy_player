@@ -1,8 +1,7 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/features/settings/application/settings_section_collapse_provider.dart';
 import 'package:enjoy_player/features/settings/domain/settings_search_entry.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('settingsSectionCollapseProvider', () {

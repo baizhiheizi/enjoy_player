@@ -1,19 +1,18 @@
 import 'dart:typed_data';
 
+import 'package:forced_alignment/src/alignment_isolate.dart';
+import 'package:forced_alignment/src/alignment_segments_runner.dart';
+import 'package:forced_alignment/src/constants.dart';
+import 'package:forced_alignment/src/failures.dart';
+import 'package:forced_alignment/src/language_map.dart';
+import 'package:forced_alignment/src/outcome.dart';
+import 'package:forced_alignment/src/request.dart';
+import 'package:forced_alignment/src/synth/espeak_ffi.dart';
+import 'package:forced_alignment/src/synth/espeak_synth_host.dart';
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
+import 'package:forced_alignment/src/types.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
-
-import 'alignment_isolate.dart';
-import 'alignment_segments_runner.dart';
-import 'constants.dart';
-import 'failures.dart';
-import 'language_map.dart';
-import 'outcome.dart';
-import 'request.dart';
-import 'synth/espeak_ffi.dart';
-import 'synth/espeak_synth_host.dart';
-import 'synth/spoken_reference.dart';
-import 'types.dart';
 
 final _log = Logger('forced_alignment');
 

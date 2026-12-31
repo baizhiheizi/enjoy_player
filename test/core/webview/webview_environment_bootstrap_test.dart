@@ -1,16 +1,15 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
+import 'package:enjoy_player/core/webview/webview_environment_bootstrap.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:enjoy_player/core/webview/platform_webview_environment.dart';
-import 'package:enjoy_player/core/webview/webview_environment_bootstrap.dart';
-
-import '../../helpers/temp_dir_cleanup.dart';
 import '../../fakes/fakes.dart';
+import '../../helpers/temp_dir_cleanup.dart';
 
 void main() {
   test(

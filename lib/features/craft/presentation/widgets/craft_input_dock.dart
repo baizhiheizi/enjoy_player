@@ -1,13 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capture_meter.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_hold_to_talk_hud.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_narrow_input_row.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_text_composer_sheet.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_wide_input_row.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:material_ui/material_ui.dart';
 
 class CraftInputDock extends StatefulWidget {
   const CraftInputDock({

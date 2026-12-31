@@ -49,6 +49,7 @@ void main() {
       );
       sw.stop();
       expect(mapped, hasLength(frames));
+      // Manual perf benchmark prints timing summary to test output.
       // ignore: avoid_print
       print(
         'dtw 60s frames=${frames}x$frames maxDrift=$maxDrift '

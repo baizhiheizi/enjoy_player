@@ -1,4 +1,4 @@
-import 'resolved_proxy.dart';
+import 'package:enjoy_player/core/network/proxy/resolved_proxy.dart';
 
 final RegExp _lineSplitPattern = RegExp(r'\r?\n');
 final RegExp _scutilExceptionPattern = RegExp(r'^\d+\s*:\s*(.+)$');

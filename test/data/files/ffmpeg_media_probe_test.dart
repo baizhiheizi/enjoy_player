@@ -157,10 +157,7 @@ Stream #0:5(en): Subtitle: subrip
 
   group('FfmpegMediaProbe.debugResetFfmpegExecutableCache', () {
     test('exists as a test seam and does not throw', () {
-      expect(
-        () => FfmpegMediaProbe.debugResetFfmpegExecutableCache(),
-        returnsNormally,
-      );
+      expect(FfmpegMediaProbe.debugResetFfmpegExecutableCache, returnsNormally);
     });
 
     test('resetting twice is safe', () {

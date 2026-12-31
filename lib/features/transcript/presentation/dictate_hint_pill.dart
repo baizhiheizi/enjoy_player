@@ -1,12 +1,11 @@
 /// The pill over the transcript while the Dictate lens hides the text.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/window/desktop_window.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DictateHintPill extends StatelessWidget {
   const DictateHintPill({super.key});

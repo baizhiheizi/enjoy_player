@@ -173,11 +173,11 @@ void main() {
 
       await container.read(authCtrlProvider.future);
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
-      ctrl.voiceCaptureLimitTimerFactory = (duration, callback) {
+      ctrl.setVoiceCaptureLimitTimerFactory((duration, callback) {
         final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
-      };
+      });
 
       await ctrl.startVoiceCapture();
       expect(timers.single.duration, kCraftMaxVoiceDuration);
@@ -237,11 +237,11 @@ void main() {
 
       await container.read(authCtrlProvider.future);
       final ctrl = container.read(craftEntriesControllerProvider.notifier);
-      ctrl.voiceCaptureLimitTimerFactory = (duration, callback) {
+      ctrl.setVoiceCaptureLimitTimerFactory((duration, callback) {
         final timer = FakeTimer(duration, callback);
         timers.add(timer);
         return timer;
-      };
+      });
 
       await ctrl.startVoiceCapture();
       timers.single.fire();

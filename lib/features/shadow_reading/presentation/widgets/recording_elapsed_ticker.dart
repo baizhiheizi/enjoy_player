@@ -12,8 +12,8 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:material_ui/material_ui.dart';
 
 mixin RecordingElapsedTicker<T extends StatefulWidget>
     on State<T>, TickerProviderStateMixin<T> {

@@ -1,10 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 Future<Map<String, Set<int>>> _manifestWeights() async {
   final raw = await rootBundle.loadString('FontManifest.json');

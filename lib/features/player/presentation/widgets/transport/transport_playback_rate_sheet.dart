@@ -3,9 +3,6 @@ library;
 
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/typography.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
@@ -17,6 +14,8 @@ import 'package:enjoy_player/features/player/presentation/widgets/player_dock_tr
 import 'package:enjoy_player/features/player/presentation/widgets/transport/transport_playback_rate.dart'
     show kPlaybackRatePresets, playbackRatesEqual;
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Opens the speed-preset sheet; resolves when the sheet closes.
 Future<void> showPlaybackRateSheet({

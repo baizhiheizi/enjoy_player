@@ -1,11 +1,10 @@
 /// Registers a viewport for the permanent [PlayerSurfaceHost].
 library;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:enjoy_player/features/player/application/player_surface_registry.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Placeholder slot that reports geometry to [playerSurfaceRegistryProvider].
 ///

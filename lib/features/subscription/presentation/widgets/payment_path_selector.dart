@@ -2,8 +2,6 @@
 /// purchase modal.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_card.dart';
@@ -11,6 +9,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_selectable_option_card.dar
 import 'package:enjoy_player/features/subscription/domain/subscription_plan.dart';
 import 'package:enjoy_player/features/subscription/presentation/widgets/purchase_amount_format.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Payment path chosen inside the unified modal.
 enum PaymentPath { autoRenew, prepaid }

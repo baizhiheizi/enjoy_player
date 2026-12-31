@@ -46,7 +46,7 @@ class _DictationPanelState extends State<DictationPanel> {
     );
     _textFocusNode = FocusNode(onKeyEvent: _handleTextKeyEvent);
     _totalWordCount = countDictationWords(
-      widget.controller.scope.referenceText,
+      widget.controller.scope().referenceText,
     );
   }
 
@@ -69,10 +69,10 @@ class _DictationPanelState extends State<DictationPanel> {
   @override
   void didUpdateWidget(DictationPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller.scope.referenceText !=
-        widget.controller.scope.referenceText) {
+    if (oldWidget.controller.scope().referenceText !=
+        widget.controller.scope().referenceText) {
       _totalWordCount = countDictationWords(
-        widget.controller.scope.referenceText,
+        widget.controller.scope().referenceText,
       );
     }
     if (oldWidget.state.textDraft != widget.state.textDraft &&

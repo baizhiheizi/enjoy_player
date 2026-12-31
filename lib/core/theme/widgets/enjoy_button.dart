@@ -1,10 +1,9 @@
 /// Duet action buttons — consistent haptics, sizes, and one brand gradient.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:material_ui/material_ui.dart';
 
 part 'enjoy_button_press_feedback.dart';
 part 'enjoy_icon_button.dart';

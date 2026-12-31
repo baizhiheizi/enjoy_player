@@ -6,12 +6,11 @@
 /// the Rails-style snake_case JSON that `ApiClient` decodes.
 library;
 
-import 'package:http/http.dart' as http;
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/features/discover/data/json_feed_parser.dart';
 import 'package:enjoy_player/features/discover/domain/worker_feed_exception.dart';
+import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
 
 final Logger _log = logNamed('discover.worker');
 

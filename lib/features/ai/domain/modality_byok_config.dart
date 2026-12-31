@@ -1,7 +1,6 @@
-import 'package:meta/meta.dart';
-
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
+import 'package:meta/meta.dart';
 
 @immutable
 final class LlmByokConfig {

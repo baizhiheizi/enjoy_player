@@ -7,9 +7,8 @@ library;
 
 import 'dart:io';
 
+import 'package:enjoy_player/core/webview/webview_environment_bootstrap.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-
-import 'webview_environment_bootstrap.dart';
 
 final _linuxBootstrap = WebViewEnvironmentBootstrap(
   platformMatches: () => Platform.isLinux,

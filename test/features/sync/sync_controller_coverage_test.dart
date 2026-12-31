@@ -50,7 +50,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          authCtrlProvider.overrideWith(() => FakeAuthCtrl.signedIn()),
+          authCtrlProvider.overrideWith(FakeAuthCtrl.signedIn),
           appDatabaseProvider.overrideWithValue(db),
           syncEngineProvider.overrideWithValue(engine),
         ],
@@ -86,7 +86,7 @@ void main() {
       final engine = buildSyncTestEngine(db, permissiveSyncMock());
       final container = ProviderContainer(
         overrides: [
-          authCtrlProvider.overrideWith(() => FakeAuthCtrl.signedIn()),
+          authCtrlProvider.overrideWith(FakeAuthCtrl.signedIn),
           appDatabaseProvider.overrideWithValue(db),
           syncEngineProvider.overrideWithValue(engine),
         ],
@@ -122,7 +122,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          authCtrlProvider.overrideWith(() => FakeAuthCtrl.signedIn()),
+          authCtrlProvider.overrideWith(FakeAuthCtrl.signedIn),
           appDatabaseProvider.overrideWithValue(db),
           syncEngineProvider.overrideWithValue(engine),
         ],
@@ -177,7 +177,7 @@ void main() {
       final engine = buildSyncTestEngine(db, permissiveSyncMock());
       final container = ProviderContainer(
         overrides: [
-          authCtrlProvider.overrideWith(() => FakeAuthCtrl.signedIn()),
+          authCtrlProvider.overrideWith(FakeAuthCtrl.signedIn),
           appDatabaseProvider.overrideWithValue(db),
           syncEngineProvider.overrideWithValue(engine),
         ],
@@ -201,7 +201,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          authCtrlProvider.overrideWith(() => FakeAuthCtrl.signedIn()),
+          authCtrlProvider.overrideWith(FakeAuthCtrl.signedIn),
           appDatabaseProvider.overrideWithValue(db),
           syncEngineProvider.overrideWithValue(engine),
         ],

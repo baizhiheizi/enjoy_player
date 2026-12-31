@@ -2,8 +2,6 @@
 /// the retry-assessment and inline Azure metrics strips below the row.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -12,6 +10,7 @@ import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_ass
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_recording_practice_bar.dart';
 import 'package:enjoy_player/features/player/presentation/widgets/player_dock_record_controls.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CraftEntryPlaybackControls extends StatelessWidget {
   const CraftEntryPlaybackControls({

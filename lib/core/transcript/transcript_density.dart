@@ -10,10 +10,9 @@
 /// See docs/features/transcript.md § Mobile density for the canonical values.
 library;
 
-import 'package:flutter/widgets.dart';
-
 import 'package:enjoy_player/core/platform/mobile_platform.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:flutter/widgets.dart';
 
 /// Density values as a record — structural `==` / `hashCode` for free.
 typedef TranscriptDensity = ({

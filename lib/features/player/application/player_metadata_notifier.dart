@@ -3,9 +3,8 @@ library;
 
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
+import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
@@ -13,7 +12,7 @@ import 'package:enjoy_player/features/player/application/player_controller.dart'
 import 'package:enjoy_player/features/transcript/application/all_transcripts_provider.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_fetch_controller.dart';
 import 'package:enjoy_player/features/transcript/application/transcript_lines_provider.dart';
-import 'package:enjoy_player/data/db/video_row_for_media_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'player_metadata_notifier.g.dart';
 
@@ -40,7 +39,8 @@ class PlayerMetadataService {
     String? language,
   }) {
     final controller = ref.read(playerControllerProvider.notifier);
-    if (openGeneration != null && controller.openGeneration != openGeneration) {
+    if (openGeneration != null &&
+        controller.openGeneration() != openGeneration) {
       return;
     }
     final session = ref.read(playerControllerProvider);

@@ -9,14 +9,13 @@
 /// the system default and capture only zeros.
 library;
 
-import 'package:logging/logging.dart';
-import 'package:record/record.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/logging/log.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/shadow_reading/application/recording_input_device_picker.dart';
+import 'package:logging/logging.dart';
+import 'package:record/record.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'recording_input_device_controller.g.dart';
 

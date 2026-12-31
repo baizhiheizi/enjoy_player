@@ -2,12 +2,11 @@
 library;
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/theme/generative_media_cover.dart';
 import 'package:enjoy_player/features/player/application/local_thumbnail_provider.dart';
 import 'package:enjoy_player/features/share_poster/domain/practice_poster_data.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PracticePosterCover extends StatefulWidget {
   const PracticePosterCover({super.key, required this.data, this.onCoverReady});

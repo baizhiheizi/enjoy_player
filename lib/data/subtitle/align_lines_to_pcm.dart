@@ -11,11 +11,10 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:forced_alignment/forced_alignment.dart';
-import 'package:logging/logging.dart';
-
 import 'package:enjoy_player/data/subtitle/attach_alignment_to_lines.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
+import 'package:forced_alignment/forced_alignment.dart';
+import 'package:logging/logging.dart';
 
 /// Aligns pre-timed segments against 16 kHz mono PCM.
 typedef AlignSegmentsFn = Future<AlignmentOutcome> Function({

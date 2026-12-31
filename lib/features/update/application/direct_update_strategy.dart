@@ -5,16 +5,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:auto_updater/auto_updater.dart';
-import 'package:flutter/foundation.dart';
-import 'package:ota_update/ota_update.dart';
-
-import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/domain/app_links.dart';
 import 'package:enjoy_player/features/update/application/update_evaluator.dart';
 import 'package:enjoy_player/features/update/application/update_strategy.dart';
 import 'package:enjoy_player/features/update/data/checksum_verifier.dart';
 import 'package:enjoy_player/features/update/data/version_manifest_repository.dart';
 import 'package:enjoy_player/features/update/domain/update_types.dart';
+import 'package:flutter/foundation.dart';
+import 'package:ota_update/ota_update.dart';
 
 final _log = logNamed('update.direct');
 

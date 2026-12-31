@@ -1,8 +1,7 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
 import 'package:enjoy_player/features/shadow_reading/presentation/pitch_contour_section.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shadow-reading pitch tile: [PitchContourSection] with the live
 /// player-progress marker, shared by the panel's player-embed and

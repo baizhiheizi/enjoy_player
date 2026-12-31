@@ -1,15 +1,14 @@
 /// Text-only IPA labels from eSpeak (no source-audio alignment).
 library;
 
+import 'package:forced_alignment/src/failures.dart';
+import 'package:forced_alignment/src/language_map.dart';
+import 'package:forced_alignment/src/request.dart';
+import 'package:forced_alignment/src/synth/espeak_ffi.dart';
+import 'package:forced_alignment/src/synth/espeak_synth_host.dart';
+import 'package:forced_alignment/src/synth/spoken_reference.dart';
 import 'package:logging/logging.dart';
 import 'package:meta/meta.dart';
-
-import 'failures.dart';
-import 'language_map.dart';
-import 'request.dart';
-import 'synth/espeak_ffi.dart';
-import 'synth/espeak_synth_host.dart';
-import 'synth/spoken_reference.dart';
 
 final _log = Logger('forced_alignment');
 

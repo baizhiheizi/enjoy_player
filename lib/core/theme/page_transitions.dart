@@ -2,9 +2,8 @@
 /// (which keeps [CupertinoPageTransitionsBuilder] for the native edge-swipe).
 library;
 
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'enjoy_tokens.dart';
 
 /// Incoming page fades in while gliding 24px from the trailing edge; the
 /// outgoing page recedes 12px and fades. Short, soft, directional —

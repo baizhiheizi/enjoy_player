@@ -4,15 +4,13 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:enjoy_player/core/cache/lru_store.dart';
+import 'package:enjoy_player/core/logging/log.dart';
+import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'package:enjoy_player/core/cache/lru_store.dart';
-import 'package:enjoy_player/core/logging/log.dart';
-
-import 'app_database.dart';
 
 part 'device_global_database_provider.g.dart';
 

@@ -1,11 +1,10 @@
 /// Informational dialog when mobile in-app purchase is not yet available.
 library;
 
-import 'package:material_ui/material_ui.dart';
-
-import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
+import 'package:enjoy_player/features/subscription/application/membership_actions.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows the mobile-unavailable dialog and returns `true` when the caller
 /// must stop (store purchases); `false` when external checkout is

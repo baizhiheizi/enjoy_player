@@ -7,13 +7,12 @@
 /// gate passes.
 library;
 
+import 'package:enjoy_player/core/routing/app_router.dart';
+import 'package:enjoy_player/features/hotkeys/application/hotkey_read.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart'
     show ProviderListenable;
-
-import 'package:enjoy_player/core/routing/app_router.dart';
-import 'package:enjoy_player/features/hotkeys/application/hotkey_read.dart';
 
 export 'package:enjoy_player/features/hotkeys/application/hotkey_read.dart';
 

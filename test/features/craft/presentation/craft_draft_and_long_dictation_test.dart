@@ -2,15 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter/gestures.dart' show kLongPressTimeout;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
-import 'package:record/record.dart';
-
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/audio/mic_capture_session.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
@@ -29,11 +20,11 @@ import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
 import 'package:enjoy_player/features/craft/application/craft_audio_cache.dart';
-import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_controller.dart';
 import 'package:enjoy_player/features/craft/application/craft_entries_state.dart';
 import 'package:enjoy_player/features/craft/application/craft_entry_alignment.dart';
 import 'package:enjoy_player/features/craft/application/craft_preferences_provider.dart';
+import 'package:enjoy_player/features/craft/application/craft_preview_controller.dart';
 import 'package:enjoy_player/features/craft/domain/craft_draft.dart';
 import 'package:enjoy_player/features/craft/domain/craft_entry.dart';
 import 'package:enjoy_player/features/craft/domain/craft_preferences.dart';
@@ -46,11 +37,19 @@ import 'package:enjoy_player/features/vocabulary/application/vocabulary_provider
 import 'package:enjoy_player/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:enjoy_player/l10n/l10n_delegates.dart';
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:record/record.dart';
 
+import '../../../fakes/fakes.dart';
 import '../../../helpers/temp_dir_cleanup.dart';
 import '../../../support/test_path_provider.dart';
 import '../helpers/fake_craft_card_audio_engine.dart';
-import '../../../fakes/fakes.dart';
 
 final _dummyClient = ApiClient(
   httpClient: http.Client(),
@@ -350,7 +349,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (container.read(craftEntriesControllerProvider).isCapturing) break;
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
       await tester.pump();
@@ -369,7 +368,7 @@ void main() {
             container.read(craftEntriesControllerProvider).isVoicePaused) {
           break;
         }
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
       await tester.pump();
@@ -384,7 +383,7 @@ void main() {
             !container.read(craftEntriesControllerProvider).isVoicePaused) {
           break;
         }
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
       await tester.pump();
@@ -519,7 +518,7 @@ void main() {
     await tester.pump();
     for (var i = 0; i < 40; i++) {
       if (recorder.startedPaths.isNotEmpty) break;
-      await tester.runAsync(() => pumpEventQueue());
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
     }
     await tester.pump();
@@ -532,7 +531,7 @@ void main() {
     await tester.pump();
     for (var i = 0; i < 40; i++) {
       if (find.text('Dictated sentence.').evaluate().isNotEmpty) break;
-      await tester.runAsync(() => pumpEventQueue());
+      await tester.runAsync(pumpEventQueue);
       await tester.pump();
     }
     expect(find.text('Dictated sentence.'), findsOneWidget);
@@ -626,7 +625,7 @@ void main() {
       final retryCtrl = retryContainer.read(
         craftEntriesControllerProvider.notifier,
       );
-      retryCtrl.voiceCaptureLimitTimerFactory = (d, cb) => _NoopTimer(d, cb);
+      retryCtrl.setVoiceCaptureLimitTimerFactory(_NoopTimer.new);
       await tester.runAsync(() async {
         await retryCtrl.startVoiceCapture();
         await retryCtrl.stopAndSubmitVoice();
@@ -646,7 +645,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (!file.existsSync()) break;
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
       await tester.pumpAndSettle();
@@ -718,7 +717,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (recorder.startedPaths.isNotEmpty) break;
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
       await tester.pump();
@@ -760,7 +759,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 40; i++) {
         if (recorder.startedPaths.isNotEmpty) break;
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
       await tester.pump();
@@ -773,7 +772,7 @@ void main() {
       stopCompleter.complete(orphanedWav.path);
       for (var i = 0; i < 40; i++) {
         if (!orphanedWav.existsSync()) break;
-        await tester.runAsync(() => pumpEventQueue());
+        await tester.runAsync(pumpEventQueue);
         await tester.pump();
       }
 

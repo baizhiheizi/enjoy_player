@@ -2,9 +2,6 @@
 /// inside the loop block and the attempt panel/list under it.
 library;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/echo/echo_region_key.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
@@ -16,6 +13,8 @@ import 'package:enjoy_player/features/dictation/presentation/dictation_band.dart
 import 'package:enjoy_player/features/dictation/presentation/dictation_list.dart';
 import 'package:enjoy_player/features/dictation/presentation/dictation_panel.dart';
 import 'package:enjoy_player/features/player/application/display_position_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EchoRegionDictationBand extends ConsumerStatefulWidget {
   const EchoRegionDictationBand({
@@ -156,7 +155,7 @@ class EchoRegionDictationAttempts extends ConsumerWidget {
           DictationList(
             attempts: history,
             selectedAttempt: session.selectedHistoricalAttempt,
-            onSelectAttempt: (attempt) => ctrl.selectHistoricalAttempt(attempt),
+            onSelectAttempt: ctrl.selectHistoricalAttempt,
           ),
         const SizedBox(height: 8),
       ],

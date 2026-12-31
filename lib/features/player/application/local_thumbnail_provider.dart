@@ -3,10 +3,9 @@ library;
 
 import 'dart:io' show File;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/utils/local_thumbnail.dart';
 import 'package:enjoy_player/core/utils/remote_thumbnail_url.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Resolves the thumbnail file for a stored thumbnail path.
 ///

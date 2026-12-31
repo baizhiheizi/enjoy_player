@@ -4,10 +4,6 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/application/app_language_catalog.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/cache/lru_store.dart';
@@ -22,7 +18,6 @@ import 'package:enjoy_player/features/lookup/application/lookup_credits_exhauste
 import 'package:enjoy_player/features/lookup/application/lookup_sheet_result_cache.dart';
 import 'package:enjoy_player/features/lookup/application/lookup_target_languages.dart';
 import 'package:enjoy_player/features/lookup/domain/lookup_request.dart';
-import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/features/lookup/presentation/sections/contextual_translation_lookup_section.dart';
 import 'package:enjoy_player/features/lookup/presentation/sections/dictionary_lookup_section.dart';
 import 'package:enjoy_player/features/lookup/presentation/sections/translation_lookup_section.dart';
@@ -32,8 +27,12 @@ import 'package:enjoy_player/features/lookup/presentation/widgets/lookup_languag
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
+import 'package:enjoy_player/features/transcript/presentation/transcript_markup.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/add_to_vocabulary_control.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// [bottomSheet] uses [DraggableScrollableSheet]; [dialog] uses a scroll view with bounded height.
 enum DictionaryLookupPresentation { bottomSheet, dialog }
@@ -245,8 +244,8 @@ class _DictionaryLookupSheetState extends ConsumerState<DictionaryLookupSheet> {
                   sourceLanguage: _sourceLanguage,
                   targetLanguage: _targetLanguage,
                   learningTag: _learningTag,
-                  onSourceChanged: (v) => _changeSource(v),
-                  onTargetChanged: (v) => _changeTarget(v),
+                  onSourceChanged: _changeSource,
+                  onTargetChanged: _changeTarget,
                   onSwap: _swapLanguages,
                 ),
               ),

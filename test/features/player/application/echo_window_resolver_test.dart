@@ -1,9 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/echo_window_resolver.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 EchoState _echo({
   bool active = true,

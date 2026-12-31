@@ -4,14 +4,10 @@
 /// is recorder-only and never attaches a video surface.
 library;
 
-import 'package:enjoy_player/core/theme/enjoy_icons.dart';
-
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
+import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_review_media.dart';
@@ -20,6 +16,8 @@ import 'package:enjoy_player/features/vocabulary/domain/vocabulary_review_practi
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_practice_clip_body.dart';
 import 'package:enjoy_player/features/vocabulary/presentation/widgets/vocabulary_practice_echo_body.dart';
 import 'package:enjoy_player/l10n/app_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Modal-looking practice chrome stacked over the flashcard (same route).
 class VocabularyPracticeOverlay extends ConsumerWidget {

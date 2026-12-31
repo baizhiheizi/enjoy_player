@@ -1,13 +1,12 @@
 /// Preflight DB and playable-source lookups for local-file cloud ASR.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:enjoy_player/core/media/playable_source.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
 import 'package:enjoy_player/data/db/media_registry_provider.dart';
 import 'package:enjoy_player/data/db/media_target_resolver.dart';
 import 'package:enjoy_player/features/library/domain/media.dart';
-import 'package:enjoy_player/core/media/playable_source.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 typedef AsrLocalSource = ({String uri, MediaKind kind, String language});
 

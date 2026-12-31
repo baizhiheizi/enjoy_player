@@ -1,9 +1,8 @@
 /// Purchase channel rules combining [TargetPlatform] and [DistributionChannel].
 library;
 
-import 'package:flutter/foundation.dart';
-
 import 'package:enjoy_player/core/release/distribution_channel.dart';
+import 'package:flutter/foundation.dart';
 
 enum PurchaseChannel { externalCheckout, storeIap }
 

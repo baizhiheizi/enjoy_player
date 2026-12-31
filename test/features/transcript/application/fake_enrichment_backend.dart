@@ -2,11 +2,10 @@
 /// counters, and a hard `fail()` for any unconfigured call.
 library;
 
+import 'package:enjoy_player/features/transcript/domain/enrichment_backend.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forced_alignment/forced_alignment.dart';
-
-import 'package:enjoy_player/features/transcript/domain/enrichment_backend.dart';
 
 typedef DecodeFileHook = Future<Float32List> Function(String pathOrUri);
 

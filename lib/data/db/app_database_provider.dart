@@ -3,15 +3,13 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
+import 'package:enjoy_player/data/db/app_database.dart';
+import 'package:enjoy_player/data/db/device_global_database_provider.dart';
+import 'package:enjoy_player/data/db/settings_keys.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
-
-import 'app_database.dart';
-import 'device_global_database_provider.dart';
-import 'settings_keys.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'device_global_database_provider.dart';
 

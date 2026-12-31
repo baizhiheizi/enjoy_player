@@ -2,14 +2,13 @@
 library;
 
 import 'package:cross_file/cross_file.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:enjoy_player/core/riverpod/app_retry_policy.dart';
+import 'package:enjoy_player/domain/player_launch_request.dart';
 import 'package:enjoy_player/features/library/application/library_repository_provider.dart';
 import 'package:enjoy_player/features/player/application/echo_mode_provider.dart';
 import 'package:enjoy_player/features/player/application/player_controller.dart';
 import 'package:enjoy_player/features/player/domain/open_media_options.dart';
-import 'package:enjoy_player/domain/player_launch_request.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Default open (restore last position / echo) for simple `/player/:id` routes.
 final openMediaActionProvider = FutureProvider.autoDispose.family<void, String>(
@@ -39,9 +38,9 @@ final openMediaLaunchProvider = FutureProvider.autoDispose
         await player.openMedia(request.mediaId);
       }
 
-      final gen = player.openGeneration;
+      final gen = player.openGeneration();
 
-      await player.activeEngine.awaitSurfaceReady();
+      await player.activeEngine().awaitSurfaceReady();
       if (player.isOpenStale(gen)) return;
 
       final start = request.startSec;

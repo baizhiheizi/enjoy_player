@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:enjoy_player/features/discover/data/youtube_url_parser.dart';
 import 'package:enjoy_player/domain/youtube_subscription_source.dart';
+import 'package:enjoy_player/features/discover/data/youtube_url_parser.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late YoutubeUrlParser parser;

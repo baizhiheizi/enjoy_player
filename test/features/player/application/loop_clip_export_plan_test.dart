@@ -1,9 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/core/echo/echo_state.dart';
+import 'package:enjoy_player/domain/transcript_line.dart';
 import 'package:enjoy_player/features/player/application/loop_clip_export_plan.dart';
 import 'package:enjoy_player/features/player/domain/echo_window.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 LoopClipExportRequest _request({
   String input = '/media/in.mp4',

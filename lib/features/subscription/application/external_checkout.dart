@@ -1,7 +1,6 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
 import 'package:enjoy_player/core/utils/launch_pay_url.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 typedef CheckoutLink<T> = ({T result, String? url, void Function() register});
 
