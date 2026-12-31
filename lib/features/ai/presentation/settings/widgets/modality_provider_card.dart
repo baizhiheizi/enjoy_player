@@ -131,11 +131,17 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
     }
   }
 
-  void _clearValidationErrors() {
-    if (_validationErrors.isNotEmpty) {
-      setState(() => _validationErrors = const []);
-    }
+  void _onDraftChanged() {
+    setState(() => _validationErrors = const []);
   }
+
+  bool get _canReuseSavedKey =>
+      _hasExistingKey &&
+      canReuseSavedByokKey(
+        modality: widget.modality,
+        saved: widget.config,
+        candidate: _currentDraftConfig(),
+      );
 
   String? _fieldError(AppLocalizations l10n, List<ByokValidationError> kinds) {
     for (final err in _validationErrors) {
@@ -241,14 +247,16 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
                             baseUrlController: _baseUrlController,
                             apiKeyController: _apiKeyController,
                             modelController: _modelController,
-                            hasExistingKey: _hasExistingKey,
+                            hasExistingKey: _canReuseSavedKey,
                             presetId: _presetId,
-                            maskedApiKeyPreview: _maskedApiKeyPreview,
+                            maskedApiKeyPreview: _canReuseSavedKey
+                                ? _maskedApiKeyPreview
+                                : null,
                             baseUrlError: baseUrlError,
                             apiKeyError: apiKeyError,
                             modelError: modelError,
                             twoColumn: twoColumnForm,
-                            onFieldChanged: _clearValidationErrors,
+                            onFieldChanged: _onDraftChanged,
                             onFetchModels:
                                 ({required baseUrl, required apiKey}) => ref
                                     .read(aiModalityConfigCtrlProvider.notifier)
@@ -256,6 +264,7 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
                                       baseUrl: baseUrl,
                                       apiKey: apiKey,
                                       modality: widget.modality,
+                                      apiSpec: _apiSpec,
                                     ),
                             onSpecChanged: (spec) {
                               if (spec == _apiSpec) return;
@@ -283,14 +292,16 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
                             regionController: _regionController,
                             baseUrlController: _baseUrlController,
                             modelController: _modelController,
-                            hasExistingKey: _hasExistingKey,
-                            maskedApiKeyPreview: _maskedApiKeyPreview,
+                            hasExistingKey: _canReuseSavedKey,
+                            maskedApiKeyPreview: _canReuseSavedKey
+                                ? _maskedApiKeyPreview
+                                : null,
                             baseUrlError: baseUrlError,
                             apiKeyError: apiKeyError,
                             modelError: modelError,
                             regionError: regionError,
                             twoColumn: twoColumnForm,
-                            onFieldChanged: _clearValidationErrors,
+                            onFieldChanged: _onDraftChanged,
                             onKindChanged: (kind) => setState(() {
                               _speechKind = kind;
                               _validationErrors = const [];
@@ -342,7 +353,7 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
     final validation = const ByokConfigValidator().validate(
       modality: widget.modality,
       config: config,
-      hasExistingApiKey: _hasExistingKey,
+      hasExistingApiKey: _canReuseSavedKey,
       apiKey: apiKey.isEmpty ? null : apiKey,
     );
     if (!validation.isValid) {

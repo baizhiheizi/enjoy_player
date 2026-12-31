@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
+import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -302,6 +303,129 @@ void main() {
       expect(connected, isTrue);
     },
   );
+
+  test('blocks saved key reuse across provider/origin boundaries with zero HTTP calls', () async {
+    final db = AppDatabase(executor: NativeDatabase.memory());
+    addTearDown(db.close);
+    final secrets = FakeByokSecretStore();
+    var httpCalls = 0;
+    String? lastAuthHeader;
+    final mockClient = MockClient((request) async {
+      httpCalls++;
+      lastAuthHeader = request.headers['Authorization'];
+      return http.Response(
+        jsonEncode({
+          'data': [
+            {'id': 'gpt-4o-mini'},
+          ],
+        }),
+        200,
+      );
+    });
+
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        byokSecretStoreProvider.overrideWithValue(secrets),
+        httpClientProvider.overrideWithValue(mockClient),
+        aiModalityConfigRepositoryProvider.overrideWith(
+          (ref) => AiModalityConfigRepository(
+            db,
+            secrets,
+            const ByokConfigValidator(),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final ctrl = container.read(aiModalityConfigCtrlProvider.notifier);
+    final openAiSave = await ctrl.saveModality(
+      modality: ModalityKind.llm,
+      config: const AIServiceConfig(
+        provider: AIProvider.byok,
+        llmByok: LlmByokConfig(
+          apiSpec: LlmApiSpec.openAiCompatible,
+          baseUrl: 'https://api.openai.com/v1',
+          model: 'gpt-4o-mini',
+          presetId: 'openai',
+        ),
+      ),
+      apiKey: 'sk-openai-secret',
+    );
+    expect(openAiSave.isValid, isTrue);
+
+    const deepSeekConfig = AIServiceConfig(
+      provider: AIProvider.byok,
+      llmByok: LlmByokConfig(
+        apiSpec: LlmApiSpec.openAiCompatible,
+        baseUrl: 'https://api.deepseek.com/v1',
+        model: 'deepseek-chat',
+        presetId: 'deepseek',
+      ),
+    );
+
+    await expectLater(
+      () =>
+          ctrl.fetchModels(baseUrl: 'https://api.deepseek.com/v1', apiKey: ''),
+      throwsA(isA<ApiException>()),
+    );
+    await expectLater(
+      () => ctrl.fetchModels(
+        baseUrl: 'https://api.openai.com:8443/v1',
+        apiKey: '',
+      ),
+      throwsA(isA<ApiException>()),
+    );
+    await expectLater(
+      () => ctrl.fetchModels(
+        baseUrl: 'https://api.openai.com/v1',
+        apiKey: '',
+        apiSpec: LlmApiSpec.anthropicCompatible,
+      ),
+      throwsA(isA<ApiException>()),
+    );
+
+    final deepSeekConnected = await ctrl.testConnection(
+      modality: ModalityKind.llm,
+      config: deepSeekConfig,
+      apiKey: '',
+    );
+    expect(deepSeekConnected, isFalse);
+    expect(httpCalls, 0);
+
+    final deepSeekSave = await ctrl.saveModality(
+      modality: ModalityKind.llm,
+      config: deepSeekConfig,
+      apiKey: null,
+    );
+    expect(deepSeekSave.isValid, isFalse);
+    expect(deepSeekSave.errors, contains(ByokValidationError.apiKeyRequired));
+    expect(httpCalls, 0);
+
+    final sameOriginModels = await ctrl.fetchModels(
+      baseUrl: 'HTTPS://API.OPENAI.COM/v1/',
+      apiKey: '',
+    );
+    expect(sameOriginModels, ['gpt-4o-mini']);
+    expect(lastAuthHeader, 'Bearer sk-openai-secret');
+    expect(httpCalls, 1);
+
+    final sameOriginSave = await ctrl.saveModality(
+      modality: ModalityKind.llm,
+      config: const AIServiceConfig(
+        provider: AIProvider.byok,
+        llmByok: LlmByokConfig(
+          apiSpec: LlmApiSpec.openAiCompatible,
+          baseUrl: 'HTTPS://API.OPENAI.COM/v1',
+          model: 'gpt-4o',
+          presetId: 'openai',
+        ),
+      ),
+      apiKey: null,
+    );
+    expect(sameOriginSave.isValid, isTrue);
+  });
 }
 
 class _MutableAccountSessionCtrl extends AccountSessionCtrl {

@@ -59,13 +59,71 @@ class _LlmByokFormState extends State<LlmByokForm> {
   bool _fetchingModels = false;
   String? _fetchModelsError;
   List<String> _fetchedModels = const [];
+  int _fetchGeneration = 0;
+  late String _lastBaseUrl;
+  late String _lastApiKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastBaseUrl = widget.baseUrlController.text;
+    _lastApiKey = widget.apiKeyController.text;
+    widget.baseUrlController.addListener(_onCredentialInputChanged);
+    widget.apiKeyController.addListener(_onCredentialInputChanged);
+  }
 
   @override
   void didUpdateWidget(covariant LlmByokForm oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.apiSpec != widget.apiSpec) {
+    if (oldWidget.baseUrlController != widget.baseUrlController) {
+      oldWidget.baseUrlController.removeListener(_onCredentialInputChanged);
+      _lastBaseUrl = widget.baseUrlController.text;
+      widget.baseUrlController.addListener(_onCredentialInputChanged);
+    }
+    if (oldWidget.apiKeyController != widget.apiKeyController) {
+      oldWidget.apiKeyController.removeListener(_onCredentialInputChanged);
+      _lastApiKey = widget.apiKeyController.text;
+      widget.apiKeyController.addListener(_onCredentialInputChanged);
+    }
+    if (oldWidget.apiSpec != widget.apiSpec ||
+        oldWidget.presetId != widget.presetId) {
+      _invalidateFetchedModels(notify: false);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.baseUrlController.removeListener(_onCredentialInputChanged);
+    widget.apiKeyController.removeListener(_onCredentialInputChanged);
+    super.dispose();
+  }
+
+  void _onCredentialInputChanged() {
+    final nextBaseUrl = widget.baseUrlController.text;
+    final nextApiKey = widget.apiKeyController.text;
+    if (nextBaseUrl == _lastBaseUrl && nextApiKey == _lastApiKey) return;
+    _lastBaseUrl = nextBaseUrl;
+    _lastApiKey = nextApiKey;
+    _invalidateFetchedModels();
+  }
+
+  void _invalidateFetchedModels({bool notify = true}) {
+    _fetchGeneration++;
+    final hadState =
+        _fetchedModels.isNotEmpty ||
+        _fetchModelsError != null ||
+        _fetchingModels;
+    if (!hadState) return;
+    if (notify && mounted) {
+      setState(() {
+        _fetchedModels = const [];
+        _fetchModelsError = null;
+        _fetchingModels = false;
+      });
+    } else {
       _fetchedModels = const [];
       _fetchModelsError = null;
+      _fetchingModels = false;
     }
   }
 
@@ -272,6 +330,7 @@ class _LlmByokFormState extends State<LlmByokForm> {
     final fetchModels = widget.onFetchModels;
     if (fetchModels == null) return;
     final l10n = AppLocalizations.of(context)!;
+    final gen = ++_fetchGeneration;
     setState(() {
       _fetchingModels = true;
       _fetchModelsError = null;
@@ -282,7 +341,7 @@ class _LlmByokFormState extends State<LlmByokForm> {
         baseUrl: widget.baseUrlController.text,
         apiKey: widget.apiKeyController.text,
       );
-      if (!mounted) return;
+      if (!mounted || gen != _fetchGeneration) return;
       setState(() {
         _fetchedModels = models;
         if (models.isEmpty) {
@@ -290,13 +349,13 @@ class _LlmByokFormState extends State<LlmByokForm> {
         }
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || gen != _fetchGeneration) return;
       setState(() {
         _fetchModelsError = l10n.settingsAiProvidersFetchModelsFailed;
         _fetchedModels = const [];
       });
     } finally {
-      if (mounted) {
+      if (mounted && gen == _fetchGeneration) {
         setState(() => _fetchingModels = false);
       }
     }

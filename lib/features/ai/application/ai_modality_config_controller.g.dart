@@ -91,7 +91,7 @@ final class AiModalityConfigCtrlProvider
 }
 
 String _$aiModalityConfigCtrlHash() =>
-    r'06178c533bd2c1f331bbcbb85f710027374143d4';
+    r'0257d2d32a838bdab877bdb114babb1c25f624eb';
 
 abstract class _$AiModalityConfigCtrl extends $Notifier<AiModalityConfigs> {
   AiModalityConfigs build();

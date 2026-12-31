@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:enjoy_player/core/validation/byok_secret_mask.dart';
 import 'package:enjoy_player/data/api/api_client_provider.dart';
+import 'package:enjoy_player/data/api/api_exception.dart';
 import 'package:enjoy_player/data/api/byok_secret_store.dart';
 import 'package:enjoy_player/data/api/http_resilience.dart';
 import 'package:enjoy_player/data/db/app_database_provider.dart';
@@ -13,6 +14,7 @@ import 'package:enjoy_player/features/ai/domain/ai_provider.dart';
 import 'package:enjoy_player/features/ai/domain/ai_service_config.dart';
 import 'package:enjoy_player/features/ai/domain/byok_config_validator.dart';
 import 'package:enjoy_player/features/ai/domain/llm_api_spec.dart';
+import 'package:enjoy_player/features/ai/domain/modality_byok_config.dart';
 import 'package:enjoy_player/features/ai/domain/modality_kind.dart';
 import 'package:enjoy_player/features/ai/domain/speech_byok_kind.dart';
 import 'package:enjoy_player/features/auth/application/account_session_provider.dart';
@@ -22,6 +24,93 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'ai_modality_config_controller.g.dart';
 
 final RegExp _azureRegionPattern = RegExp(r'^[a-z0-9-]+$');
+
+/// Normalized HTTP(S) origin (`scheme://host:effectivePort`) for comparing
+/// BYOK endpoints, or null if [rawUrl] is not a valid absolute HTTP(S) URL.
+String? normalizedByokOrigin(String? rawUrl) {
+  final trimmed = rawUrl?.trim() ?? '';
+  if (trimmed.isEmpty) return null;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null || !uri.hasScheme || uri.host.isEmpty) return null;
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme != 'http' && scheme != 'https') return null;
+  final host = uri.host.toLowerCase();
+  final port = uri.hasPort ? uri.port : (scheme == 'https' ? 443 : 80);
+  return '$scheme://$host:$port';
+}
+
+String? _effectiveLlmOrigin(LlmApiSpec spec, String? baseUrl) {
+  final trimmed = baseUrl?.trim() ?? '';
+  if (trimmed.isNotEmpty) return normalizedByokOrigin(trimmed);
+  return switch (spec) {
+    LlmApiSpec.openAiCompatible => 'https://api.openai.com:443',
+    LlmApiSpec.anthropicCompatible => 'https://api.anthropic.com:443',
+    LlmApiSpec.googleCompatible =>
+      'https://generativelanguage.googleapis.com:443',
+  };
+}
+
+String? _effectiveSpeechOrigin(
+  SpeechByokKind kind, {
+  String? baseUrl,
+  String? region,
+}) {
+  if (kind == SpeechByokKind.azureSpeech) {
+    final normalized = (region ?? '').trim().toLowerCase();
+    if (!_azureRegionPattern.hasMatch(normalized)) return null;
+    return 'https://$normalized.api.cognitive.microsoft.com:443';
+  }
+  final trimmed = baseUrl?.trim() ?? '';
+  if (trimmed.isNotEmpty) return normalizedByokOrigin(trimmed);
+  return 'https://api.openai.com:443';
+}
+
+/// Whether the stored secret for [modality] under [saved] may be reused for
+/// [candidate] without crossing provider/spec or origin boundaries.
+bool canReuseSavedByokKey({
+  required ModalityKind modality,
+  required AIServiceConfig saved,
+  required AIServiceConfig candidate,
+}) {
+  if (saved.provider != AIProvider.byok ||
+      candidate.provider != AIProvider.byok) {
+    return false;
+  }
+  if (modality == ModalityKind.llm) {
+    final savedLlm = saved.llmByok;
+    final nextLlm = candidate.llmByok;
+    if (savedLlm == null || nextLlm == null) return false;
+    if (savedLlm.apiSpec != nextLlm.apiSpec) return false;
+    final savedOrigin = _effectiveLlmOrigin(savedLlm.apiSpec, savedLlm.baseUrl);
+    final nextOrigin = _effectiveLlmOrigin(nextLlm.apiSpec, nextLlm.baseUrl);
+    return savedOrigin != null && savedOrigin == nextOrigin;
+  }
+  final savedSpeech = saved.speechByok;
+  final nextSpeech = candidate.speechByok;
+  if (savedSpeech == null || nextSpeech == null) return false;
+  if (savedSpeech.kind != nextSpeech.kind) return false;
+  final savedOrigin = _effectiveSpeechOrigin(
+    savedSpeech.kind,
+    baseUrl: savedSpeech.baseUrl,
+    region: savedSpeech.region,
+  );
+  final nextOrigin = _effectiveSpeechOrigin(
+    nextSpeech.kind,
+    baseUrl: nextSpeech.baseUrl,
+    region: nextSpeech.region,
+  );
+  return savedOrigin != null && savedOrigin == nextOrigin;
+}
+
+AIServiceConfig _configForModality(
+  AiModalityConfigs configs,
+  ModalityKind modality,
+) => switch (modality) {
+  ModalityKind.llm => configs.llm,
+  ModalityKind.asr => configs.asr,
+  ModalityKind.tts => configs.tts,
+  ModalityKind.assessment => configs.assessment,
+};
 
 @Riverpod(keepAlive: true)
 AiModalityConfigRepository aiModalityConfigRepository(Ref ref) {
@@ -73,6 +162,24 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
   }) async {
     final buildEpoch = _buildEpoch;
     final repo = ref.read(aiModalityConfigRepositoryProvider);
+    final trimmedKey = apiKey?.trim();
+    final keyProvided = trimmedKey != null && trimmedKey.isNotEmpty;
+    if (config.provider == AIProvider.byok && !keyProvided) {
+      final savedConfigs = await repo.load();
+      final savedConfig = _configForModality(savedConfigs, modality);
+      if (!canReuseSavedByokKey(
+        modality: modality,
+        saved: savedConfig,
+        candidate: config,
+      )) {
+        return const ByokConfigValidator().validate(
+          modality: modality,
+          config: config,
+          hasExistingApiKey: false,
+          apiKey: null,
+        );
+      }
+    }
     final result = await repo.saveModality(
       modality: modality,
       config: config,
@@ -125,13 +232,22 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
 
   Future<String> _resolveApiKey({
     required ModalityKind modality,
+    required AIServiceConfig candidate,
     required String apiKey,
   }) async {
     final trimmed = apiKey.trim();
     if (trimmed.isNotEmpty) return trimmed;
-    final saved = await ref
-        .read(aiModalityConfigRepositoryProvider)
-        .readApiKey(modality);
+    final repo = ref.read(aiModalityConfigRepositoryProvider);
+    final savedConfigs = await repo.load();
+    final savedConfig = _configForModality(savedConfigs, modality);
+    if (!canReuseSavedByokKey(
+      modality: modality,
+      saved: savedConfig,
+      candidate: candidate,
+    )) {
+      return '';
+    }
+    final saved = await repo.readApiKey(modality);
     return saved?.trim() ?? '';
   }
 
@@ -139,11 +255,23 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
     required String baseUrl,
     required String apiKey,
     ModalityKind modality = ModalityKind.llm,
+    LlmApiSpec apiSpec = LlmApiSpec.openAiCompatible,
   }) async {
+    final candidate = AIServiceConfig(
+      provider: AIProvider.byok,
+      llmByok: LlmByokConfig(apiSpec: apiSpec, baseUrl: baseUrl, model: ''),
+    );
     final resolvedKey = await _resolveApiKey(
       modality: modality,
+      candidate: candidate,
       apiKey: apiKey,
     );
+    if (resolvedKey.isEmpty) {
+      throw const ApiException(
+        message: 'API key is required.',
+        statusCode: 400,
+      );
+    }
     return fetchOpenAiCompatibleModels(
       baseUrl: baseUrl,
       apiKey: resolvedKey,
@@ -151,7 +279,8 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
     );
   }
 
-  /// Probes the configured BYOK endpoint using the typed or saved API key.
+  /// Probes the configured BYOK endpoint using the typed or origin-matched
+  /// saved API key.
   Future<bool> testConnection({
     required ModalityKind modality,
     required AIServiceConfig config,
@@ -159,6 +288,7 @@ class AiModalityConfigCtrl extends _$AiModalityConfigCtrl {
   }) async {
     final resolvedKey = await _resolveApiKey(
       modality: modality,
+      candidate: config,
       apiKey: apiKey,
     );
     if (resolvedKey.isEmpty) return false;

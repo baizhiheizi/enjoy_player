@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
@@ -159,4 +161,68 @@ void main() {
     expect(pillFinder, findsOneWidget);
     expect(tester.getSize(pillFinder).height, greaterThanOrEqualTo(44));
   });
+
+  testWidgets(
+    'discards late fetchModels response when preset changes mid-flight',
+    (tester) async {
+      final baseUrl = TextEditingController(text: 'https://api.openai.com/v1');
+      final apiKey = TextEditingController();
+      final model = TextEditingController(text: 'gpt-4o-mini');
+      addTearDown(baseUrl.dispose);
+      addTearDown(apiKey.dispose);
+      addTearDown(model.dispose);
+
+      final gate = Completer<List<String>>();
+      var spec = LlmApiSpec.openAiCompatible;
+      String? presetId = 'openai';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => SingleChildScrollView(
+                child: LlmByokForm(
+                  apiSpec: spec,
+                  presetId: presetId,
+                  baseUrlController: baseUrl,
+                  apiKeyController: apiKey,
+                  modelController: model,
+                  hasExistingKey: true,
+                  onFetchModels: ({required baseUrl, required apiKey}) =>
+                      gate.future,
+                  onPresetSelected: (preset) => setState(() {
+                    spec = preset.apiSpec;
+                    presetId = preset.id;
+                    baseUrl.text = preset.baseUrl;
+                    model.text = preset.model;
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Fetch models'));
+      await tester.pump();
+
+      await tester.tap(find.text('DeepSeek'));
+      await tester.pump();
+
+      gate.complete(const ['gpt-4o', 'gpt-4o-mini']);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EnjoyDropdownField<String>), findsNothing);
+      expect(find.text('Select a model'), findsNothing);
+      expect(baseUrl.text, 'https://api.deepseek.com/v1');
+    },
+  );
 }
