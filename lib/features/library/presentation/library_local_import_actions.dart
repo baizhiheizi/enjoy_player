@@ -30,6 +30,32 @@ typedef MediaFilesPick = Future<List<({String path, String name})>> Function();
 
 const Duration _kDefaultPerFileImportTimeout = Duration(minutes: 2);
 
+final Expando<Map<String, _TrackedLocalImport>> _activeLocalImports =
+    Expando<Map<String, _TrackedLocalImport>>('activeLocalImports');
+
+class _TrackedLocalImport {
+  _TrackedLocalImport(this.future) {
+    unawaited(
+      future.then<void>(
+        (id) {
+          completedId = id;
+          settled = true;
+        },
+        onError: (Object _, StackTrace _) {
+          settled = true;
+        },
+      ),
+    );
+  }
+
+  final Future<String> future;
+  String? completedId;
+  bool settled = false;
+}
+
+String _localImportKey(String userId, String path, String contentLanguage) =>
+    '$userId\u0000$path\u0000$contentLanguage';
+
 typedef _BatchProgressState = ({
   int current,
   int total,
@@ -56,22 +82,47 @@ Future<void> _importLocalMediaBatch(
   VoidCallback? onChooseSubtitle,
   VoidCallback? onTrySample,
   Duration? perFileTimeout,
+  Map<String, _TrackedLocalImport>? retryPending,
 }) async {
   final auth = ref.read(authCtrlProvider).value;
   if (auth is! AuthSignedIn) return;
   final repository = ref.read(mediaLibraryRepositoryProvider);
   final l10n = AppLocalizations.of(context)!;
   final timeout = perFileTimeout ?? _kDefaultPerFileImportTimeout;
+  final active = _activeLocalImports[repository] ??=
+      <String, _TrackedLocalImport>{};
+
+  final importedIds = <String>[];
+  final pendingFiles = <({String path, String name})>[];
+  for (final file in files) {
+    final key = _localImportKey(auth.profile.id, file.path, contentLanguage);
+    final completedId = retryPending?[key]?.completedId;
+    if (completedId != null) {
+      importedIds.add(completedId);
+    } else {
+      pendingFiles.add(file);
+    }
+  }
+
+  if (pendingFiles.isEmpty) {
+    if (!context.mounted) return;
+    if (importedIds.length == 1) {
+      openPlayerRoute(context, importedIds.first);
+      return;
+    }
+    AppNotice.success(context, l10n.importBatchSuccess(importedIds.length));
+    return;
+  }
 
   final rootNav = Navigator.of(context, rootNavigator: true);
   final progress = ValueNotifier<_BatchProgressState>((
-    current: 1,
+    current: importedIds.length + 1,
     total: files.length,
-    currentName: files.first.name,
+    currentName: pendingFiles.first.name,
     cancelling: false,
   ));
-  final importedIds = <String>[];
   final failedFiles = <({String path, String name})>[];
+  final nextRetryPending = <String, _TrackedLocalImport>{};
   Object? lastError;
   var cancelled = false;
   var dialogOpen = true;
@@ -111,29 +162,56 @@ Future<void> _importLocalMediaBatch(
   await WidgetsBinding.instance.endOfFrame;
 
   try {
-    for (var i = 0; i < files.length; i++) {
+    final completedBeforeLoop = importedIds.length;
+    for (var i = 0; i < pendingFiles.length; i++) {
       if (cancelled) break;
-      final file = files[i];
+      final file = pendingFiles[i];
       if (dialogOpen) {
         progress.value = (
-          current: i + 1,
+          current: completedBeforeLoop + i + 1,
           total: files.length,
           currentName: file.name,
           cancelling: cancelled,
         );
       }
+      final key = _localImportKey(auth.profile.id, file.path, contentLanguage);
+      final existing = retryPending?[key] ?? active[key];
+      if (existing != null && existing.completedId != null) {
+        importedIds.add(existing.completedId!);
+        continue;
+      }
+      final _TrackedLocalImport tracked;
+      if (existing != null && !existing.settled) {
+        tracked = existing;
+      } else {
+        tracked = _TrackedLocalImport(
+          repository.importMedia(
+            XFile(file.path, name: file.name),
+            signedInUserId: auth.profile.id,
+            contentLanguage: contentLanguage,
+          ),
+        );
+        active[key] = tracked;
+        unawaited(
+          tracked.future.then<void>(
+            (_) {
+              if (identical(active[key], tracked)) active.remove(key);
+            },
+            onError: (Object _, StackTrace _) {
+              if (identical(active[key], tracked)) active.remove(key);
+            },
+          ),
+        );
+      }
       try {
-        final id = await repository
-            .importMedia(
-              XFile(file.path, name: file.name),
-              signedInUserId: auth.profile.id,
-              contentLanguage: contentLanguage,
-            )
-            .timeout(timeout);
+        final id = await tracked.future.timeout(timeout);
         importedIds.add(id);
       } on Object catch (error) {
         lastError = error;
         failedFiles.add(file);
+        if (!tracked.settled || tracked.completedId != null) {
+          nextRetryPending[key] = tracked;
+        }
       }
     }
   } finally {
@@ -144,6 +222,23 @@ Future<void> _importLocalMediaBatch(
       }
       await WidgetsBinding.instance.endOfFrame;
     }
+  }
+
+  if (failedFiles.isNotEmpty && nextRetryPending.isNotEmpty) {
+    final stillFailed = <({String path, String name})>[];
+    for (final file in failedFiles) {
+      final key = _localImportKey(auth.profile.id, file.path, contentLanguage);
+      final completedId = nextRetryPending[key]?.completedId;
+      if (completedId != null) {
+        importedIds.add(completedId);
+        nextRetryPending.remove(key);
+      } else {
+        stillFailed.add(file);
+      }
+    }
+    failedFiles
+      ..clear()
+      ..addAll(stillFailed);
   }
 
   if (!context.mounted) return;
@@ -185,6 +280,7 @@ Future<void> _importLocalMediaBatch(
           onChooseSubtitle: onChooseSubtitle,
           onTrySample: onTrySample,
           perFileTimeout: perFileTimeout,
+          retryPending: nextRetryPending,
         );
       case ImportFailureAction.chooseSubtitle:
         onChooseSubtitle?.call();

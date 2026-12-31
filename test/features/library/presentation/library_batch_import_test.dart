@@ -32,6 +32,7 @@ class _StubLibraryRepo implements MediaLibraryRepository {
   final Set<String> failNames;
   final Completer<void>? gate;
   final List<String> importedNames = [];
+  int importInvocationCount = 0;
   int _seq = 0;
 
   @override
@@ -40,6 +41,7 @@ class _StubLibraryRepo implements MediaLibraryRepository {
     required String signedInUserId,
     String contentLanguage = 'und',
   }) async {
+    importInvocationCount++;
     final pending = gate;
     if (pending != null) {
       await pending.future;
@@ -383,6 +385,92 @@ void main() {
       expect(find.text('Try sample clip'), findsOneWidget);
       final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
       expect(dialog.actions, hasLength(2));
+    },
+  );
+
+  testWidgets(
+    'retry after per-file timeout reuses in-flight import settled before retry without duplicating',
+    (tester) async {
+      final gate = Completer<void>();
+      final repo = _StubLibraryRepo(gate: gate);
+
+      await tester.pumpWidget(
+        _wrap(
+          repo: repo,
+          onTap: (context, ref) => importMediaFromPicker(
+            context,
+            ref,
+            perFileTimeout: const Duration(milliseconds: 50),
+            pickFiles: () async => const [
+              (path: '/tmp/slow.mp4', name: 'slow.mp4'),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English (US)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(repo.importInvocationCount, 1);
+
+      gate.complete();
+      await tester.pump();
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(repo.importInvocationCount, 1);
+      expect(repo.importedNames, orderedEquals(['slow.mp4']));
+      expect(find.text('Player:media-1'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'retry while timed-out import is still in flight awaits original call without duplicating',
+    (tester) async {
+      final gate = Completer<void>();
+      final repo = _StubLibraryRepo(gate: gate);
+
+      await tester.pumpWidget(
+        _wrap(
+          repo: repo,
+          onTap: (context, ref) => importMediaFromPicker(
+            context,
+            ref,
+            perFileTimeout: const Duration(milliseconds: 50),
+            pickFiles: () async => const [
+              (path: '/tmp/slow.mp4', name: 'slow.mp4'),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('import'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English (US)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(repo.importInvocationCount, 1);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      await tester.pump();
+      expect(repo.importInvocationCount, 1);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(repo.importInvocationCount, 1);
+      expect(repo.importedNames, orderedEquals(['slow.mp4']));
+      expect(find.text('Player:media-1'), findsOneWidget);
     },
   );
 }
