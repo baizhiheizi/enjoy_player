@@ -2823,7 +2823,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftTargetLanguageLabel => '言語の学習';
 
   @override
-  String get craftPasteFromClipboard => 'クリップボードから貼り付け';
+  String get craftPasteFromClipboard => '貼り付け';
 
   @override
   String get craftOfflineBanner => 'オフラインです。 Craft にはインターネット接続が必要です。';
@@ -4009,7 +4009,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get craftComposerTitle => 'ひとこと入力';
 
   @override
-  String get craftComposerShortHint => '短文モード · クラフトに保存（自然・簡潔・フォーマル）。長文はライブラリへ';
+  String get craftComposerPlaceholder => '言いたいことを入力…';
 
   @override
   String get craftComposerExpand => '拡大';

@@ -34,6 +34,17 @@ final class CraftVoiceSpec {
 
   bool get isPro => tier == 'pro' || proRequired;
 
+  /// Concise `<shortName> · <region>` label for narrow chrome surfaces.
+  String get compactLabel {
+    final trimmed = label.trim();
+    final parenStart = trimmed.indexOf('(');
+    final shortName =
+        (parenStart > 0 ? trimmed.substring(0, parenStart) : trimmed).trim();
+    final region = _compactRegion(trimmed, parenStart, locale);
+    if (region == null || region.isEmpty) return shortName;
+    return '$shortName · $region';
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -104,6 +115,25 @@ final class CraftVoicesCapabilities {
     maxSyncAudioBytes,
     asrCreditsPerMinute,
   );
+}
+
+final _kShortRegionCode = RegExp(r'^[A-Z]{2,3}$');
+final _kLocaleRegionCode = RegExp(r'^[A-Za-z]{2,3}$');
+
+String? _compactRegion(String trimmedLabel, int parenStart, String locale) {
+  if (parenStart >= 0) {
+    final parenEnd = trimmedLabel.indexOf(')', parenStart + 1);
+    if (parenEnd > parenStart + 1) {
+      final inner = trimmedLabel.substring(parenStart + 1, parenEnd);
+      final token = inner.split(RegExp(r'[·•\-,|]')).first.trim();
+      if (_kShortRegionCode.hasMatch(token)) return token;
+    }
+  }
+  final parts = locale.trim().split(RegExp(r'[-_]'));
+  if (parts.length >= 2 && _kLocaleRegionCode.hasMatch(parts[1])) {
+    return parts[1].toUpperCase();
+  }
+  return null;
 }
 
 int _positiveInt(Object? raw, int fallback) {

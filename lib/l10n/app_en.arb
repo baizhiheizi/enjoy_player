@@ -1638,7 +1638,7 @@
   "importCraftFromText": "Craft…",
   "homeCraftAction": "Craft",
   "craftTargetLanguageLabel": "Learning language",
-  "craftPasteFromClipboard": "Paste from clipboard",
+  "craftPasteFromClipboard": "Paste",
   "craftOfflineBanner": "You're offline. Craft needs an internet connection.",
   "craftSignInRequired": "Sign in to use Craft",
   "craftSignInCta": "Sign in",
@@ -2833,7 +2833,7 @@
   "craftClickToSpeak": "Speak",
   "craftOpenTextComposer": "Type or paste text",
   "craftComposerTitle": "Write a thought",
-  "craftComposerShortHint": "Short phrase · saves to Craft (Natural, Concise & Formal). Longer text goes to Library.",
+  "craftComposerPlaceholder": "Write what you want to say...",
   "craftComposerExpand": "Expand",
   "craftNotesToggleLabel": "Key notes · {count}",
   "@craftNotesToggleLabel": {

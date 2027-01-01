@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:enjoy_player/core/application/app_preferences_provider.dart';
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/data/api/api_client.dart';
 import 'package:enjoy_player/data/api/services/ai/ai_api_providers.dart';
 import 'package:enjoy_player/data/api/services/ai/craft_ai_api.dart';
@@ -28,6 +29,7 @@ import 'package:enjoy_player/features/craft/presentation/craft_screen.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_capturing_row.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_draft_review_dialog.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_empty_feed.dart';
+import 'package:enjoy_player/features/craft/presentation/widgets/craft_entry_playback_controls.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_hold_to_talk_hud.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_narrow_input_row.dart';
 import 'package:enjoy_player/features/craft/presentation/widgets/craft_text_composer_sheet.dart';
@@ -197,7 +199,7 @@ void main() {
   }
 
   testWidgets(
-    '360px CraftTopBar renders without overflow or voice pill shadow',
+    '360px CraftTopBar renders compact mobile voice label without overflow or voice pill shadow',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -229,6 +231,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byIcon(EnjoyIcons.volume), findsOneWidget);
+      expect(find.text('Ava · US'), findsOneWidget);
+      expect(find.text('Ava (US · Natural)'), findsNothing);
       final voiceContainer = tester.widget<Container>(
         find
             .descendant(
@@ -238,6 +242,190 @@ void main() {
             .first,
       );
       expect((voiceContainer.decoration! as ShapeDecoration).shadows, isNull);
+      final tooltip = tester.widget<Tooltip>(
+        find.ancestor(
+          of: find.byKey(const ValueKey('craft-lang-voice-pill')),
+          matching: find.byType(Tooltip),
+        ),
+      );
+      expect(tooltip.message, 'Ava (US · Natural)');
+    },
+  );
+
+  test('CraftVoiceSpec.compactLabel formats concise short name and region', () {
+    expect(kFallbackCraftVoices[0].compactLabel, 'Ava · US');
+    expect(kFallbackCraftVoices[1].compactLabel, 'Andrew · US');
+    expect(kFallbackCraftVoices[2].compactLabel, 'Sonia · UK');
+    const jpVoice = CraftVoiceSpec(
+      id: 'ja-JP-NanamiNeural',
+      label: 'Nanami (JP)',
+      locale: 'ja-JP',
+      provider: 'azure',
+      tier: 'default',
+      gender: 'female',
+      proRequired: false,
+    );
+    expect(jpVoice.compactLabel, 'Nanami · JP');
+    const minimaxVoice = CraftVoiceSpec(
+      id: 'English_expressive_narrator',
+      label: 'MiniMax Pro Narrator',
+      locale: 'en-US',
+      provider: 'minimax',
+      tier: 'pro',
+      gender: 'male',
+      proRequired: true,
+    );
+    expect(minimaxVoice.compactLabel, 'MiniMax Pro Narrator · US');
+  });
+
+  testWidgets(
+    '375px CraftEntryPlaybackControls keeps Play, Shadow, and quiet 1.0x speed pill on one row',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      Widget buildControls({required bool speedIsSlow}) => MaterialApp(
+        locale: const Locale('en'),
+        theme: buildAppTheme(),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: CraftEntryPlaybackControls(
+              isPlaying: false,
+              isLoadingAudio: false,
+              isRecordingEcho: false,
+              isAssessingEcho: false,
+              isEchoBusy: false,
+              isPlayingTake: false,
+              speedIsSlow: speedIsSlow,
+              hasTake: false,
+              bestPronunciationScore: null,
+              practiceCount: 0,
+              hasAssessmentDetail: false,
+              assessmentAccuracy: 0,
+              assessmentCompleteness: 0,
+              assessmentFluency: 0,
+              assessmentProsody: null,
+              onTriggerPlay: () {},
+              onToggleSpeed: () {},
+              onToggleMiniEcho: () {},
+              onToggleTakePlayback: () {},
+              onViewAssessment: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildControls(speedIsSlow: false));
+      await tester.pumpAndSettle();
+
+      final playCenter = tester.getCenter(find.byTooltip('Play'));
+      final shadowFinder = find.byKey(
+        const ValueKey('craft-shadow-record-pill'),
+      );
+      final speedFinder = find.byKey(const ValueKey('craft-speed-pill'));
+      final shadowCenter = tester.getCenter(shadowFinder);
+      final speedCenter = tester.getCenter(speedFinder);
+      final speedSize = tester.getSize(speedFinder);
+
+      expect((playCenter.dy - shadowCenter.dy).abs(), lessThan(1));
+      expect((playCenter.dy - speedCenter.dy).abs(), lessThan(1));
+      expect(speedSize.width, lessThan(100));
+
+      final quietContainer = tester.widget<Container>(
+        find
+            .descendant(of: speedFinder, matching: find.byType(Container))
+            .first,
+      );
+      final quietDecoration = quietContainer.decoration! as ShapeDecoration;
+      expect(quietDecoration.color, Colors.transparent);
+
+      await tester.pumpWidget(buildControls(speedIsSlow: true));
+      await tester.pumpAndSettle();
+
+      final slowContainer = tester.widget<Container>(
+        find
+            .descendant(of: speedFinder, matching: find.byType(Container))
+            .first,
+      );
+      final slowDecoration = slowContainer.decoration! as ShapeDecoration;
+      final tokens = buildAppTheme().extension<EnjoyThemeTokens>()!;
+      expect(slowDecoration.color, tokens.originalSoft);
+    },
+  );
+
+  testWidgets(
+    '375px CraftEntryPlaybackControls keeps primary controls together and wraps take/score cleanly at 0.85x',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      var replayTaps = 0;
+      var assessmentTaps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          theme: buildAppTheme(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+              child: CraftEntryPlaybackControls(
+                isPlaying: false,
+                isLoadingAudio: false,
+                isRecordingEcho: false,
+                isAssessingEcho: false,
+                isEchoBusy: false,
+                isPlayingTake: false,
+                speedIsSlow: true,
+                hasTake: true,
+                bestPronunciationScore: 88,
+                practiceCount: 2,
+                hasAssessmentDetail: false,
+                assessmentAccuracy: 0,
+                assessmentCompleteness: 0,
+                assessmentFluency: 0,
+                assessmentProsody: null,
+                onTriggerPlay: () {},
+                onToggleSpeed: () {},
+                onToggleMiniEcho: () {},
+                onToggleTakePlayback: () => replayTaps++,
+                onViewAssessment: (_) => assessmentTaps++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final playCenter = tester.getCenter(find.byTooltip('Play'));
+      final shadowCenter = tester.getCenter(
+        find.byKey(const ValueKey('craft-shadow-record-pill')),
+      );
+      final speedFinder = find.byKey(const ValueKey('craft-speed-pill'));
+      final speedCenter = tester.getCenter(speedFinder);
+      final replayFinder = find.byTooltip('Play my recording');
+      final scoreFinder = find.byTooltip('View pronunciation assessment');
+      final replayCenter = tester.getCenter(replayFinder);
+      final scoreCenter = tester.getCenter(scoreFinder);
+
+      expect((playCenter.dy - shadowCenter.dy).abs(), lessThan(1));
+      expect((playCenter.dy - speedCenter.dy).abs(), lessThan(1));
+      expect(tester.getSize(speedFinder).width, lessThan(100));
+      expect(replayCenter.dy, greaterThan(playCenter.dy + 20));
+      expect((replayCenter.dy - scoreCenter.dy).abs(), lessThan(1));
+
+      await tester.tap(replayFinder);
+      await tester.tap(scoreFinder);
+      await tester.pump();
+      expect(replayTaps, 1);
+      expect(assessmentTaps, 1);
     },
   );
 
@@ -475,12 +663,151 @@ void main() {
 
     final field = tester.widget<TextField>(find.byType(TextField));
     field.controller!.selection = const TextSelection.collapsed(offset: 6);
-    await tester.tap(find.text('Paste from clipboard'));
+    await tester.tap(find.text('Paste'));
     await tester.pump();
 
     expect(field.controller!.text, 'Hello very world');
     expect(field.controller!.selection.baseOffset, 11);
   });
+
+  testWidgets(
+    'CraftTextComposerSheet is frameless, discloses hints progressively, puts Send in header, and scrolls prompts horizontally',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            locale: const Locale('en'),
+            theme: buildAppTheme(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => unawaited(
+                    showCraftTextComposerSheet(
+                      context: context,
+                      initialText: '',
+                      inspirationPrompts: const ['Prompt A', 'Prompt B'],
+                    ),
+                  ),
+                  child: const Text('OpenComposer'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('OpenComposer'));
+      await tester.pumpAndSettle();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      final decoration = field.decoration!;
+      expect(decoration.filled, isFalse);
+      expect(decoration.border, InputBorder.none);
+      expect(decoration.enabledBorder, InputBorder.none);
+      expect(decoration.focusedBorder, InputBorder.none);
+      expect(decoration.disabledBorder, InputBorder.none);
+      expect(decoration.errorBorder, InputBorder.none);
+      expect(decoration.focusedErrorBorder, InputBorder.none);
+      expect(decoration.contentPadding, EdgeInsets.zero);
+      expect(decoration.hintText, 'Write what you want to say...');
+
+      expect(
+        find.byKey(const ValueKey('craft-composer-long-hint')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('craft-composer-char-count')),
+        findsNothing,
+      );
+      expect(find.text('0'), findsNothing);
+      expect(find.byKey(const ValueKey('craft-composer-send')), findsOneWidget);
+      final cancelCenter = tester.getCenter(find.text('Cancel'));
+      final sendCenter = tester.getCenter(
+        find.byKey(const ValueKey('craft-composer-send')),
+      );
+      expect((cancelCenter.dy - sendCenter.dy).abs(), lessThan(2));
+      expect(sendCenter.dx, greaterThan(cancelCenter.dx));
+
+      final promptScroll = tester.widget<SingleChildScrollView>(
+        find.byKey(const ValueKey('craft-composer-prompts')),
+      );
+      expect(promptScroll.scrollDirection, Axis.horizontal);
+
+      await tester.enterText(find.byType(TextField), 'a' * 185);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('craft-composer-long-hint')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('craft-composer-char-count')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byType(TextField), 'a' * 260);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('craft-composer-long-hint')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('craft-composer-char-count')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'CraftWideInputRow TextField disables theme fill and all borders',
+    (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      final amplitude = ValueNotifier<double>(-30);
+      addTearDown(amplitude.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          theme: buildAppTheme(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CraftWideInputRow(
+              controller: controller,
+              isBusy: false,
+              voiceBlocked: false,
+              isCaptureActive: false,
+              amplitude: amplitude,
+              isVoiceLimitReached: false,
+              onStartCapture: () {},
+              onStopCapture: () {},
+              onCancelCapture: () {},
+              onSubmittedText: () {},
+              onOpenTextComposer: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      final decoration = field.decoration!;
+      expect(decoration.filled, isFalse);
+      expect(decoration.border, InputBorder.none);
+      expect(decoration.enabledBorder, InputBorder.none);
+      expect(decoration.focusedBorder, InputBorder.none);
+      expect(decoration.disabledBorder, InputBorder.none);
+      expect(decoration.errorBorder, InputBorder.none);
+      expect(decoration.focusedErrorBorder, InputBorder.none);
+      expect(decoration.contentPadding, EdgeInsets.zero);
+    },
+  );
 
   testWidgets('cold-start AsyncLoading does not flash CraftEmptyFeed', (
     tester,

@@ -5366,7 +5366,7 @@ abstract class AppLocalizations {
   /// No description provided for @craftPasteFromClipboard.
   ///
   /// In en, this message translates to:
-  /// **'Paste from clipboard'**
+  /// **'Paste'**
   String get craftPasteFromClipboard;
 
   /// No description provided for @craftOfflineBanner.
@@ -7400,11 +7400,11 @@ abstract class AppLocalizations {
   /// **'Write a thought'**
   String get craftComposerTitle;
 
-  /// No description provided for @craftComposerShortHint.
+  /// No description provided for @craftComposerPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Short phrase · saves to Craft (Natural, Concise & Formal). Longer text goes to Library.'**
-  String get craftComposerShortHint;
+  /// **'Write what you want to say...'**
+  String get craftComposerPlaceholder;
 
   /// No description provided for @craftComposerExpand.
   ///

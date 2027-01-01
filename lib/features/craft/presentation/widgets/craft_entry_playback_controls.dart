@@ -153,12 +153,13 @@ class CraftEntryPlaybackControls extends StatelessWidget {
         Tooltip(
           message: l10n.speed,
           child: EnjoyPressable(
+            key: const ValueKey('craft-speed-pill'),
             onTap: isLoadingAudio ? null : onToggleSpeed,
             borderRadius: BorderRadius.circular(t.radiusFull),
             semanticsLabel: l10n.playbackRateTimes(rateText),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minWidth: 52,
+                minWidth: 46,
                 minHeight: secondaryHeight,
               ),
               child: Container(
@@ -166,22 +167,25 @@ class CraftEntryPlaybackControls extends StatelessWidget {
                   horizontal: 10,
                   vertical: 6,
                 ),
-                alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: speedIsSlow ? t.originalSoft : t.sunk,
+                  color: speedIsSlow ? t.originalSoft : Colors.transparent,
                   shape: StadiumBorder(
-                    side: speedIsSlow
-                        ? BorderSide(color: t.originalLine)
-                        : BorderSide.none,
+                    side: BorderSide(
+                      color: speedIsSlow ? t.originalLine : t.line,
+                    ),
                   ),
                 ),
-                child: Text(
-                  '$rateText×',
-                  style: enjoyMonoStyle(
-                    context,
-                    size: 12.5,
-                    weight: FontWeight.w600,
-                    color: speedIsSlow ? t.originalInk : t.ink2,
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    '$rateText×',
+                    style: enjoyMonoStyle(
+                      context,
+                      size: 12.5,
+                      weight: speedIsSlow ? FontWeight.w600 : FontWeight.w500,
+                      color: speedIsSlow ? t.originalInk : t.ink3,
+                    ),
                   ),
                 ),
               ),

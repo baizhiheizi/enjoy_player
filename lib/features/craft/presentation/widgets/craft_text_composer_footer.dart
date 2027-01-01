@@ -1,6 +1,7 @@
 /// Inline dictation status, error banner, and footer for the Craft composer sheet.
 library;
 
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
@@ -140,41 +141,47 @@ class CraftComposerDictationNotices extends StatelessWidget {
 
 class CraftComposerFooter extends StatelessWidget {
   const CraftComposerFooter({
-    this.asSheet = false,
     required this.isLong,
     required this.charCount,
     required this.isDictating,
     required this.isPreparing,
-    required this.canSubmit,
     required this.bottomPadding,
     required this.onPaste,
     required this.onToggleDictation,
-    required this.onSubmit,
     super.key,
   });
 
-  final bool asSheet;
+  static const int _charCountRevealThreshold = 180;
+
   final bool isLong;
   final int charCount;
   final bool isDictating;
   final bool isPreparing;
-  final bool canSubmit;
   final double bottomPadding;
   final VoidCallback onPaste;
   final VoidCallback onToggleDictation;
-  final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
     final t = EnjoyThemeTokens.of(context);
     final tt = Theme.of(context).textTheme;
     final l10n = AppLocalizations.of(context)!;
+    final showInlineCharCount =
+        !isLong && charCount >= _charCountRevealThreshold;
+    final micTooltip = isDictating
+        ? l10n.craftCaptureStop
+        : l10n.craftVoiceLabel;
+    final micIconColor = isPreparing
+        ? t.ink3
+        : (isDictating ? t.youInk : t.ink2);
+    final motionDuration = enjoyMotionDuration(context, t.motionFast);
+
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        t.space16,
+      padding: EdgeInsetsDirectional.fromSTEB(
         t.space12,
+        t.space4,
         t.space16,
-        bottomPadding + t.space12,
+        bottomPadding + t.space4,
       ),
       decoration: BoxDecoration(
         color: t.ground,
@@ -184,82 +191,111 @@ class CraftComposerFooter extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: t.space12,
-              vertical: t.space8,
+          AnimatedSize(
+            duration: motionDuration,
+            curve: EnjoyThemeTokens.ease,
+            alignment: AlignmentDirectional.topStart,
+            child: AnimatedSwitcher(
+              duration: motionDuration,
+              switchInCurve: EnjoyThemeTokens.ease,
+              switchOutCurve: EnjoyThemeTokens.ease,
+              child: isLong
+                  ? Padding(
+                      key: const ValueKey('craft-composer-long-hint'),
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        t.space4,
+                        t.space8,
+                        0,
+                        t.space4,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(EnjoyIcons.info, size: 14, color: t.originalInk),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              l10n.craftLongTextHint,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: tt.bodySmall?.copyWith(
+                                color: t.originalInk,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: t.space8),
+                          Text(
+                            '$charCount',
+                            key: const ValueKey('craft-composer-char-count'),
+                            style: enjoyMonoStyle(
+                              context,
+                              size: 11.5,
+                              weight: FontWeight.w500,
+                              color: t.originalInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : const SizedBox.shrink(
+                      key: ValueKey('craft-composer-long-hint-empty'),
+                    ),
             ),
-            decoration: ShapeDecoration(
-              color: isLong ? t.originalSoft : t.paper,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(t.radiusControl),
-                side: BorderSide(color: isLong ? t.originalLine : t.line),
+          ),
+          Row(
+            children: [
+              EnjoyButton.ghost(
+                size: EnjoyButtonSize.small,
+                icon: EnjoyIcons.paste,
+                onPressed: onPaste,
+                child: Text(
+                  l10n.craftPasteFromClipboard,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isLong
-                        ? l10n.craftLongTextHint
-                        : l10n.craftComposerShortHint,
-                    style: tt.bodySmall?.copyWith(
-                      color: isLong ? t.originalInk : t.ink2,
+              SizedBox(width: t.space4),
+              Tooltip(
+                message: micTooltip,
+                child: EnjoyPressable(
+                  key: const ValueKey('craft-composer-mic'),
+                  onTap: isPreparing ? null : onToggleDictation,
+                  borderRadius: BorderRadius.circular(t.radiusControl),
+                  semanticsLabel: micTooltip,
+                  child: Container(
+                    width: t.controlHeightSm,
+                    height: t.controlHeightSm,
+                    decoration: ShapeDecoration(
+                      color: isDictating ? t.youSoft : Colors.transparent,
+                      shape: RoundedSuperellipseBorder(
+                        borderRadius: BorderRadius.circular(t.radiusControl),
+                        side: isDictating
+                            ? BorderSide(color: t.youLine)
+                            : BorderSide.none,
+                      ),
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Icon(
+                        isDictating ? EnjoyIcons.stop : EnjoyIcons.micFill,
+                        size: 16,
+                        color: micIconColor,
+                      ),
                     ),
                   ),
                 ),
-                SizedBox(width: t.space8),
+              ),
+              const Spacer(),
+              if (showInlineCharCount)
                 Text(
                   '$charCount',
+                  key: const ValueKey('craft-composer-char-count'),
                   style: enjoyMonoStyle(
                     context,
                     size: 11.5,
                     weight: FontWeight.w500,
-                    color: isLong ? t.originalInk : t.ink3,
+                    color: t.ink3,
                   ),
                 ),
-              ],
-            ),
-          ),
-          SizedBox(height: t.space12),
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: t.space8,
-                  runSpacing: t.space8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    EnjoyButton.secondary(
-                      size: EnjoyButtonSize.small,
-                      icon: EnjoyIcons.paste,
-                      onPressed: onPaste,
-                      child: Text(
-                        l10n.craftPasteFromClipboard,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    EnjoyIconButton(
-                      key: const ValueKey('craft-composer-mic'),
-                      icon: isDictating ? EnjoyIcons.stop : EnjoyIcons.micFill,
-                      tooltip: isDictating
-                          ? l10n.craftCaptureStop
-                          : l10n.craftVoiceLabel,
-                      variant: isDictating
-                          ? EnjoyButtonVariant.brand
-                          : EnjoyButtonVariant.secondary,
-                      size: asSheet ? t.iconButtonSizePhone : 36,
-                      onPressed: isPreparing ? null : onToggleDictation,
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: t.space8),
-              EnjoyButton.brand(
-                size: EnjoyButtonSize.medium,
-                onPressed: canSubmit ? onSubmit : null,
-                child: Text(l10n.craftSendAction),
-              ),
             ],
           ),
         ],

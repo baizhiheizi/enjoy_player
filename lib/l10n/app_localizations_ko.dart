@@ -2818,7 +2818,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftTargetLanguageLabel => '학습 언어';
 
   @override
-  String get craftPasteFromClipboard => '클립보드에서 붙여넣기';
+  String get craftPasteFromClipboard => '붙여넣기';
 
   @override
   String get craftOfflineBanner => '오프라인 상태입니다. Craft에는 인터넷 연결이 필요합니다.';
@@ -4006,8 +4006,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get craftComposerTitle => '생각 적기';
 
   @override
-  String get craftComposerShortHint =>
-      '단문 모드 · Craft에 저장(자연/간결/정중). 긴 텍스트는 라이브러리로 이동';
+  String get craftComposerPlaceholder => '하고 싶은 말을 입력하세요…';
 
   @override
   String get craftComposerExpand => '펼치기';
