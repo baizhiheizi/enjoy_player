@@ -6,13 +6,55 @@
 
 **Duet — two voices, flat ground.** Material is the widget toolkit, not the look: no ink ripples, continuous (superellipse) corners, flat surfaces with line borders and the lift shadow instead of elevation, one icon family, and one motion language on every platform. **Blue (original)** is the original speaker — playback, the spoken word, reference pitch, Listen; **violet (you)** is the learner — the Echo loop, Record, takes, your pitch. The brand gradient between them is Enjoy itself (logo, Play, primary buttons, goal ring, Pro). Everything else is ink. Modes are lenses: Listen reads like a book; Echo grows the loop in place and fades the rest. Feedback lands on the words (karaoke underline, hide-text shapes, practiced dots), never in chrome.
 
-**Color** (`AppColors` in `lib/core/theme/colors.dart`, role tokens on `EnjoyThemeTokens`; Duet values per [ADR-0093](../decisions/0093-duet-design-language.md) — Aurora-named fields alias them until the rename pass, values from [`tokens.json`](../design/duet/tokens.json)):
+**Color** (`AppColors` in `lib/core/theme/colors.dart`, role tokens on `EnjoyThemeTokens`; Duet values per [ADR-0093](../decisions/0093-duet-design-language.md), values from [`tokens.json`](../design/duet/tokens.json)):
 - **Flat neutrals** — one **ground** for sidebar and pages (light `#F5F6F8`, dark `#0E1014`), `paper` cards, `raised` menus / dialogs, `sunk` control fills, `line` separators; text inks `ink` / `ink2` / `ink3`. No floating content panel, no glass surfaces.
 - **Two voices** — **original** blue (`original` / `originalInk` / `originalSoft`) is the original speaker: playback, the spoken word, reference pitch, Listen. **You** violet (`you` / `youInk` / `youSoft` / `youLine` / `onYou`) is the learner: the Echo loop, Record, takes, your pitch, notes. The voices keep a ~1.9:1 lightness gap in both themes and never rely on hue alone (translucent layer vs solid).
 - **Brand** — the gradient between the voices: `brand` `#2563EB → #7C3AED` (`t.brand`) for Play, primary buttons, Pro, Upgrade; `logo` `#4797F5 → #A855F7` (`t.logo`) for the mark, goal ring, credits meter, avatar ring, generated covers. `brandInk` / `brandSoft` carry selected rows and tabs.
 - **Material `ColorScheme`** (`AppColors.colorScheme`) maps onto Duet: `primary`/`onPrimary` = `brandInk` / white (dark `ground`), `primaryContainer` = `brandSoft`, `secondary` = `original`, `tertiary`/`onTertiary` = `you`/`onYou`, `error` = `danger`, `surface` = `ground`, `surfaceContainer*` = `paper`/`raised`/`sunk`, `onSurface`/`onSurfaceVariant` = `ink`/`ink2`, `outline`/`outlineVariant` = `ink3`/`line`, `scrim` = the `scrim` token. Filled action buttons never take `ColorScheme.primary` — `EnjoyButton` owns its fills.
-- **Component accents** — switches, radios, checkboxes, and input focus borders use `brandInk`; sliders, text selection, and the sentence ruler use `original`. Dialogs sit on `raised` at radius 24 with the `scrim` token; sheets use radius 26; menus use `raised` + the float shadow; tooltips are ink-on-ground. `AppNotice` stays a dark toast in `ink`.
+- **Component accents** — switches, radios, and checkboxes use `brandInk`; input focus borders (`app_theme_inputs.dart`), sliders, text selection, and the sentence ruler use `original`. Dialogs sit on `raised` at radius 24 with the `scrim` token; sheets use radius 26; menus use `raised` + the float shadow; tooltips are ink-on-ground. `AppNotice` stays a dark toast in `ink`.
 - **Semantic inks** — `danger` for destructive actions and errors. Scores are **uncolored**: an ink number plus a four-step meter.
+
+## UI design principles & guardrails
+
+These living rules apply to every new or edited screen and reflect the Duet polish passes (PRs #1757–#1765). When an older canvas board differs from a newer shipped surface, follow these rules and the matching feature guide.
+
+### Simplicity, de-boxing & visual calm
+
+- **Flat hierarchy, no nested borders:** Build surfaces from `ground` / `paper` / `sunk` separated by 1px `t.line` hairlines. Avoid card-inside-card borders (e.g. a bordered outer list wrapping bordered inner tiles — use a single grouped surface with hairline dividers instead, as in `DictationList`).
+- **One calm callout, not stacked banners:** Consolidate related informational notices into one quiet container instead of stacking multiple full-width tinted banners (as in `AiProvidersScreen`).
+- **Quiet default/secondary controls:** Demote resting defaults and helper actions (default `1.0×` speed, Paste, dismiss icons) to light ghost/outlined styling so primary actions and learning content stay dominant.
+- **No duplicate dismissal actions:** Keep one clear close affordance per modal column (e.g. a top-right close button or header Cancel) — never pair a top-right close icon with a redundant bottom full-width Close button.
+
+### Progressive disclosure over persistent rule copy
+
+- Do not clutter empty or default states with multi-line internal routing explanations, rule summaries, or resting `0` counters. Surface contextual notices and character counts only when the learner approaches or crosses a real threshold (as in `CraftTextComposerSheet`).
+
+### One primary brand CTA & strict two-voice color discipline
+
+- **At most one `EnjoyButton.brand` per screen or active tab.** Do not render a page-level brand button alongside a tab-level brand button (e.g. the mobile Vocabulary due-review CTA renders on the Words tab only).
+- **Respect voice roles:** Use `original` blue (`t.originalSoft` / `t.originalInk`) for playback and pronunciation controls (`PronounceIconButton`, `LookupPronouncePill`, `TodayFivePlayOriginalPill`), and `you` violet (`t.youSoft` / `t.youInk` / `t.you`) for learner recording/echo controls — never Material `TextButton` with `ColorScheme.primary` (`t.brandInk`).
+- **Consistent superellipse chrome:** Use `ShapeDecoration` + `RoundedSuperellipseBorder` everywhere; do not introduce raw `BoxDecoration` cards with circular `Border.all`.
+
+### Symmetric modals, aligned rows & form ergonomics
+
+- **Symmetric composer/editor headers:** Use a directional `Cancel | Title | Primary Action` header (`NavigationToolbar` / `AlignmentDirectional`) so the bottom toolbar remains light and single-row.
+- **Match peer control heights:** Controls sharing a `Row` or `Wrap` must share one height (`t.controlHeightSm` = `32`, `t.controlHeight` = `40`, or `t.iconButtonSizePhone` = `44` for phone touch targets) — never mix mismatched heights on the same row.
+- **Keep validation errors out of button alignment:** Render inline error messages *below* an input + submit-button `Row` rather than inside `InputDecoration.errorText` beside a bottom-aligned button (which shifts the button downward when an error appears, as fixed in `SpeechDnaRetestSection` and `LlmByokForm`).
+- **Disable invalid confirms:** Disable primary confirm actions when required inputs are empty rather than silently ignoring taps (as in `ImportSubtitlePreviewDialog`).
+
+### Flutter layout & theme pitfalls
+
+- **Frameless `TextField` full override:** `lib/core/theme/app_theme_inputs.dart` globally sets `filled: true`, `contentPadding`, and all six borders (`border`, `enabledBorder`, `focusedBorder`, `disabledBorder`, `errorBorder`, `focusedErrorBorder`). Any frameless `TextField` inside a card, composer canvas, or OTP overlay **must** explicitly set `filled: false`, `contentPadding: EdgeInsets.zero` (or explicit tight padding), and `InputBorder.none` on **all six** border properties. Setting only `border: InputBorder.none` leaks the `original` focus border, disabled outline, fill, and double padding.
+- **Never put an un-width-bounded `Container(alignment: ...)` inside a `Wrap`:** `Wrap` passes a bounded `maxWidth`, so `Container(alignment: Alignment.center)` stretches across the entire row and forces a line break (the Craft `1.0×` speed-pill bug). Use `Center(widthFactor: 1, heightFactor: 1)` or `Row(mainAxisSize: MainAxisSize.min)` instead.
+- **Breakpoint on inner width, not raw viewport width:** Derive card/form breakpoints from actual inner content width (subtracting `EnjoyPageMetrics` gutters and card padding), without mounting nested `LayoutBuilder`s inside `EnjoyPage` bodies (see [Page bodies must not host their own `LayoutBuilder` sizing](#page-bodies-must-not-host-their-own-layoutbuilder-sizing)).
+
+### Narrow-phone, large-text, short-window & RTL resilience
+
+- Verify changed UI at `360–375px` phone width, `1.6×` text scale, short desktop windows (`1280×400`), light & dark themes, and RTL (`ar-EG`).
+- Wrap ellipsizing `Text` inside `Row` pills/footers with `Flexible` / `Expanded` or switch to `Wrap`. **Never ellipsize monetary totals or key numbers** — let them wrap with full digits visible (`RenderParagraph.didExceedMaxLines == false`, as in `PrepaidPanel`).
+- Keep compact phone header capsules concise (e.g. `CraftVoiceSpec.compactLabel` such as `Ava · US`) while preserving full names in tooltips and semantics.
+- Cap dialog content widths within `AlertDialog` inset + content padding on `360px` phones (`<= width - 96`, as in `AsrLongMediaDialog`), and wrap tall desktop modal loaders in `Flexible` so short windows never overflow (as in `PracticePosterPreviewSheet`).
+- Keep copy honest and concise: never hardcode button colors or layout details into shared placeholders; use concise action labels (`Paste`, not `Paste from clipboard`); use directional APIs (`EdgeInsetsDirectional`, `AlignmentDirectional`, `NavigationToolbar`); and translate every ARB change across all 5 shipped locales.
 
 ### Typography
 
@@ -40,7 +82,7 @@ One stroke family — **Phosphor** (MIT) vendored as `PhosphorRegular` / `Phosph
 - Interaction: `EnjoyPressable` (press-scale, quiet hover / press wash, focus ring, keyboard activation, haptics). `NoSplash` globally. `EnjoyScrollBehavior` disables Android overscroll stretch/glow and keeps bouncy physics on Apple platforms vs clamping elsewhere.
 - Motion: `EnjoyThemeTokens.ease` (soft landing) and `.emphasized` (selection travel); `motionFast 160 / Medium 220 / Standard 280 ms`. Page transition = `EnjoyGlidePageTransitionsBuilder` everywhere except iOS (`CupertinoPageTransitionsBuilder`). `MediaQuery.disableAnimations` respected.
 
-**Enforcement (issue #793).** The shape / depth / interaction / type / icon rules above are pinned by `test/core/theme/duet_design_language_test.dart`, which walks `lib/` and fails on a re-introduced `InkWell(` (a Material ink ripple), a Material `Icons.` reference, a Material `SegmentedButton` outside the two AI BYOK pickers, a raw `fontFamily: 'monospace'` (bypasses Geist Mono — use `enjoyMonoStyle()`), or a literal `Color(0x…)` outside `lib/core/theme/`. `lib/core/theme/` is exempt from the color rule because the palette itself lives there, and `appNoticeBackground()` stays a standalone `Brightness`-keyed function — the test keeps `app_notice.dart` exempt under its historical ADR-0089 §9 dark-toast rationale. Segmented controls use `EnjoySegmentedControl` — except the two AI BYOK forms (`llm_byok_form.dart` / `speech_byok_form.dart`), which still mount Material `SegmentedButton` styled by the global `segmentedButtonTheme` rather than the shared control, because their labels need the two lines that a fixed-height Duet segment cannot give them (a 38 px segment ellipsizes `OpenAI-compatible` / `Anthropic-compatible` / `Google-compatible` into indistinguishable fragments); the legacy `enjoySegmentedButtonStyle()` shim was deleted once Craft, its last caller, had moved over.
+**Enforcement (issue #793).** The shape / depth / interaction / type / icon rules above are pinned by `test/core/theme/duet_design_language_test.dart`, which walks `lib/` and fails on a re-introduced `InkWell(` (a Material ink ripple), a Material `Icons.` reference, a Material `SegmentedButton` anywhere in `lib/` (no exemptions — use `EnjoySegmentedControl` or `EnjoyDropdownField`), a raw `fontFamily: 'monospace'` (bypasses Geist Mono — use `enjoyMonoStyle()`), a literal `Color(0x…)` outside `lib/core/theme/` (`app_notice.dart` remains exempt under its historical ADR-0089 §9 dark-toast rationale), `print(`, `BackdropFilter` / `ImageFilter.blur` in player/transcript/shadow reading, or deleted Aurora symbols.
 
 ## Theme mode
 
@@ -76,7 +118,7 @@ The canonicalization writes (persisting a non-canonical language tag or locale b
 
 ## Navigation
 
-- **Mobile**: `EnjoyBottomNav` — a solid full-width paper bar (58pt content + the real bottom safe inset; 84pt on home-indicator devices) with a top `line`. The selected tab gets a 52×30 `brandSoft` pill, a filled glyph in `brandInk`, and a 600 label. **Four** destinations: Home, Library, Craft, **Profile** (Settings is reached from the top-right gear icon on Profile, carrying the update dot when an update is available); the update badge stays on Profile. Profile stays selected across the screens it opens — `/settings`, `/subscription`, `/credits`, and `/vocabulary`; Library stays selected on `/library`, `/cloud`, and `/discover`. Bottom-nav `/craft` keeps the bar visible, while contextual player-launched Craft (`/player/:mediaId/craft` or `/craft?from=player`) hides it. `RootShell` mounts it as `Scaffold.bottomNavigationBar` with `extendBody`; the routed body reserves `rootShellBottomNavClearance`.
+- **Mobile**: `EnjoyBottomNav` — a solid full-width paper bar (`64pt` content height, matching `bottomNavHeight`, plus the real bottom safe inset) with a top `line`. The selected tab gets a 52×30 `brandSoft` pill, a filled glyph in `brandInk`, and a 600 label. **Four** destinations: Home, Library, Craft, **Profile** (Settings is reached from the top-right gear icon on Profile, carrying the update dot when an update is available); the update badge stays on Profile. Profile stays selected across the screens it opens — `/settings`, `/subscription`, `/credits`, and `/vocabulary`; Library stays selected on `/library`, `/cloud`, and `/discover`. Bottom-nav `/craft` keeps the bar visible, while contextual player-launched Craft (`/player/:mediaId/craft` or `/craft?from=player`) hides it. `RootShell` mounts it as `Scaffold.bottomNavigationBar` with `extendBody`; the routed body reserves `rootShellBottomNavClearance`.
 - **Library source switch**: inside `LibraryScreen`, a compact **Local / Cloud** capsule (`LibrarySourceToggle`) sits beside a **Discover** source action that opens `/discover`. Cloud mode uses `/library?source=cloud`; legacy `/cloud` redirects.
 - **Desktop (≥ 900 px)**: `AppSidebar` sits on the flat **ground** with a right `line`; routed pages sit directly on the ground beside it — no floating panel. Sidebar (244px): brand row (logo + "Enjoy Player"), search field (paper, 38px, radius 11, `/` keycap), nav rows (`NavItemPill`, 38px, radius 11; the selected row is a paper plate with the lift shadow and a brandInk glyph): Home, Discover, Library, **Vocabulary** (a you-soft due-count pill from `vocabularyStatsProvider`), **Craft** (`C` keycap); footer: sync line (check + "Up to date" / counts → `/settings/sync`), **Settings** row, and `SidebarAccountChip` (34px logo-ring avatar, name, plan subtitle; Free users get a brand **Upgrade** pill). Route highlighting: `/vocabulary*`, `/craft*`, `/settings*`, `/profile` (the chip). The player and review routes still hide the sidebar.
 - Page transitions: one glide everywhere, Cupertino on iOS.
@@ -129,7 +171,7 @@ The remaining boards map to their own surfaces by name: Craft (+ advanced / audi
 
 ## Design token reference (`EnjoyThemeTokens`)
 
-Duet tokens ([ADR-0093](../decisions/0093-duet-design-language.md)) come from [`docs/design/duet/tokens.json`](../design/duet/tokens.json); `test/core/theme/duet_tokens_test.dart` pins every color, radius, size, breakpoint, motion, opacity, and stroke value to that file in light and dark. Aurora-named fields (`canvas`, `card`, `popover`, `fill`, `hairline`, `textFaint`, …) alias the Duet values until the rename pass.
+Duet tokens ([ADR-0093](../decisions/0093-duet-design-language.md)) come from [`docs/design/duet/tokens.json`](../design/duet/tokens.json); `test/core/theme/duet_tokens_test.dart` pins every color, radius, size, breakpoint, motion, opacity, and stroke value to that file in light and dark. Earlier Aurora surface aliases (`canvas`, `card`, `popover`, `hairline`, `textFaint`) have been removed; only `fill` (aliasing `sunk`) and legacy accent helpers (`echoActive`, `scoreGood` / `scoreWarn` / `scoreBad` + containers, `ccBadge`) remain — prefer the Duet names everywhere.
 
 ```
 Surfaces:   ground / paper / raised / sunk / line         (sidebar+pages / cards / menus / control fill / separators)
@@ -145,14 +187,14 @@ Radii:      keycap 5 · badge 7 · segment thumb 9 · control / segment track / 
 Controls:   32 / 40 / 50                        (controlHeightSm / controlHeight / controlHeightLg)
 Sizes:      touch 44 · icon button 40 (44 phone) · segment 38 · chip 34
             play 60 (44 phone) · record 62 (44 phone) · Echo play/pause pill 150 × 52 (38 circle phone)
-Shell:      sidebar 244 · brand row 52 · tab bar 84 + 26 safe inset · player top bar 52 (44 phone) · subpage header 64
+Shell:      sidebar 244 · brand row 52 · tab bar 64 + safe inset · player top bar 52 (44 phone) · subpage header 64
 Player:     ruler hit 22 · margin 360 · Listen column 700 · Echo column 760 · video transcript column clamp(300 px, 28 %, 380 px)
 Pages:      browse 1180 · craft 1080 · hub 840 · form 680 · gutter 40 (16 phone)
 Breakpoints: compact 600 · rail 900 · margin drawer 1100 · transcript side-by-side 720
 Motion:     160 fast / 220 margin / 280 lens · echo lens opacity 1 / .65 / .35 / .2 · reference pitch band .35
 Strokes:    reference pitch 9 · your pitch 3 · loop bracket 2 · ruler track 3 · focus ring 2
 Shadows:    lift (cards) · float (chrome, popovers) · brandButton · recordButton
-Legacy aliases (prefer the Duet names): `canvas` = ground · `card` = paper · `popover` = raised · `fill` = sunk · `hairline` = line · `textFaint` = ink3
+Remaining legacy alias: `fill` = `sunk` (use `sunk`)
 ```
 
 ## Widgets reference
@@ -164,7 +206,7 @@ Legacy aliases (prefer the Duet names): `canvas` = ground · `card` = paper · `
 | `EnjoyPressable` | `core/interaction/enjoy_pressable.dart` | Press-scale + hover wash + focus ring + keyboard activation + haptics (no ripple); wash/ring default to a superellipse from `borderRadius`, `shape` overrides it (e.g. `CircleBorder` for circular chrome) |
 | `EnjoyTappableSurface` / `EnjoyTappableIcon` | `core/interaction/enjoy_tappable.dart` | Legacy API over `EnjoyPressable` / `IconButton` |
 | `EnjoyButton` (`brand` / `primary` / `secondary` / `ghost` / `destructive`, `small` / `medium` / `large`, `expand`) | `core/theme/widgets/enjoy_button.dart` | Action buttons at 32 / 40 / 50, radius 12, Geist 600 14: `brand` is the gradient with a white label and the brand-button shadow (one per screen), `primary` is the ink fill, `secondary` paper + line (legacy `tonal` aliases it), `ghost` ink2 text, `destructive` solid danger with a white label |
-| `EnjoyIconButton` | same | Square icon-only action in the same variants; 40 on desktop, 44 on phone |
+| `EnjoyIconButton` | `core/theme/widgets/enjoy_icon_button.dart` | Square icon-only action in the same variants; 40 on desktop, 44 on phone |
 | `EnjoyCard` / `enjoyCardDecoration` | `core/theme/widgets/enjoy_card.dart` | Paper card with a line outline and the lift shadow, radius 20 |
 | `EnjoyAvatar` / `EnjoyTierBadge` / `EnjoyKeycap` | `core/theme/widgets/enjoy_avatar.dart` | Gradient-initial avatar with an optional logo-gradient ring, brand-gradient tier pill (`leading` icon, `padding` scale, `shape`, solid `color` override — also the sidebar Upgrade pill and the tier-catalog badges), paper keycap with a line border and 1px drop |
 | `EnjoyPillBadge` | `core/theme/widgets/enjoy_pill_badge.dart` | 24px stadium status pill (ADR-0018): `emphasized` is the ink fill with a 600 paper label, the default is the quiet twin — sunk fill with an ink2 label (credits usage allowed/denied, subscription status chip). The pill fits its label unless `fillWidth` is set, which stretches it to the width its parent offers |

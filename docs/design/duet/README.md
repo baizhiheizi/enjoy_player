@@ -26,6 +26,7 @@
 3. **Take values from [`tokens.json`](tokens.json) first.** A value that appears only in a board's CSS is a one-off; promote it to a token only if a second place needs it. Colors in the boards are CSS variables set by a light and a dark class at the top of each `<style>` (`.e-light` / `.e-dark`; `Main` uses `.dt-*`, `Phone` `.ph-*`, `Sidebar` `.sb-*`, `TabBar` `.tb-*`). Their names are the `tokens.json` names in kebab-case (`--you-ink` = `youInk`, `--shadow` = `shadow.float`), except `--blue`, `--blue-ink`, `--blue-soft`, which are `original`, `originalInk`, `originalSoft`.
 4. **Everything shown is sample data.** Alex Chen, *The Ferry at Six*, counts, dates, scores, and the illustrated video thumbnails are placeholders.
 5. **Where the board and Flutter disagree on mechanics** (e.g. hover on touch devices, platform menus), keep the board's look and the platform's behavior.
+6. **Living UI rules live in [`app-ui.md`](../../features/app-ui.md#ui-design-principles--guardrails).** The v30 boards remain the visual reference for palette, type, and proportions; when a board differs from newer shipped surfaces (Craft 2.0, consolidated 5-section Settings, de-boxed compact player chrome, or the 4-tab mobile bar), follow [`app-ui.md`](../../features/app-ui.md#ui-design-principles--guardrails) and the matching feature guide.
 
 ## The language in one screen
 
@@ -48,7 +49,7 @@ Every screen board is one responsive file; the sidebar (≥ 900 px) becomes the 
 | Board | Replaces / maps to |
 |-------|--------------------|
 | [`Sidebar`](renders/Sidebar.webp) | `AppSidebar` + `SidebarAccountChip` (adds Vocabulary and Craft rows) |
-| [`TabBar`](renders/TabBar.webp) | `EnjoyBottomNav` (Home, Discover, Library, Profile — unchanged) |
+| [`TabBar`](renders/TabBar.webp) | `EnjoyBottomNav` (Home, Library, Craft, Profile; Discover moved into Library) |
 
 ### Player (`/player/:mediaId`)
 
@@ -152,5 +153,7 @@ When the design changes on the canvas, refresh this folder in one go so renders 
 New boards that scroll past their frame and need a full-length render go into `fullLength` in the script.
 
 ## Not drawn yet
+
+Post-v30 surfaces built directly on Duet (with no separate v30 board): **Craft 2.0** (`CraftTextComposerSheet`, Draft Review, Mini-Echo cards — see [craft.md](../../features/craft.md)), **Today Five**, **Speech DNA**, the consolidated 5-section **Settings** IA ([settings.md](../../features/settings.md)), and the Duet **Pronounce** pill (`PronounceIconButton`).
 
 AI playground (developer builds), YouTube sign-in web view, vocabulary clip practice and echo-reading overlay, the vocabulary **Add word** entry (the `Add word` action beside the page title / in the phone's segmented-control row and its adaptive sheet — a product addition after the canvas, see [vocabulary.md § Manual add](../../features/vocabulary.md#manual-add-add-word)), language picker sheets, playback speed sheet, YouTube-URL import dialog, subtitle-import language dialog, the onboarding tips other than Home → Import, and the phone renders of the Subscription and Credits screens (`PhSubscription` / `PhCredits` — the 2026-10-09 phone review, issue #870 §1.5, had to judge `/subscription` against the desktop `Subscription` board for this reason).
