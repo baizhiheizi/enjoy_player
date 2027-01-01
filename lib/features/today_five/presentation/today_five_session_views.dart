@@ -91,6 +91,8 @@ class TodayFiveStepView extends StatelessWidget {
     final chunk = item.reusableChunk?.trim();
     final hasChunk = chunk != null && chunk.isNotEmpty;
     final showPlayOriginal = !isMasked && onTogglePlayOriginal != null;
+    final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+    final actionPillHeight = compact ? t.iconButtonSizePhone : t.controlHeight;
     final promptInstruction = isMasked
         ? (micUnavailable
               ? l10n.todayFiveBlindRecallMicUnavailable
@@ -210,37 +212,51 @@ class TodayFiveStepView extends StatelessWidget {
                               onTap: onTogglePlayOriginal!,
                             ),
                           if (hasRecordedTake)
-                            EnjoyButton.secondary(
-                              key: const ValueKey<String>(
-                                'today-five-blind-play-take',
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: actionPillHeight,
                               ),
-                              size: EnjoyButtonSize.small,
-                              icon: isPlayingTake
-                                  ? EnjoyIcons.stop
-                                  : EnjoyIcons.headphones,
-                              onPressed: onTogglePlayTake,
-                              child: Text(
-                                isPlayingTake
-                                    ? l10n.todayFiveBlindRecallStopTakeAction
-                                    : l10n.todayFiveBlindRecallPlayTakeAction,
+                              child: EnjoyButton.secondary(
+                                key: const ValueKey<String>(
+                                  'today-five-blind-play-take',
+                                ),
+                                size: EnjoyButtonSize.medium,
+                                icon: isPlayingTake
+                                    ? EnjoyIcons.stop
+                                    : EnjoyIcons.headphones,
+                                onPressed: onTogglePlayTake,
+                                child: Text(
+                                  isPlayingTake
+                                      ? l10n.todayFiveBlindRecallStopTakeAction
+                                      : l10n.todayFiveBlindRecallPlayTakeAction,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                           if (canOpenSource)
-                            EnjoyButton.secondary(
-                              key: const ValueKey<String>(
-                                'today-five-open-source',
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: actionPillHeight,
                               ),
-                              size: EnjoyButtonSize.small,
-                              icon: item.craftEntryId != null
-                                  ? EnjoyIcons.sparkle
-                                  : EnjoyIcons.playCircle,
-                              onPressed: onOpenSource,
-                              child: Text(
-                                item.isSample
-                                    ? l10n.todayFiveOpenSample
-                                    : item.craftEntryId != null
-                                    ? l10n.todayFiveOpenInCraft
-                                    : l10n.todayFiveOpenInPlayer,
+                              child: EnjoyButton.secondary(
+                                key: const ValueKey<String>(
+                                  'today-five-open-source',
+                                ),
+                                size: EnjoyButtonSize.medium,
+                                icon: item.craftEntryId != null
+                                    ? EnjoyIcons.sparkle
+                                    : EnjoyIcons.playCircle,
+                                onPressed: onOpenSource,
+                                child: Text(
+                                  item.isSample
+                                      ? l10n.todayFiveOpenSample
+                                      : item.craftEntryId != null
+                                      ? l10n.todayFiveOpenInCraft
+                                      : l10n.todayFiveOpenInPlayer,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                         ],

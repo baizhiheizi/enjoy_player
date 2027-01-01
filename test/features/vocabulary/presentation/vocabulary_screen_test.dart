@@ -615,6 +615,19 @@ void main() {
         expect(dueButton, findsOneWidget);
         expect(tester.getTopLeft(dueButton).dy, greaterThan(addRect.bottom));
 
+        final reviewTabLabel = locale.languageCode == 'ko' ? '복습' : 'Review';
+        await tester.tap(find.text(reviewTabLabel));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(dueButton, findsNothing);
+        expect(
+          tester
+              .widgetList<EnjoyButton>(find.byType(EnjoyButton))
+              .where((b) => b.variant == EnjoyButtonVariant.brand),
+          hasLength(1),
+        );
+
         await disposeHarness(tester);
       },
     );

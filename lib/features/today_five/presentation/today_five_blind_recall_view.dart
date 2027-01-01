@@ -59,7 +59,7 @@ class TodayFiveBlindRecallMask extends StatelessWidget {
                   ),
                   if (token.trailing.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(left: 2),
+                      padding: const EdgeInsetsDirectional.only(start: 2),
                       child: Text(
                         token.trailing,
                         style: enjoyDisplayStyle(

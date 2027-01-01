@@ -15,7 +15,7 @@ import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_filter_pill.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_modal.dart';
-import 'package:enjoy_player/core/theme/widgets/sheet_header.dart';
+import 'package:enjoy_player/core/theme/widgets/sheet_drag_handle.dart';
 import 'package:enjoy_player/features/subscription/application/current_tier_provider.dart';
 import 'package:enjoy_player/features/subscription/application/subscription_status_provider.dart';
 import 'package:enjoy_player/features/vocabulary/application/vocabulary_anki_export.dart';
@@ -28,6 +28,8 @@ import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+part 'vocabulary_anki_export_dialog_chrome.dart';
 
 final _log = logNamed('VocabularyAnkiExportDialog');
 
@@ -108,6 +110,14 @@ class _VocabularyAnkiExportDialogState
     });
   }
 
+  void _clearQuery() {
+    _queryDebounce?.cancel();
+    _queryDebounce = null;
+    _pendingQuery = '';
+    _searchController.clear();
+    setState(() => _filters = _filters.copyWith(query: ''));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -129,52 +139,11 @@ class _VocabularyAnkiExportDialogState
         : 0.0;
     final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
 
-    final header = widget.isSheet
-        ? SheetHeader(title: l10n.vocabularyExportDialogTitle)
-        : Padding(
-            padding: EdgeInsets.fromLTRB(
-              t.space20,
-              t.space20,
-              t.space12,
-              t.space12,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          l10n.vocabularyExportDialogTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              theme.dialogTheme.titleTextStyle ?? tt.titleLarge,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      EnjoyTierBadge(
-                        label: l10n.vocabularyProBadge,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                EnjoyIconButton(
-                  icon: EnjoyIcons.close,
-                  variant: EnjoyButtonVariant.ghost,
-                  size: 36,
-                  tooltip: l10n.lookupClose,
-                  onPressed: _exporting
-                      ? null
-                      : () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-          );
+    final header = _AnkiExportHeader(
+      isSheet: widget.isSheet,
+      exporting: _exporting,
+      onClose: () => Navigator.of(context).pop(),
+    );
 
     final body = itemsAsync.when(
       loading: () => SizedBox(
@@ -217,17 +186,12 @@ class _VocabularyAnkiExportDialogState
               style: tt.bodySmall?.copyWith(color: t.ink2, height: 1.45),
             ),
             SizedBox(height: t.space12),
-            TextField(
+            _AnkiExportSearchField(
               controller: _searchController,
-              enabled: !_exporting,
-              maxLines: 1,
-              decoration: InputDecoration(
-                hintText: l10n.vocabularySearchPlaceholder,
-                prefixIcon: Icon(EnjoyIcons.search, size: 16, color: t.ink3),
-                prefixIconConstraints: const BoxConstraints(minWidth: 36),
-                isDense: true,
-              ),
+              isSheet: widget.isSheet,
+              exporting: _exporting,
               onChanged: _onQueryChanged,
+              onClear: _clearQuery,
             ),
             SizedBox(height: t.space12),
             IgnorePointer(
@@ -325,35 +289,17 @@ class _VocabularyAnkiExportDialogState
       },
     );
 
-    final footer = Padding(
-      padding: EdgeInsets.fromLTRB(t.space20, t.space12, t.space20, t.space20),
-      child: Row(
-        mainAxisAlignment: widget.isSheet
-            ? MainAxisAlignment.spaceBetween
-            : MainAxisAlignment.end,
-        children: [
-          EnjoyButton.secondary(
-            onPressed: _exporting ? null : () => Navigator.of(context).pop(),
-            child: Text(l10n.vocabularyCancel),
-          ),
-          if (!widget.isSheet) SizedBox(width: t.space8),
-          if (isPaid)
-            EnjoyButton.brand(
-              onPressed: canExport
-                  ? () => unawaited(_export(context, l10n))
-                  : null,
-              child: Text(l10n.vocabularyExport),
-            )
-          else
-            EnjoyButton.brand(
-              onPressed: () async {
-                Navigator.of(context).pop();
-                await context.push(kSubscriptionRoutePath);
-              },
-              child: Text(l10n.vocabularyUpgradeToPro),
-            ),
-        ],
-      ),
+    final footer = _AnkiExportFooter(
+      isSheet: widget.isSheet,
+      isPaid: isPaid,
+      exporting: _exporting,
+      canExport: canExport,
+      onCancel: () => Navigator.of(context).pop(),
+      onExport: () => unawaited(_export(context, l10n)),
+      onUpgrade: () {
+        Navigator.of(context).pop();
+        unawaited(context.push(kSubscriptionRoutePath));
+      },
     );
 
     return PopScope(

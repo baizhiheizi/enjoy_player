@@ -1,6 +1,8 @@
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
 import 'package:enjoy_player/features/pronounce/presentation/pronounce_icon_button.dart';
@@ -197,4 +199,67 @@ void main() {
       expect(find.text('subscription-page'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'labeled pronounce button uses Duet EnjoyPressable with original voice tokens',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const PronounceIconButton(
+            text: 'hello',
+            localeTag: 'en-US',
+            surfaceId: PronounceSurfaceId.lookup,
+            label: 'Pronounce',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextButton), findsNothing);
+      expect(find.byType(EnjoyPressable), findsOneWidget);
+      final ctx = tester.element(find.byType(PronounceIconButton));
+      final t = EnjoyThemeTokens.of(ctx);
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(PronounceIconButton),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      expect((box.decoration as ShapeDecoration).color, t.originalSoft);
+      final label = tester.widget<Text>(find.text('Pronounce'));
+      expect(label.style?.color, t.originalInk);
+    },
+  );
+
+  testWidgets('disabled labeled pronounce button uses sunk fill and ink3', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        const PronounceIconButton(
+          text: 'مرحبا',
+          localeTag: 'ar-SA',
+          surfaceId: PronounceSurfaceId.lookup,
+          label: 'Pronounce',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ctx = tester.element(find.byType(PronounceIconButton));
+    final t = EnjoyThemeTokens.of(ctx);
+    final box = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(PronounceIconButton),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    expect((box.decoration as ShapeDecoration).color, t.sunk);
+    final label = tester.widget<Text>(find.text('Pronounce'));
+    expect(label.style?.color, t.ink3);
+  });
 }

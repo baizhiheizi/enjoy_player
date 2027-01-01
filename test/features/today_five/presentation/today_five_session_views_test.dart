@@ -456,10 +456,17 @@ void main() {
         final playOriginalFinder = find.byKey(
           const ValueKey<String>('today-five-play-original'),
         );
+        final openSourceFinder = find.byKey(
+          const ValueKey<String>('today-five-open-source'),
+        );
         expect(find.text('Play original'), findsOneWidget);
         expect(
           tester.getSize(playOriginalFinder).height,
           greaterThanOrEqualTo(tokens.iconButtonSizePhone),
+        );
+        expect(
+          tester.getSize(openSourceFinder).height,
+          tester.getSize(playOriginalFinder).height,
         );
         final scoreText = tester.widget<Text>(find.text('Previous score: 78'));
         expect(scoreText.style?.fontFamily, isNot(kGeistMonoFamily));
@@ -564,6 +571,130 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Stop take'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'aligns Play original, Play take, and Open source heights on desktop',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final tokens = _buildTokens();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFF7B61FF),
+              ),
+              extensions: [tokens],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: TodayFiveStepView(
+                item: const TodayFiveItem(
+                  id: 'd1',
+                  slot: TodayFiveSlotKind.yesterday,
+                  text: 'Let us push it back an hour.',
+                  mediaId: 'm1',
+                ),
+                stepIndex: 0,
+                totalSteps: 2,
+                mode: TodayFivePracticeMode.speaking,
+                isBlindActive: true,
+                isBlindRevealed: true,
+                hasRecordedTake: true,
+                onTogglePlayOriginal: () {},
+                onTogglePlayTake: () {},
+                onModeChanged: (_) {},
+                onOpenSource: () {},
+                onRecordAndAdvance: (_) {},
+                onClose: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final playOriginalH = tester
+            .getSize(
+              find.byKey(const ValueKey<String>('today-five-play-original')),
+            )
+            .height;
+        final playTakeH = tester
+            .getSize(
+              find.byKey(const ValueKey<String>('today-five-blind-play-take')),
+            )
+            .height;
+        final openSourceH = tester
+            .getSize(
+              find.byKey(const ValueKey<String>('today-five-open-source')),
+            )
+            .height;
+        expect(playOriginalH, tokens.controlHeight);
+        expect(playTakeH, playOriginalH);
+        expect(openSourceH, playOriginalH);
+      },
+    );
+
+    testWidgets(
+      'renders Arabic Play original and RTL blind recall mask without overflow on 320px phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final tokens = _buildTokens();
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('ar'),
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color(0xFF7B61FF),
+              ),
+              extensions: [tokens],
+            ),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  const TodayFiveBlindRecallMask(targetText: 'Push it back.'),
+                  TodayFiveStepView(
+                    item: const TodayFiveItem(
+                      id: 'ar1',
+                      slot: TodayFiveSlotKind.yesterday,
+                      text: 'Push it back.',
+                      mediaId: 'm1',
+                    ),
+                    stepIndex: 0,
+                    totalSteps: 2,
+                    mode: TodayFivePracticeMode.speaking,
+                    onTogglePlayOriginal: () {},
+                    onModeChanged: (_) {},
+                    onOpenSource: () {},
+                    onRecordAndAdvance: (_) {},
+                    onClose: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final trailingPadding = tester.widget<Padding>(
+          find
+              .ancestor(of: find.text('.'), matching: find.byType(Padding))
+              .first,
+        );
+        expect(
+          trailingPadding.padding,
+          const EdgeInsetsDirectional.only(start: 2),
+        );
       },
     );
   });

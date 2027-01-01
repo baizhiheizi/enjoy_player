@@ -210,5 +210,41 @@ void main() {
         expect(find.text('Paste'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'matches Paste and Subscribe button heights and avoids narrow-phone overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.6),
+            ),
+            child: _wrap(
+              db: db,
+              repo: repo,
+              onOpenSheet: () => showDiscoverSubscribeSheet(
+                tester.element(find.text('Open sheet')),
+              ),
+            ),
+          ),
+        );
+        await _openSheet(tester);
+
+        expect(tester.takeException(), isNull);
+        final pasteBtn = find.widgetWithText(EnjoyButton, 'Paste');
+        final subscribeBtn = find.byKey(
+          const ValueKey('discover-subscribe-submit'),
+        );
+        expect(
+          tester.getSize(pasteBtn).height,
+          tester.getSize(subscribeBtn).height,
+        );
+      },
+    );
   });
 }

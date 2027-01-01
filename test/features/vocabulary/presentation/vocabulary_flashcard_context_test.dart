@@ -335,4 +335,25 @@ void main() {
     expect(find.text('Added manually'), findsOneWidget);
     expect(find.text(l10n.vocabularyMediaUnavailable), findsNothing);
   });
+
+  testWidgets(
+    'Context action pills ellipsize without overflow at narrow width and large text scale',
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(280, 640),
+              textScaler: TextScaler.linear(1.6),
+            ),
+            child: SizedBox(width: 240, child: _card()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('flashcard-play-clip')), findsOneWidget);
+    },
+  );
 }

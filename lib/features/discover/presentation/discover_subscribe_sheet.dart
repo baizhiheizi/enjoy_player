@@ -207,17 +207,23 @@ class _DiscoverSubscribeSheetState
                             : (_) => unawaited(_submit()),
                       ),
                       SizedBox(height: t.space16),
-                      Row(
+                      Wrap(
+                        spacing: t.space8,
+                        runSpacing: t.space8,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           EnjoyButton.ghost(
-                            size: EnjoyButtonSize.small,
                             icon: EnjoyIcons.paste,
                             onPressed: _submitting
                                 ? null
                                 : () => unawaited(_pasteFromClipboard()),
-                            child: Text(l10n.youtubePasteFromClipboard),
+                            child: Text(
+                              l10n.youtubePasteFromClipboard,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          const Spacer(),
                           EnjoyButton.brand(
                             key: const ValueKey('discover-subscribe-submit'),
                             onPressed: _submitting || !hasText
@@ -233,7 +239,11 @@ class _DiscoverSubscribeSheetState
                                           Colors.white,
                                     ),
                                   )
-                                : Text(l10n.discoverSubscribeAction),
+                                : Text(
+                                    l10n.discoverSubscribeAction,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                           ),
                         ],
                       ),

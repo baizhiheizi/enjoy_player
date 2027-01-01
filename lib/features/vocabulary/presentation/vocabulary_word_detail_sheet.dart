@@ -183,12 +183,13 @@ class _VocabularyWordDetailSheetState
                       ],
                     ),
                   ),
+                  SizedBox(width: t.space8),
                   PronounceIconButton(
                     text: item.word,
                     localeTag: item.language,
                     surfaceId: PronounceSurfaceId.lookup,
                     compact: true,
-                    label: l10n.vocabularyPronounce,
+                    label: widget.isSheet ? null : l10n.vocabularyPronounce,
                   ),
                   EnjoyIconButton(
                     icon: EnjoyIcons.close,
@@ -330,10 +331,7 @@ class _VocabularyWordDetailSheetState
                   _DangerGhostDeleteButton(
                     label: l10n.vocabularyDelete,
                     disabled: _deleting,
-                    minHeight:
-                        MediaQuery.sizeOf(context).width < t.breakpointCompact
-                        ? t.iconButtonSizePhone
-                        : t.controlHeight,
+                    minHeight: t.controlHeight,
                     onPressed: () => unawaited(_confirmDelete()),
                   ),
                   const Spacer(),
