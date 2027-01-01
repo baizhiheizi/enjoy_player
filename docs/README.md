@@ -8,7 +8,7 @@
 | Find a screen, flow, or behavior | [Feature index](features/README.md) |
 | Trace a change across layers | [Architecture](architecture.md), [tech stack](tech-stack.md) |
 | Add an API call or work on sign-in | [REST service pattern](api/rest-services.md), [native auth API contract](api/native-auth-v2.openapi.yaml) |
-| Design or verify UI | [Duet widgets and layout](features/app-ui.md), [boards and tokens](design/duet/README.md), [gallery commands](testing.md#gallery-opt-in-screenshots) |
+| Design or verify UI | [UI design principles & guardrails](features/app-ui.md#ui-design-principles--guardrails), [Duet widgets and layout](features/app-ui.md), [boards and tokens](design/duet/README.md), [gallery commands](testing.md#gallery-opt-in-screenshots) |
 | Debug or verify a change | [Testing and local gates](testing.md), [diagnostic logs](features/diagnostics.md), [performance measurement](perf-measurement.md) |
 | Find out why a constraint exists | [Architecture decision records (ADRs)](decisions/README.md) |
 | Build, sign, or publish a release | [Packaging runbook](packaging.md), [release notes](releases/), [changelog](../CHANGELOG.md) |
