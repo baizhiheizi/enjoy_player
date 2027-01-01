@@ -292,13 +292,15 @@ class _PracticePosterPreviewSheetState
                     ),
                   ],
                 ),
-                SizedBox(
-                  height: 360,
-                  child: Center(
-                    child: LoadingIcon(
-                      size: 28,
-                      strokeWidth: 2.5,
-                      color: t.brandInk,
+                Flexible(
+                  child: SizedBox(
+                    height: 360,
+                    child: Center(
+                      child: LoadingIcon(
+                        size: 28,
+                        strokeWidth: 2.5,
+                        color: t.brandInk,
+                      ),
                     ),
                   ),
                 ),

@@ -153,37 +153,30 @@ class PrepaidPanel extends StatelessWidget {
           ),
           child: Padding(
             padding: EdgeInsets.all(t.space16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: t.space12,
+              runSpacing: t.space4,
               children: [
-                Expanded(
-                  child: Text(
-                    l10n.subscriptionTotalPriceLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tt.bodyMedium?.copyWith(color: t.ink2),
-                  ),
+                Text(
+                  l10n.subscriptionTotalPriceLabel,
+                  style: tt.bodyMedium?.copyWith(color: t.ink2),
                 ),
-                SizedBox(width: t.space12),
-                Flexible(
-                  child: Text(
-                    l10n.subscriptionTotalPrice(
-                      total != null
-                          ? formatCurrencyAmount(
-                              total,
-                              currency: currency,
-                              locale: locale,
-                            )
-                          : '—',
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: tt.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: t.ink,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                Text(
+                  l10n.subscriptionTotalPrice(
+                    total != null
+                        ? formatCurrencyAmount(
+                            total,
+                            currency: currency,
+                            locale: locale,
+                          )
+                        : '—',
+                  ),
+                  style: tt.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: t.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
