@@ -358,6 +358,78 @@ void main() {
   );
 
   testWidgets(
+    '375px CraftEntryPlaybackControls keeps primary controls together and wraps take/score cleanly at 0.85x',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      var replayTaps = 0;
+      var assessmentTaps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          theme: buildAppTheme(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+              child: CraftEntryPlaybackControls(
+                isPlaying: false,
+                isLoadingAudio: false,
+                isRecordingEcho: false,
+                isAssessingEcho: false,
+                isEchoBusy: false,
+                isPlayingTake: false,
+                speedIsSlow: true,
+                hasTake: true,
+                bestPronunciationScore: 88,
+                practiceCount: 2,
+                hasAssessmentDetail: false,
+                assessmentAccuracy: 0,
+                assessmentCompleteness: 0,
+                assessmentFluency: 0,
+                assessmentProsody: null,
+                onTriggerPlay: () {},
+                onToggleSpeed: () {},
+                onToggleMiniEcho: () {},
+                onToggleTakePlayback: () => replayTaps++,
+                onViewAssessment: (_) => assessmentTaps++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final playCenter = tester.getCenter(find.byTooltip('Play'));
+      final shadowCenter = tester.getCenter(
+        find.byKey(const ValueKey('craft-shadow-record-pill')),
+      );
+      final speedFinder = find.byKey(const ValueKey('craft-speed-pill'));
+      final speedCenter = tester.getCenter(speedFinder);
+      final replayFinder = find.byTooltip('Play my recording');
+      final scoreFinder = find.byTooltip('View pronunciation assessment');
+      final replayCenter = tester.getCenter(replayFinder);
+      final scoreCenter = tester.getCenter(scoreFinder);
+
+      expect((playCenter.dy - shadowCenter.dy).abs(), lessThan(1));
+      expect((playCenter.dy - speedCenter.dy).abs(), lessThan(1));
+      expect(tester.getSize(speedFinder).width, lessThan(100));
+      expect(replayCenter.dy, greaterThan(playCenter.dy + 20));
+      expect((replayCenter.dy - scoreCenter.dy).abs(), lessThan(1));
+
+      await tester.tap(replayFinder);
+      await tester.tap(scoreFinder);
+      await tester.pump();
+      expect(replayTaps, 1);
+      expect(assessmentTaps, 1);
+    },
+  );
+
+  testWidgets(
     'player-launched phone Craft collapses banner back button and opens composer on Use this line',
     (tester) async {
       await _pumpScreen(
