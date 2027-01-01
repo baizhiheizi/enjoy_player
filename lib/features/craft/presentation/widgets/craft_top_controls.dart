@@ -46,8 +46,12 @@ class CraftTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final t = EnjoyThemeTokens.of(context);
-    final voiceSummary =
+    final fullVoiceSummary =
         activeVoice?.label ?? focusLanguageLabel(l10n, targetLanguage);
+    final voiceSummary = isWide
+        ? fullVoiceSummary
+        : (activeVoice?.compactLabel ??
+              focusLanguageLabel(l10n, targetLanguage));
     final showBack = showBackButton ?? !isWide;
     final startPad = isWide
         ? (horizontalInset ?? t.space24)
@@ -138,39 +142,43 @@ class CraftTopBar extends StatelessWidget {
                 maxWidth: voiceMaxWidth,
                 minHeight: 34,
               ),
-              child: EnjoyPressable(
-                key: const ValueKey('craft-lang-voice-pill'),
-                onTap: onPickLanguageVoice,
-                borderRadius: BorderRadius.circular(t.radiusFull),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: ShapeDecoration(
-                    color: t.paper,
-                    shape: StadiumBorder(side: BorderSide(color: t.line)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(EnjoyIcons.volume, size: 13, color: t.ink3),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          voiceSummary,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(
-                                color: t.ink2,
-                                fontWeight: FontWeight.w500,
-                              ),
+              child: Tooltip(
+                message: fullVoiceSummary,
+                child: EnjoyPressable(
+                  key: const ValueKey('craft-lang-voice-pill'),
+                  onTap: onPickLanguageVoice,
+                  borderRadius: BorderRadius.circular(t.radiusFull),
+                  semanticsLabel: fullVoiceSummary,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: t.paper,
+                      shape: StadiumBorder(side: BorderSide(color: t.line)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(EnjoyIcons.volume, size: 13, color: t.ink3),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            voiceSummary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: t.ink2,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(EnjoyIcons.chevronDown, size: 13, color: t.ink3),
-                    ],
+                        const SizedBox(width: 4),
+                        Icon(EnjoyIcons.chevronDown, size: 13, color: t.ink3),
+                      ],
+                    ),
                   ),
                 ),
               ),

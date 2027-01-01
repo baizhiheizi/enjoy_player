@@ -323,46 +323,64 @@ class _CraftTextComposerSheetBodyState
         textAlignVertical: TextAlignVertical.top,
         style: tt.bodyLarge?.copyWith(color: t.ink, height: 1.55),
         decoration: InputDecoration(
-          hintText: l10n.craftInputPlaceholder,
+          hintText: l10n.craftComposerPlaceholder,
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          errorBorder: InputBorder.none,
+          focusedErrorBorder: InputBorder.none,
+          contentPadding: EdgeInsets.zero,
         ),
       ),
     );
 
+    final availableHeight = screenHeight - viewInsetsBottom;
+    final sheetHeight = widget.asSheet
+        ? (viewInsetsBottom > 0
+              ? math.min(availableHeight * 0.92, 480.0)
+              : math.min(availableHeight * 0.58, 520.0))
+        : math.min(440.0, screenHeight * 0.68);
+
     return Padding(
       padding: EdgeInsets.only(bottom: widget.asSheet ? viewInsetsBottom : 0),
       child: SizedBox(
-        height: widget.asSheet
-            ? (screenHeight - viewInsetsBottom) * 0.85
-            : math.min(560, screenHeight * 0.78),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.asSheet) const PaddedSheetDragHandle(),
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: t.space12,
-                vertical: widget.asSheet ? t.space4 : t.space8,
-              ),
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.line)),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: EnjoyButton.ghost(
-                      size: EnjoyButtonSize.small,
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text(
-                        MaterialLocalizations.of(context).cancelButtonLabel,
+        height: sheetHeight,
+        child: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          child: textField,
+          builder: (context, value, fieldChild) {
+            final text = value.text;
+            final canSubmit =
+                !isDictating && !_isPreparing && meetsCraftMinTextLength(text);
+            final isLong = isCraftLongText(text);
+            final charCount = normalizeCraftText(text).length;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.asSheet) const PaddedSheetDragHandle(),
+                Container(
+                  height: widget.asSheet ? 48 : 56,
+                  padding: EdgeInsets.symmetric(horizontal: t.space12),
+                  decoration: BoxDecoration(
+                    border: Border(bottom: BorderSide(color: t.line)),
+                  ),
+                  child: NavigationToolbar(
+                    middleSpacing: t.space8,
+                    leading: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: 1,
+                      child: EnjoyButton.ghost(
+                        size: EnjoyButtonSize.small,
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(
+                          MaterialLocalizations.of(context).cancelButtonLabel,
+                        ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 84),
-                    child: Text(
+                    middle: Text(
                       l10n.craftComposerTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -372,105 +390,95 @@ class _CraftTextComposerSheetBodyState
                         color: t.ink,
                       ),
                     ),
+                    trailing: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      widthFactor: 1,
+                      child: EnjoyButton.brand(
+                        key: const ValueKey('craft-composer-send'),
+                        size: EnjoyButtonSize.small,
+                        onPressed: canSubmit ? _submit : null,
+                        child: Text(l10n.craftSendAction),
+                      ),
+                    ),
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _controller,
-                child: textField,
-                builder: (context, value, fieldChild) {
-                  final text = value.text;
-                  final canSubmit =
-                      !isDictating &&
-                      !_isPreparing &&
-                      meetsCraftMinTextLength(text);
-                  final isLong = isCraftLongText(text);
-                  final charCount = normalizeCraftText(text).length;
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.all(t.space16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              fieldChild!,
-                              CraftComposerDictationNotices(
-                                error: _dictationError,
-                                failure: _dictationFailure,
-                                isDictating: isDictating,
-                                isPreparing: _isPreparing,
-                                elapsedSeconds: _dictationSeconds,
-                                maxSeconds: _dictationCapSeconds,
-                                onCancelDictation: () =>
-                                    unawaited(_cancelDictation()),
-                              ),
-                              if (text.trim().isEmpty &&
-                                  widget.inspirationPrompts.isNotEmpty) ...[
-                                SizedBox(height: t.space12),
-                                Wrap(
-                                  spacing: t.space8,
-                                  runSpacing: t.space8,
-                                  children: [
-                                    for (final prompt
-                                        in widget.inspirationPrompts)
-                                      EnjoyPressable(
-                                        onTap: () => _fillPrompt(prompt),
-                                        borderRadius: BorderRadius.circular(
-                                          t.radiusTile,
-                                        ),
-                                        child: Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: t.space12,
-                                            vertical: t.space8,
-                                          ),
-                                          decoration: ShapeDecoration(
-                                            color: t.ground,
-                                            shape: RoundedSuperellipseBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    t.radiusTile,
-                                                  ),
-                                              side: BorderSide(color: t.line),
-                                            ),
-                                          ),
-                                          child: Text(
-                                            prompt,
-                                            style: tt.bodySmall?.copyWith(
-                                              color: t.ink2,
-                                            ),
-                                          ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.all(t.space16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        fieldChild!,
+                        CraftComposerDictationNotices(
+                          error: _dictationError,
+                          failure: _dictationFailure,
+                          isDictating: isDictating,
+                          isPreparing: _isPreparing,
+                          elapsedSeconds: _dictationSeconds,
+                          maxSeconds: _dictationCapSeconds,
+                          onCancelDictation: () =>
+                              unawaited(_cancelDictation()),
+                        ),
+                        if (text.trim().isEmpty &&
+                            widget.inspirationPrompts.isNotEmpty) ...[
+                          SizedBox(height: t.space12),
+                          SingleChildScrollView(
+                            key: const ValueKey('craft-composer-prompts'),
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < widget.inspirationPrompts.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0) SizedBox(width: t.space8),
+                                  EnjoyPressable(
+                                    onTap: () => _fillPrompt(
+                                      widget.inspirationPrompts[i],
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      t.radiusFull,
+                                    ),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: t.space12,
+                                        vertical: 6,
+                                      ),
+                                      decoration: ShapeDecoration(
+                                        color: t.sunk.withValues(alpha: 0.7),
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      child: Text(
+                                        widget.inspirationPrompts[i],
+                                        maxLines: 1,
+                                        style: tt.bodySmall?.copyWith(
+                                          color: t.ink2,
                                         ),
                                       ),
-                                  ],
-                                ),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                      CraftComposerFooter(
-                        asSheet: widget.asSheet,
-                        isLong: isLong,
-                        charCount: charCount,
-                        isDictating: isDictating,
-                        isPreparing: _isPreparing,
-                        canSubmit: canSubmit,
-                        bottomPadding: bottomPadding,
-                        onPaste: () => unawaited(_pasteFromClipboard()),
-                        onToggleDictation: () => unawaited(_toggleDictation()),
-                        onSubmit: _submit,
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                CraftComposerFooter(
+                  isLong: isLong,
+                  charCount: charCount,
+                  isDictating: isDictating,
+                  isPreparing: _isPreparing,
+                  bottomPadding: bottomPadding,
+                  onPaste: () => unawaited(_pasteFromClipboard()),
+                  onToggleDictation: () => unawaited(_toggleDictation()),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

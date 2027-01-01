@@ -2911,7 +2911,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftTargetLanguageLabel => 'Learning language';
 
   @override
-  String get craftPasteFromClipboard => 'Paste from clipboard';
+  String get craftPasteFromClipboard => 'Paste';
 
   @override
   String get craftOfflineBanner =>
@@ -4133,8 +4133,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get craftComposerTitle => 'Write a thought';
 
   @override
-  String get craftComposerShortHint =>
-      'Short phrase · saves to Craft (Natural, Concise & Formal). Longer text goes to Library.';
+  String get craftComposerPlaceholder => 'Write what you want to say...';
 
   @override
   String get craftComposerExpand => 'Expand';

@@ -2773,7 +2773,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftTargetLanguageLabel => '学习语言';
 
   @override
-  String get craftPasteFromClipboard => '从剪贴板粘贴';
+  String get craftPasteFromClipboard => '粘贴';
 
   @override
   String get craftOfflineBanner => '当前离线，合成需要联网';
@@ -3935,7 +3935,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get craftComposerTitle => '随口记一句';
 
   @override
-  String get craftComposerShortHint => '短句模式 · 存入随口练（自然 / 简洁 / 正式）；长文本将存入资料库';
+  String get craftComposerPlaceholder => '输入想说的话…';
 
   @override
   String get craftComposerExpand => '长文展开';
