@@ -198,9 +198,11 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
 
     final byok = _provider == AIProvider.byok;
     final showFooter = byok || _provider != widget.config.provider;
-    final resolvedWidth = widget.paneWidth ?? MediaQuery.sizeOf(context).width;
-    final stackedHeader = resolvedWidth < _kToggleInlineMinWidth;
-    final twoColumnForm = resolvedWidth >= _kTwoColumnFormMinWidth;
+    final rawInnerWidth =
+        (widget.paneWidth ?? MediaQuery.sizeOf(context).width) - t.space20 * 2;
+    final cardInnerWidth = rawInnerWidth > 0 ? rawInnerWidth : 0.0;
+    final stackedHeader = cardInnerWidth < _kToggleInlineMinWidth;
+    final twoColumnForm = cardInnerWidth >= _kTwoColumnFormMinWidth;
     final busy = _saving || _testing;
 
     final baseUrlError = _fieldError(l10n, const [
@@ -275,6 +277,7 @@ class _ModalityProviderCardState extends ConsumerState<ModalityProviderCard> {
                             apiKeyError: apiKeyError,
                             modelError: modelError,
                             twoColumn: twoColumnForm,
+                            availableWidth: cardInnerWidth,
                             onFieldChanged: _onDraftChanged,
                             onFetchModels:
                                 ({required baseUrl, required apiKey}) => ref

@@ -146,6 +146,105 @@ void main() {
   );
 
   testWidgets(
+    '560px hub card stacks header toggle while 360px LLM card stacks Fetch models',
+    (tester) async {
+      final db = AppDatabase(executor: NativeDatabase.memory());
+      addTearDown(db.close);
+      tester.view.physicalSize = const Size(560, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            byokSecretStoreProvider.overrideWithValue(
+              FakeByokSecretStore.fixed('sk-test1234567890'),
+            ),
+            aiModalityConfigRepositoryProvider.overrideWith(
+              (ref) => AiModalityConfigRepository(
+                db,
+                FakeByokSecretStore.fixed('sk-test1234567890'),
+                const ByokConfigValidator(),
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ModalityProviderCard(
+                  modality: ModalityKind.llm,
+                  title: 'Language models',
+                  subtitle: 'Chat and translation',
+                  paneWidth: 528,
+                  config: AIServiceConfig(provider: AIProvider.byok),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final titleRect = tester.getRect(find.text('Language models'));
+      final toggleRect = tester.getRect(find.text('Your API key'));
+      expect(toggleRect.top, greaterThanOrEqualTo(titleRect.bottom));
+
+      tester.view.physicalSize = const Size(360, 900);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            byokSecretStoreProvider.overrideWithValue(
+              FakeByokSecretStore.fixed('sk-test1234567890'),
+            ),
+            aiModalityConfigRepositoryProvider.overrideWith(
+              (ref) => AiModalityConfigRepository(
+                db,
+                FakeByokSecretStore.fixed('sk-test1234567890'),
+                const ByokConfigValidator(),
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ModalityProviderCard(
+                  modality: ModalityKind.llm,
+                  title: 'Language models',
+                  subtitle: 'Chat and translation',
+                  paneWidth: 328,
+                  config: AIServiceConfig(provider: AIProvider.byok),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final modelRect = tester.getRect(find.byKey(const Key('llm_byok_model')));
+      final fetchRect = tester.getRect(find.text('Fetch models'));
+      expect(fetchRect.top, greaterThanOrEqualTo(modelRect.bottom));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'clears unsaved typed API key on preset or origin switch and makes zero HTTP calls',
     (tester) async {
       final db = AppDatabase(executor: NativeDatabase.memory());

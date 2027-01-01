@@ -292,13 +292,15 @@ class _PracticePosterPreviewSheetState
                     ),
                   ],
                 ),
-                SizedBox(
-                  height: 360,
-                  child: Center(
-                    child: LoadingIcon(
-                      size: 28,
-                      strokeWidth: 2.5,
-                      color: t.brandInk,
+                Flexible(
+                  child: SizedBox(
+                    height: 360,
+                    child: Center(
+                      child: LoadingIcon(
+                        size: 28,
+                        strokeWidth: 2.5,
+                        color: t.brandInk,
+                      ),
                     ),
                   ),
                 ),
@@ -352,12 +354,6 @@ class _PracticePosterPreviewSheetState
                         ),
                         const Spacer(),
                         _buildShareButton(l10n),
-                        SizedBox(height: t.space8),
-                        EnjoyButton.ghost(
-                          expand: true,
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Text(l10n.lookupClose),
-                        ),
                       ],
                     ),
                   ),

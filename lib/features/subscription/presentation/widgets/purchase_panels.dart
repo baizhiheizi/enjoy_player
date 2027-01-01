@@ -153,8 +153,11 @@ class PrepaidPanel extends StatelessWidget {
           ),
           child: Padding(
             padding: EdgeInsets.all(t.space16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: t.space12,
+              runSpacing: t.space4,
               children: [
                 Text(
                   l10n.subscriptionTotalPriceLabel,

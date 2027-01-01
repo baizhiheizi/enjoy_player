@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/subtitle/subtitle_encoding.dart';
 import 'package:enjoy_player/domain/subtitle/bilingual_subtitle_splitter.dart';
 import 'package:enjoy_player/domain/transcript_line.dart';
@@ -121,4 +124,71 @@ void main() {
     expect(result!.primaryLines, cues);
     expect(result!.secondaryLines, isEmpty);
   });
+
+  testWidgets(
+    'uses borderless Duet sample cards and disables confirm when primary language is empty',
+    (tester) async {
+      final split = splitBilingualLines(
+        cues,
+        learningLanguage: 'en',
+        nativeLanguage: 'zh',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: _theme(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () {
+                unawaited(
+                  showImportSubtitlePreviewDialog(
+                    context,
+                    fileName: 'bilingual.ass',
+                    encoding: SubtitleEncoding.utf8,
+                    singleTrackLines: cues,
+                    split: split,
+                    initialPrimaryLanguage: '',
+                    initialSecondaryLanguage: 'zh',
+                  ),
+                );
+              },
+              child: const Text('preview'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('preview'));
+      await tester.pumpAndSettle();
+
+      final sampleContainer = tester.widget<Container>(
+        find
+            .ancestor(
+              of: find.textContaining('Practice: Hello world'),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(sampleContainer.decoration, isA<ShapeDecoration>());
+      final deco = sampleContainer.decoration! as ShapeDecoration;
+      expect(deco.shape, isA<RoundedSuperellipseBorder>());
+      expect((deco.shape as RoundedSuperellipseBorder).side, BorderSide.none);
+
+      final okButton = find.widgetWithText(EnjoyButton, 'OK');
+      expect(okButton, findsOneWidget);
+      expect(tester.widget<EnjoyButton>(okButton).onPressed, isNull);
+      await tester.tap(okButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Preview bilingual subtitles'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'en');
+      await tester.pumpAndSettle();
+      expect(tester.widget<EnjoyButton>(okButton).onPressed, isNotNull);
+      await tester.tap(okButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Preview bilingual subtitles'), findsNothing);
+    },
+  );
 }

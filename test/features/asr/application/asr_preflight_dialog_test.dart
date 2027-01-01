@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:enjoy_player/core/theme/app_theme.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/ai/domain/models/asr_long_form_constants.dart';
@@ -101,4 +103,50 @@ void main() {
       expect(result!.language, isNull);
     },
   );
+
+  testWidgets('showAsrPreflightDialog fits 360px phones without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(Brightness.light),
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () {
+              unawaited(
+                showAsrPreflightDialog(
+                  context,
+                  mediaDurationSeconds: 120,
+                  initialLanguage: 'en-US',
+                  remainingCredits: 5000,
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final dialogRect = tester.getRect(find.byType(AlertDialog));
+    expect(dialogRect.width, lessThanOrEqualTo(360));
+    final scrollRect = tester.getRect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(SingleChildScrollView),
+      ),
+    );
+    expect(scrollRect.width, lessThanOrEqualTo(264));
+  });
 }

@@ -306,6 +306,15 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.textInputAction, TextInputAction.done);
     expect(field.minLines, 1);
+    final decoration = field.decoration!;
+    expect(decoration.filled, isFalse);
+    expect(decoration.border, InputBorder.none);
+    expect(decoration.enabledBorder, InputBorder.none);
+    expect(decoration.focusedBorder, InputBorder.none);
+    expect(decoration.disabledBorder, InputBorder.none);
+    expect(decoration.errorBorder, InputBorder.none);
+    expect(decoration.focusedErrorBorder, InputBorder.none);
+    expect(decoration.contentPadding, EdgeInsets.zero);
 
     tester.view.viewInsets = const FakeViewPadding(bottom: 280);
     addTearDown(tester.view.resetViewInsets);

@@ -47,10 +47,11 @@ class _DictationListState extends State<DictationList> {
       child: ClipRSuperellipse(
         borderRadius: outerRadius,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             EnjoyPressable(
-              borderRadius: outerRadius,
+              borderRadius: _expanded ? BorderRadius.zero : outerRadius,
               onTap: () => setState(() => _expanded = !_expanded),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -82,20 +83,13 @@ class _DictationListState extends State<DictationList> {
                 ),
               ),
             ),
-            if (_expanded)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: 12,
-                  end: 12,
-                  bottom: 12,
-                ),
-                child: Column(
-                  children: [
-                    for (final attempt in widget.attempts)
-                      _buildAttemptTile(context, attempt, t, tt, l10n),
-                  ],
-                ),
-              ),
+            if (_expanded) ...[
+              Divider(height: 1, thickness: 1, color: t.line),
+              for (var i = 0; i < widget.attempts.length; i++) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, color: t.line),
+                _buildAttemptTile(context, widget.attempts[i], t, tt, l10n),
+              ],
+            ],
           ],
         ),
       ),
@@ -122,22 +116,14 @@ class _DictationListState extends State<DictationList> {
       'MMMd jm',
       localeTag,
     ).format(attempt.createdAt);
-    final tileRadius = BorderRadius.circular(t.radiusControl);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: EnjoyPressable(
-        onTap: () => widget.onSelectAttempt(isSelected ? null : attempt),
-        borderRadius: tileRadius,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: ShapeDecoration(
-            color: isSelected ? t.youSoft : t.paper,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: tileRadius,
-              side: BorderSide(color: isSelected ? t.youLine : t.line),
-            ),
-          ),
+    return EnjoyPressable(
+      onTap: () => widget.onSelectAttempt(isSelected ? null : attempt),
+      borderRadius: BorderRadius.zero,
+      child: ColoredBox(
+        color: isSelected ? t.youSoft : Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

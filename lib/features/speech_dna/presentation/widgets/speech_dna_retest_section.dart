@@ -148,6 +148,7 @@ class SpeechDnaRetestSection extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final stacked = constraints.maxWidth < _kRetestStackBelow;
+              final inputTheme = Theme.of(context).inputDecorationTheme;
               final scoreField = EnjoyLabeledField(
                 label: l10n.speechDnaRetestScoreLabel,
                 child: TextField(
@@ -161,8 +162,13 @@ class SpeechDnaRetestSection extends StatelessWidget {
                   ],
                   decoration: InputDecoration(
                     hintText: l10n.speechDnaRetestScoreHint,
-                    errorText: scoreError,
                     isDense: true,
+                    enabledBorder: scoreError == null
+                        ? null
+                        : inputTheme.errorBorder,
+                    focusedBorder: scoreError == null
+                        ? null
+                        : inputTheme.focusedErrorBorder,
                   ),
                   onChanged: (_) => onScoreChanged(),
                   onSubmitted: (_) {
@@ -170,6 +176,20 @@ class SpeechDnaRetestSection extends StatelessWidget {
                   },
                 ),
               );
+              final errorText = scoreError == null
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: 6,
+                        start: 12,
+                      ),
+                      child: Text(
+                        scoreError!,
+                        style:
+                            inputTheme.errorStyle ??
+                            tt.bodySmall?.copyWith(color: t.danger),
+                      ),
+                    );
               final submitButton = EnjoyButton.primary(
                 key: const ValueKey<String>('speech-dna-complete-retest'),
                 expand: stacked,
@@ -197,17 +217,25 @@ class SpeechDnaRetestSection extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     scoreField,
+                    ?errorText,
                     SizedBox(height: t.space12),
                     submitButton,
                   ],
                 );
               }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(width: 164, child: scoreField),
-                  const SizedBox(width: 12),
-                  Flexible(child: submitButton),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      SizedBox(width: 164, child: scoreField),
+                      const SizedBox(width: 12),
+                      Flexible(child: submitButton),
+                    ],
+                  ),
+                  ?errorText,
                 ],
               );
             },

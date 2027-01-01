@@ -279,6 +279,61 @@ void main() {
       },
     );
 
+    testWidgets('keeps wide submit button aligned when scoreError renders', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final submitted = <num?>[];
+      await tester.pumpWidget(
+        _wrap(
+          SpeechDnaRoundCard(
+            round: const SpeechDnaRound(
+              id: 'round-wide',
+              targetPhoneme: 'θ',
+              status: SpeechDnaRoundStatus.inProgress,
+              retestSentence: 'Both paths lead north.',
+            ),
+            updatingDrillIndex: null,
+            submittingRetest: false,
+            savingToCraftSentence: null,
+            savedCraftSentences: const {},
+            onToggleDrill: (_) {},
+            onCompleteRetest: submitted.add,
+            onSaveToCraft: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final fieldFinder = find.byKey(
+        const ValueKey<String>('speech-dna-retest-score'),
+      );
+      final completeFinder = find.byKey(
+        const ValueKey<String>('speech-dna-complete-retest'),
+      );
+      final buttonBottomBefore = tester.getRect(completeFinder).bottom;
+      final fieldBottomBefore = tester.getRect(fieldFinder).bottom;
+
+      await tester.enterText(fieldFinder, '150');
+      await tester.pump();
+      await tester.tap(completeFinder);
+      await tester.pump();
+
+      final errorFinder = find.text('Enter a score between 0 and 100.');
+      expect(errorFinder, findsOneWidget);
+      final buttonBottomAfter = tester.getRect(completeFinder).bottom;
+      final fieldBottomAfter = tester.getRect(fieldFinder).bottom;
+      final errorTop = tester.getRect(errorFinder).top;
+
+      expect(buttonBottomAfter, equals(buttonBottomBefore));
+      expect(fieldBottomAfter, equals(fieldBottomBefore));
+      expect(errorTop, greaterThanOrEqualTo(buttonBottomAfter));
+      expect(errorTop, greaterThanOrEqualTo(fieldBottomAfter));
+    });
+
     testWidgets('disables complete button and shows spinner while submitting', (
       tester,
     ) async {

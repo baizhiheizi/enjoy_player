@@ -104,4 +104,72 @@ void main() {
     final expected = cachedDateFormat('MMMd jm', 'zh').format(fixed);
     expect(find.text(expected), findsOneWidget);
   });
+
+  testWidgets(
+    'DictationList uses a single grouped surface with dividers and no inner borders',
+    (tester) async {
+      final second = attempt.copyWith(id: 'd-2', userInput: 'second try');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: DictationList(
+              attempts: [attempt, second],
+              selectedAttempt: null,
+              onSelectAttempt: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Previous dictations (2)'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(DictationList),
+          matching: find.byType(Divider),
+        ),
+        findsNWidgets(2),
+      );
+
+      final clipRect = tester.getRect(
+        find.descendant(
+          of: find.byType(DictationList),
+          matching: find.byType(ClipRSuperellipse),
+        ),
+      );
+      final lastRowRect = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('second try'),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
+      expect(lastRowRect.bottom, equals(clipRect.bottom));
+
+      final borderedContainers = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(DictationList),
+              matching: find.byType(Container),
+            ),
+          )
+          .where((container) {
+            final deco = container.decoration;
+            if (deco is ShapeDecoration) {
+              final shape = deco.shape;
+              return shape is RoundedSuperellipseBorder &&
+                  shape.side != BorderSide.none;
+            }
+            return false;
+          })
+          .toList();
+      expect(borderedContainers, hasLength(1));
+    },
+  );
 }

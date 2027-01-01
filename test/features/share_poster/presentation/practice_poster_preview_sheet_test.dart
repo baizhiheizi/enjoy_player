@@ -377,10 +377,40 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Close'), findsNothing);
+    expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
 
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byIcon(EnjoyIcons.close));
     await tester.pumpAndSettle();
     expect(find.byType(PracticePosterWidget), findsNothing);
+  });
+
+  testWidgets('short 1280x400 desktop modal loading state does not overflow', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 400));
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('en'),
+          home: _LauncherBody(mediaId: 'v-short-loading'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(LoadingIcon), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

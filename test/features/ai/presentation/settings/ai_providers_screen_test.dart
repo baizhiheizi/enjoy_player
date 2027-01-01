@@ -77,13 +77,44 @@ void main() {
     },
   );
 
-  testWidgets('AiProvidersScreen shows privacy and Craft cloud callouts', (
-    tester,
-  ) async {
-    await tester.pumpWidget(buildHost(container));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'AiProvidersScreen consolidates privacy and Craft cloud callouts',
+    (tester) async {
+      await tester.pumpWidget(buildHost(container));
+      await tester.pumpAndSettle();
 
-    expect(find.byIcon(EnjoyIcons.shield), findsOneWidget);
-    expect(find.byIcon(EnjoyIcons.cloud), findsOneWidget);
-  });
+      expect(find.byIcon(EnjoyIcons.shield), findsOneWidget);
+      expect(find.byIcon(EnjoyIcons.cloud), findsOneWidget);
+
+      final shieldBanner = find.ancestor(
+        of: find.byIcon(EnjoyIcons.shield),
+        matching: find.byType(DecoratedBox),
+      );
+      final cloudBanner = find.ancestor(
+        of: find.byIcon(EnjoyIcons.cloud),
+        matching: find.byType(DecoratedBox),
+      );
+      expect(shieldBanner.first, isNotNull);
+      expect(
+        tester.element(shieldBanner.first),
+        same(tester.element(cloudBanner.first)),
+      );
+    },
+  );
+
+  testWidgets(
+    'AiProvidersScreen passes hub card width so 760px viewport stays single-column',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(760, 1400));
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(buildHost(container));
+      await tester.pumpAndSettle();
+
+      final llmCard = tester.widget<ModalityProviderCard>(
+        find.byType(ModalityProviderCard).first,
+      );
+      expect(llmCard.paneWidth, 680);
+    },
+  );
 }
