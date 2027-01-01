@@ -145,6 +145,7 @@ class _YoutubeImportDialogState extends ConsumerState<_YoutubeImportDialog> {
     final tt = Theme.of(context).textTheme;
     final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
     final hasExplicitLanguage = !tagsEqual(_language, kUnknownMediaLanguageTag);
+    final actionHeight = compact ? t.iconButtonSizePhone : t.controlHeight;
 
     return AlertDialog(
       title: Text(l10n.youtubeImportTitle),
@@ -170,11 +171,18 @@ class _YoutubeImportDialogState extends ConsumerState<_YoutubeImportDialog> {
                 runSpacing: t.space8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  EnjoyButton.ghost(
-                    size: EnjoyButtonSize.small,
-                    icon: EnjoyIcons.paste,
-                    onPressed: () => unawaited(_pasteFromClipboard()),
-                    child: Text(l10n.youtubePasteFromClipboard),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: actionHeight),
+                    child: EnjoyButton.ghost(
+                      size: EnjoyButtonSize.medium,
+                      icon: EnjoyIcons.paste,
+                      onPressed: () => unawaited(_pasteFromClipboard()),
+                      child: Text(
+                        l10n.youtubePasteFromClipboard,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                   EnjoyPressable(
                     key: const ValueKey('youtube-import-language-pill'),
@@ -182,9 +190,7 @@ class _YoutubeImportDialogState extends ConsumerState<_YoutubeImportDialog> {
                     shape: const StadiumBorder(),
                     semanticsLabel: l10n.mediaLanguagePickerTitle,
                     child: Container(
-                      constraints: BoxConstraints(
-                        minHeight: compact ? t.iconButtonSizePhone : 34,
-                      ),
+                      constraints: BoxConstraints(minHeight: actionHeight),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 6,

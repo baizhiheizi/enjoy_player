@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_button.dart';
 import 'package:enjoy_player/data/db/app_database.dart';
 import 'package:enjoy_player/features/auth/domain/user_profile.dart';
@@ -155,6 +156,49 @@ void main() {
 
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'mobile sheet shows Pro badge, clearable search field, and wraps footer cleanly at large text scale',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.6),
+          ),
+          child: _wrap(
+            const VocabularyAnkiExportDialog(isSheet: true),
+            tier: SubscriptionTier.pro,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(EnjoyTierBadge), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('anki-export-search-clear')),
+        findsNothing,
+      );
+
+      await tester.enterText(find.byType(TextField), 'nomatch');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('No items to export'), findsOneWidget);
+
+      final clearBtn = find.byKey(const ValueKey('anki-export-search-clear'));
+      expect(clearBtn, findsOneWidget);
+      await tester.tap(clearBtn);
+      await tester.pump();
+
+      expect(find.text('2 words ready to export'), findsOneWidget);
+      expect(clearBtn, findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 }

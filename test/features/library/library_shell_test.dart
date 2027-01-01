@@ -1,6 +1,7 @@
 import 'package:enjoy_player/core/routing/library_source.dart';
 import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/core/theme/widgets/enjoy_avatar.dart';
+import 'package:enjoy_player/core/theme/widgets/enjoy_segmented_control.dart';
 import 'package:enjoy_player/features/auth/application/auth_controller.dart';
 import 'package:enjoy_player/features/auth/domain/auth_state.dart';
 import 'package:enjoy_player/features/cloud/application/cloud_providers.dart';
@@ -388,11 +389,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey<String>('cloud-sort-menu')),
-        findsOneWidget,
-      );
+      final sortMenu = find.byKey(const ValueKey<String>('cloud-sort-menu'));
+      expect(sortMenu, findsOneWidget);
       expect(find.text('Sort: Newest first'), findsOneWidget);
+      final kindSegment = find.ancestor(
+        of: find.text('Video'),
+        matching: find.byType(EnjoySegmentedControl<int>),
+      );
+      expect(
+        tester.getSize(sortMenu).height,
+        tester.getSize(kindSegment).height,
+      );
       expect(tester.takeException(), isNull);
     });
   });

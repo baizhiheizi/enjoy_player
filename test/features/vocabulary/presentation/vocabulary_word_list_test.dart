@@ -228,6 +228,34 @@ void main() {
       await tester.tap(find.text('open-detail'));
       await tester.pumpAndSettle();
       expect(find.byType(VocabularyWordDetailSheet), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(VocabularyWordDetailSheet),
+          matching: find.text('Pronounce'),
+        ),
+        findsNothing,
+      );
+      final sheetTokens = EnjoyThemeTokens.of(
+        tester.element(find.byType(VocabularyWordDetailSheet)),
+      );
+      final deleteControl = find
+          .ancestor(
+            of: find.descendant(
+              of: find.byType(VocabularyWordDetailSheet),
+              matching: find.text('Delete'),
+            ),
+            matching: find.byType(ConstrainedBox),
+          )
+          .first;
+      final doneControl = find.ancestor(
+        of: find.descendant(
+          of: find.byType(VocabularyWordDetailSheet),
+          matching: find.text('Done'),
+        ),
+        matching: find.byType(EnjoyButton),
+      );
+      expect(tester.getSize(deleteControl).height, sheetTokens.controlHeight);
+      expect(tester.getSize(doneControl).height, sheetTokens.controlHeight);
 
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();

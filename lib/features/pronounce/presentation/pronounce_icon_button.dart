@@ -1,12 +1,16 @@
 /// Shared tap-to-play pronounce control.
 library;
 
+import 'dart:async';
+
 import 'package:enjoy_player/core/errors/app_failure.dart';
+import 'package:enjoy_player/core/interaction/enjoy_pressable.dart';
 import 'package:enjoy_player/core/interaction/enjoy_tappable.dart';
 import 'package:enjoy_player/core/interaction/haptics.dart';
 import 'package:enjoy_player/core/notices/app_notice.dart';
 import 'package:enjoy_player/core/presentation/loading_icon.dart';
 import 'package:enjoy_player/core/theme/enjoy_icons.dart';
+import 'package:enjoy_player/core/theme/enjoy_tokens.dart';
 import 'package:enjoy_player/features/pronounce/application/pronounce_playback_controller.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_locale.dart';
 import 'package:enjoy_player/features/pronounce/domain/pronounce_target.dart';
@@ -75,7 +79,11 @@ class PronounceIconButton extends ConsumerWidget {
 
     final iconSize = compact ? 20.0 : 18.0;
     final buttonSize = compact ? 40.0 : 44.0;
-    final foreground = label != null ? scheme.primary : scheme.onSurfaceVariant;
+    final t = EnjoyThemeTokens.of(context);
+    final enabledOrLoading = canTap || isLoading;
+    final foreground = label != null
+        ? (enabledOrLoading ? t.originalInk : t.ink3)
+        : scheme.onSurfaceVariant;
     final style = IconButton.styleFrom(
       minimumSize: Size(buttonSize, buttonSize),
       fixedSize: label == null ? Size(buttonSize, buttonSize) : null,
@@ -120,19 +128,62 @@ class PronounceIconButton extends ConsumerWidget {
           );
 
     if (label != null) {
-      return Semantics(
-        button: true,
-        enabled: canTap || isLoading,
-        label: tooltip,
-        child: TextButton.icon(
-          onPressed: (canTap || isLoading) ? onPressed : null,
-          icon: icon,
-          label: Text(label!),
-          style: TextButton.styleFrom(
-            foregroundColor: foreground,
-            minimumSize: const Size(44, 44),
-            textStyle: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+      final isPhone = MediaQuery.sizeOf(context).width < t.breakpointCompact;
+      final minHeight = isPhone ? t.iconButtonSizePhone : 36.0;
+      final bg = enabledOrLoading ? t.originalSoft : t.sunk;
+      final radius = BorderRadius.circular(t.radiusControl);
+      final pillIcon = isLoading
+          ? LoadingIcon(size: 16, strokeWidth: 2, color: foreground)
+          : Icon(
+              isPlaying ? EnjoyIcons.stop : EnjoyIcons.volume,
+              size: 16,
+              color: foreground,
+            );
+      return Tooltip(
+        message: tooltip,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: bg,
+            shape: RoundedSuperellipseBorder(borderRadius: radius),
+          ),
+          child: ClipRSuperellipse(
+            borderRadius: radius,
+            child: EnjoyPressable(
+              borderRadius: radius,
+              semanticsLabel: tooltip,
+              excludeSemantics: true,
+              onTap: enabledOrLoading ? () => unawaited(onPressed()) : null,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: minHeight),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: t.space12,
+                    vertical: t.space8 - 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      pillIcon,
+                      SizedBox(width: t.space8 - 2),
+                      Flexible(
+                        child: Text(
+                          label!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: foreground,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );

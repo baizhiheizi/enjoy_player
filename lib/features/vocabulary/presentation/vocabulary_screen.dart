@@ -301,7 +301,7 @@ class _VocabularyScreenState extends ConsumerState<VocabularyScreen> {
                     ),
                   ),
                 ),
-              if (phone && stats.due > 0)
+              if (phone && stats.due > 0 && _tab == _VocabularyTab.words)
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(inset, 0, inset, t.space12),
                   sliver: SliverToBoxAdapter(

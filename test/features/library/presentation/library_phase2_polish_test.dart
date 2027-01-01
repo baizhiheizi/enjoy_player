@@ -154,6 +154,16 @@ void main() {
       );
       expect(importBtnBefore.onPressed, isNull);
 
+      final desktopPasteBtn = find.widgetWithText(EnjoyButton, 'Paste');
+      final desktopLangPill = find.byKey(
+        const ValueKey('youtube-import-language-pill'),
+      );
+      expect(
+        tester.getSize(desktopPasteBtn).height,
+        tester.getSize(desktopLangPill).height,
+      );
+      expect(tester.getSize(desktopLangPill).height, 40);
+
       await tester.tap(
         find.byKey(const ValueKey('youtube-import-language-pill')),
       );
@@ -344,6 +354,8 @@ void main() {
       final pill = find.byKey(const ValueKey('youtube-import-language-pill'));
       expect(pill, findsOneWidget);
       expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
+      final pasteBtn = find.widgetWithText(EnjoyButton, 'Paste');
+      expect(tester.getSize(pasteBtn).height, tester.getSize(pill).height);
     },
   );
 

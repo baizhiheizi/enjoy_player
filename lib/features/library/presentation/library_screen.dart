@@ -79,7 +79,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     bool compact = false,
   }) {
     final controller = _kindControllerFor(source);
-    return _LibraryKindSegment(
+    final control = _LibraryKindSegment(
       controller: controller,
       source: source,
       compact: compact,
@@ -88,6 +88,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       onChanged: (i) {
         if (controller.index != i) _setKindIndex(i);
       },
+    );
+    if (!compact) return control;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 32),
+      child: control,
     );
   }
 
@@ -135,7 +140,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     LibrarySource source, {
     bool compact = false,
   }) {
-    return EnjoySegmentedControl<LibrarySource>(
+    final control = EnjoySegmentedControl<LibrarySource>(
       compact: compact,
       value: source,
       segments: [
@@ -151,6 +156,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         ),
       ],
       onChanged: (next) => _setSource(context, next),
+    );
+    if (!compact) return control;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 32),
+      child: control,
     );
   }
 

@@ -69,7 +69,7 @@ class TodayFivePlayOriginalPill extends StatelessWidget {
     final label = isPlaying ? l10n.pause : l10n.todayFivePlayOriginalAction;
     final radius = BorderRadius.circular(t.radiusControl);
     final compact = MediaQuery.sizeOf(context).width < t.breakpointCompact;
-    final minHeight = compact ? t.iconButtonSizePhone : t.controlHeightSm;
+    final minHeight = compact ? t.iconButtonSizePhone : t.controlHeight;
 
     return DecoratedBox(
       decoration: ShapeDecoration(
@@ -106,15 +106,17 @@ class TodayFivePlayOriginalPill extends StatelessWidget {
                       color: t.originalInk,
                     ),
                   SizedBox(width: t.space8 - 1),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: enjoyLetterSpacing(context, -0.1),
-                      color: t.originalInk,
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: enjoyLetterSpacing(context, -0.1),
+                        color: t.originalInk,
+                      ),
                     ),
                   ),
                 ],
