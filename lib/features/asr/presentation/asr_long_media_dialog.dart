@@ -154,10 +154,13 @@ class _AsrPreflightDialogState extends State<_AsrPreflightDialog> {
     final selected = _selectedLanguage;
     final canConfirm =
         _autoDetect || (selected != null && selected.trim().isNotEmpty);
-    final dialogWidth = math.min(
-      t.modalMaxWidth,
-      math.max(260.0, MediaQuery.sizeOf(context).width - 88),
+    final availableWidth = math.max(
+      0.0,
+      MediaQuery.sizeOf(context).width -
+          MediaQuery.paddingOf(context).horizontal -
+          96,
     );
+    final dialogWidth = math.min(t.modalMaxWidth, availableWidth);
     final balance = _remainingCredits;
     final lowBalance = balance != null && balance < estimate.estimatedCredits;
 
@@ -167,109 +170,113 @@ class _AsrPreflightDialogState extends State<_AsrPreflightDialog> {
             ? l10n.asrLongMediaConfirmTitle
             : l10n.asrPreflightTitle,
       ),
-      content: SizedBox(
-        width: dialogWidth,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _AsrStatPill(
-                      key: const ValueKey('asr-preflight-eta-pill'),
-                      label: l10n.asrPreflightEtaLabel,
-                      value: etaLabel,
-                      useMono: false,
-                    ),
-                  ),
-                  SizedBox(width: t.space8),
-                  Expanded(
-                    child: _AsrStatPill(
-                      key: const ValueKey('asr-preflight-credits-pill'),
-                      label: l10n.asrPreflightCreditsLabel,
-                      value: creditsFormatted,
-                      useMono: true,
-                    ),
-                  ),
-                ],
-              ),
-              if (balance != null) ...[
-                SizedBox(height: t.space8),
+      content: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: t.modalMaxWidth),
+        child: SizedBox(
+          width: dialogWidth,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Row(
-                  key: const ValueKey('asr-preflight-balance-row'),
                   children: [
-                    Icon(
-                      EnjoyIcons.wallet,
-                      size: 14,
-                      color: lowBalance ? t.scoreWarn : t.ink3,
-                    ),
-                    const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        l10n.asrPreflightBalanceNote(
-                          cachedDecimalPattern(locale).format(balance),
-                        ),
-                        style: tt.bodySmall?.copyWith(
-                          color: lowBalance ? t.scoreWarn : t.ink3,
-                          fontWeight: lowBalance
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                      child: _AsrStatPill(
+                        key: const ValueKey('asr-preflight-eta-pill'),
+                        label: l10n.asrPreflightEtaLabel,
+                        value: etaLabel,
+                        useMono: false,
+                      ),
+                    ),
+                    SizedBox(width: t.space8),
+                    Expanded(
+                      child: _AsrStatPill(
+                        key: const ValueKey('asr-preflight-credits-pill'),
+                        label: l10n.asrPreflightCreditsLabel,
+                        value: creditsFormatted,
+                        useMono: true,
                       ),
                     ),
                   ],
                 ),
-              ],
-              if (estimate.isLongForm) ...[
-                SizedBox(height: t.space8),
-                Text(
-                  l10n.asrPreflightLongNote(estimate.mediaMinutes),
-                  style: tt.bodySmall?.copyWith(color: t.ink2),
-                ),
-              ],
-              SizedBox(height: t.space16),
-              EnjoyPressable(
-                key: const ValueKey('asr-preflight-autodetect-row'),
-                onTap: () => setState(() => _autoDetect = !_autoDetect),
-                borderRadius: BorderRadius.circular(t.radiusControl),
-                washColor: t.sunk,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 10,
-                  ),
-                  child: Row(
+                if (balance != null) ...[
+                  SizedBox(height: t.space8),
+                  Row(
+                    key: const ValueKey('asr-preflight-balance-row'),
                     children: [
-                      EnjoyCheckbox(
-                        value: _autoDetect,
-                        onChanged: (value) =>
-                            setState(() => _autoDetect = value),
+                      Icon(
+                        EnjoyIcons.wallet,
+                        size: 14,
+                        color: lowBalance ? t.scoreWarn : t.ink3,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          l10n.asrLanguageAutoDetect,
-                          style: tt.bodyMedium?.copyWith(color: t.ink),
+                          l10n.asrPreflightBalanceNote(
+                            cachedDecimalPattern(locale).format(balance),
+                          ),
+                          style: tt.bodySmall?.copyWith(
+                            color: lowBalance ? t.scoreWarn : t.ink3,
+                            fontWeight: lowBalance
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ],
                   ),
+                ],
+                if (estimate.isLongForm) ...[
+                  SizedBox(height: t.space8),
+                  Text(
+                    l10n.asrPreflightLongNote(estimate.mediaMinutes),
+                    style: tt.bodySmall?.copyWith(color: t.ink2),
+                  ),
+                ],
+                SizedBox(height: t.space16),
+                EnjoyPressable(
+                  key: const ValueKey('asr-preflight-autodetect-row'),
+                  onTap: () => setState(() => _autoDetect = !_autoDetect),
+                  borderRadius: BorderRadius.circular(t.radiusControl),
+                  washColor: t.sunk,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        EnjoyCheckbox(
+                          value: _autoDetect,
+                          onChanged: (value) =>
+                              setState(() => _autoDetect = value),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            l10n.asrLanguageAutoDetect,
+                            style: tt.bodyMedium?.copyWith(color: t.ink),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              SizedBox(height: t.space8),
-              EnjoyDropdownField<String>(
-                key: const ValueKey('asr-language-dropdown'),
-                label: l10n.asrLanguageTitle,
-                hint: l10n.asrLanguageAutoDetect,
-                value: selected,
-                items: resolved.items,
-                enabled: !_autoDetect,
-                onChanged: (value) => setState(() => _selectedLanguage = value),
-              ),
-            ],
+                SizedBox(height: t.space8),
+                EnjoyDropdownField<String>(
+                  key: const ValueKey('asr-language-dropdown'),
+                  label: l10n.asrLanguageTitle,
+                  hint: l10n.asrLanguageAutoDetect,
+                  value: selected,
+                  items: resolved.items,
+                  enabled: !_autoDetect,
+                  onChanged: (value) =>
+                      setState(() => _selectedLanguage = value),
+                ),
+              ],
+            ),
           ),
         ),
       ),

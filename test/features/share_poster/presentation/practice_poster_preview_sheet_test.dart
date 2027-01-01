@@ -377,9 +377,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Close'), findsOneWidget);
+    expect(find.text('Close'), findsNothing);
+    expect(find.byIcon(EnjoyIcons.close), findsOneWidget);
 
-    await tester.tap(find.text('Close'));
+    await tester.tap(find.byIcon(EnjoyIcons.close));
     await tester.pumpAndSettle();
     expect(find.byType(PracticePosterWidget), findsNothing);
   });

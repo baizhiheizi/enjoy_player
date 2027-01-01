@@ -225,4 +225,81 @@ void main() {
       expect(baseUrl.text, 'https://api.deepseek.com/v1');
     },
   );
+
+  testWidgets(
+    'stacks Fetch models below model input on narrow widths and aligns cleanly with modelError when wide',
+    (tester) async {
+      final baseUrl = TextEditingController(text: 'https://api.openai.com/v1');
+      final apiKey = TextEditingController();
+      final model = TextEditingController();
+      addTearDown(baseUrl.dispose);
+      addTearDown(apiKey.dispose);
+      addTearDown(model.dispose);
+
+      Widget wrap(double availableWidth, {String? modelError}) => MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(
+              width: availableWidth,
+              child: LlmByokForm(
+                apiSpec: LlmApiSpec.openAiCompatible,
+                baseUrlController: baseUrl,
+                apiKeyController: apiKey,
+                modelController: model,
+                hasExistingKey: true,
+                availableWidth: availableWidth,
+                modelError: modelError,
+                onFetchModels: ({required baseUrl, required apiKey}) async =>
+                    const [],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(wrap(288));
+      await tester.pumpAndSettle();
+      final narrowModelRect = tester.getRect(
+        find.byKey(const Key('llm_byok_model')),
+      );
+      final narrowButtonRect = tester.getRect(find.text('Fetch models'));
+      expect(
+        narrowButtonRect.top,
+        greaterThanOrEqualTo(narrowModelRect.bottom),
+      );
+
+      await tester.pumpWidget(wrap(500));
+      await tester.pumpAndSettle();
+      final wideModelCenter = tester
+          .getRect(find.byKey(const Key('llm_byok_model')))
+          .center
+          .dy;
+      final wideButtonCenter = tester
+          .getRect(find.text('Fetch models'))
+          .center
+          .dy;
+      expect((wideButtonCenter - wideModelCenter).abs(), lessThan(4));
+
+      await tester.pumpWidget(wrap(500, modelError: 'Model is required.'));
+      await tester.pumpAndSettle();
+      final errorModelRect = tester.getRect(
+        find.byKey(const Key('llm_byok_model')),
+      );
+      final errorButtonRect = tester.getRect(find.text('Fetch models'));
+      final errorTextRect = tester.getRect(find.text('Model is required.'));
+      expect(
+        (errorButtonRect.center.dy - errorModelRect.center.dy).abs(),
+        lessThan(4),
+      );
+      expect(errorTextRect.top, greaterThanOrEqualTo(errorModelRect.bottom));
+      expect(errorTextRect.top, greaterThanOrEqualTo(errorButtonRect.bottom));
+    },
+  );
 }

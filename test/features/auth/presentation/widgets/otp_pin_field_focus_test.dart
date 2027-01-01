@@ -55,4 +55,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(firstCellBorder().top.color, isNot(theme.colorScheme.primary));
   });
+
+  testWidgets('OtpPinField keeps hidden TextField frameless when disabled', (
+    tester,
+  ) async {
+    final theme = buildAppTheme(Brightness.light);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(24),
+            child: OtpPinField(length: 6, enabled: false),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    final decoration = field.decoration!;
+    expect(field.enabled, isFalse);
+    expect(decoration.filled, isFalse);
+    expect(decoration.border, InputBorder.none);
+    expect(decoration.enabledBorder, InputBorder.none);
+    expect(decoration.focusedBorder, InputBorder.none);
+    expect(decoration.disabledBorder, InputBorder.none);
+    expect(decoration.errorBorder, InputBorder.none);
+    expect(decoration.focusedErrorBorder, InputBorder.none);
+    expect(decoration.contentPadding, EdgeInsets.zero);
+  });
 }

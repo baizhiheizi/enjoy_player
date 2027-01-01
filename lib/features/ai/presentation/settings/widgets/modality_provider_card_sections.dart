@@ -1,7 +1,7 @@
 part of 'modality_provider_card.dart';
 
-const double _kToggleInlineMinWidth = 560;
-const double _kTwoColumnFormMinWidth = 760;
+const double _kToggleInlineMinWidth = 520;
+const double _kTwoColumnFormMinWidth = 680;
 
 String? _draftByokOrigin({
   required ModalityKind modality,

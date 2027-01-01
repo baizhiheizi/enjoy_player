@@ -156,24 +156,34 @@ class PrepaidPanel extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  l10n.subscriptionTotalPriceLabel,
-                  style: tt.bodyMedium?.copyWith(color: t.ink2),
-                ),
-                Text(
-                  l10n.subscriptionTotalPrice(
-                    total != null
-                        ? formatCurrencyAmount(
-                            total,
-                            currency: currency,
-                            locale: locale,
-                          )
-                        : '—',
+                Expanded(
+                  child: Text(
+                    l10n.subscriptionTotalPriceLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodyMedium?.copyWith(color: t.ink2),
                   ),
-                  style: tt.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                SizedBox(width: t.space12),
+                Flexible(
+                  child: Text(
+                    l10n.subscriptionTotalPrice(
+                      total != null
+                          ? formatCurrencyAmount(
+                              total,
+                              currency: currency,
+                              locale: locale,
+                            )
+                          : '—',
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: tt.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: t.ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ],

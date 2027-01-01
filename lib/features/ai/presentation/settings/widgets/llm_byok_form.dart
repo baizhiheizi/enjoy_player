@@ -11,6 +11,8 @@ import 'package:enjoy_player/features/ai/presentation/settings/widgets/byok_api_
 import 'package:enjoy_player/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double _kInlineFetchButtonMinWidth = 380;
+
 class LlmByokForm extends StatefulWidget {
   const LlmByokForm({
     super.key,
@@ -29,6 +31,7 @@ class LlmByokForm extends StatefulWidget {
     this.modelError,
     this.onFieldChanged,
     this.twoColumn = false,
+    this.availableWidth,
   });
 
   final LlmApiSpec apiSpec;
@@ -50,6 +53,7 @@ class LlmByokForm extends StatefulWidget {
   final String? modelError;
   final VoidCallback? onFieldChanged;
   final bool twoColumn;
+  final double? availableWidth;
 
   @override
   State<LlmByokForm> createState() => _LlmByokFormState();
@@ -191,26 +195,65 @@ class _LlmByokFormState extends State<LlmByokForm> {
           : Text(l10n.settingsAiProvidersFetchModels),
     );
 
+    final availableWidth = widget.availableWidth;
+    final modelColumnWidth = availableWidth == null
+        ? null
+        : (widget.twoColumn
+              ? (availableWidth - t.space12) / 2
+              : availableWidth);
+    final stackFetchButton = modelColumnWidth == null
+        ? MediaQuery.sizeOf(context).width < t.breakpointCompact
+        : modelColumnWidth < _kInlineFetchButtonMinWidth;
+    final inputTheme = Theme.of(context).inputDecorationTheme;
+    final modelInput = TextFormField(
+      key: const Key('llm_byok_model'),
+      controller: widget.modelController,
+      style: monoStyle,
+      onChanged: (_) => widget.onFieldChanged?.call(),
+      decoration: widget.modelError == null
+          ? const InputDecoration()
+          : InputDecoration(
+              enabledBorder: inputTheme.errorBorder,
+              focusedBorder: inputTheme.focusedErrorBorder,
+            ),
+      autocorrect: false,
+    );
+    final modelErrorText = widget.modelError == null
+        ? null
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(top: 6, start: 12),
+            child: Text(
+              widget.modelError!,
+              style:
+                  inputTheme.errorStyle ??
+                  tt.bodySmall?.copyWith(color: t.danger),
+            ),
+          );
+
     final modelField = EnjoyLabeledField(
       label: l10n.settingsAiProvidersModelLabel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: widget.modelController,
-                  style: monoStyle,
-                  onChanged: (_) => widget.onFieldChanged?.call(),
-                  decoration: InputDecoration(errorText: widget.modelError),
-                  autocorrect: false,
-                ),
-              ),
-              if (isOpenAi) ...[SizedBox(width: t.space8), fetchButton],
-            ],
-          ),
+          if (isOpenAi && !stackFetchButton)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: modelInput),
+                SizedBox(width: t.space8),
+                fetchButton,
+              ],
+            )
+          else
+            modelInput,
+          ?modelErrorText,
+          if (isOpenAi && stackFetchButton) ...[
+            SizedBox(height: t.space8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: fetchButton,
+            ),
+          ],
           if (_fetchModelsError != null) ...[
             SizedBox(height: t.space8),
             Row(

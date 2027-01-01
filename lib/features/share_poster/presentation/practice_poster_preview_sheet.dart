@@ -352,12 +352,6 @@ class _PracticePosterPreviewSheetState
                         ),
                         const Spacer(),
                         _buildShareButton(l10n),
-                        SizedBox(height: t.space8),
-                        EnjoyButton.ghost(
-                          expand: true,
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Text(l10n.lookupClose),
-                        ),
                       ],
                     ),
                   ),

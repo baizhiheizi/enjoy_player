@@ -22,66 +22,68 @@ class AiProvidersScreen extends ConsumerWidget {
       kind: EnjoyPageKind.hub,
       title: l10n.settingsAiProvidersTitle,
       showBack: true,
-      body: (context, metrics) => ListView(
-        padding: metrics.padding(top: t.space16, bottom: t.space32),
-        children: [
-          Text(
-            l10n.settingsAiProvidersSubtitle,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              height: 1.4,
+      body: (context, metrics) {
+        final cardWidth = metrics.paneWidth - metrics.horizontalInset * 2;
+        return ListView(
+          padding: metrics.padding(top: t.space16, bottom: t.space32),
+          children: [
+            Text(
+              l10n.settingsAiProvidersSubtitle,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
             ),
-          ),
-          SizedBox(height: t.space16),
-          _PrivacyCallout(text: l10n.settingsAiProvidersPrivacyNotice),
-          SizedBox(height: t.space8),
-          _PrivacyCallout(
-            text: l10n.settingsAiProvidersCraftCloudNotice,
-            icon: EnjoyIcons.cloud,
-          ),
-          SizedBox(height: t.space20),
-          ModalityProviderCard(
-            modality: ModalityKind.llm,
-            title: l10n.settingsAiProvidersModalityLlm,
-            subtitle: l10n.settingsAiProvidersModalityLlmHint,
-            config: configs.llm,
-            paneWidth: metrics.paneWidth,
-          ),
-          SizedBox(height: t.space12),
-          ModalityProviderCard(
-            modality: ModalityKind.asr,
-            title: l10n.settingsAiProvidersModalityAsr,
-            subtitle: l10n.settingsAiProvidersModalityAsrHint,
-            config: configs.asr,
-            paneWidth: metrics.paneWidth,
-          ),
-          SizedBox(height: t.space12),
-          ModalityProviderCard(
-            modality: ModalityKind.tts,
-            title: l10n.settingsAiProvidersModalityTts,
-            subtitle: l10n.settingsAiProvidersModalityTtsHint,
-            config: configs.tts,
-            paneWidth: metrics.paneWidth,
-          ),
-          SizedBox(height: t.space12),
-          ModalityProviderCard(
-            modality: ModalityKind.assessment,
-            title: l10n.settingsAiProvidersModalityAssessment,
-            subtitle: l10n.settingsAiProvidersModalityAssessmentHint,
-            config: configs.assessment,
-            paneWidth: metrics.paneWidth,
-          ),
-        ],
-      ),
+            SizedBox(height: t.space16),
+            _PrivacyCallout(
+              entries: [
+                (EnjoyIcons.shield, l10n.settingsAiProvidersPrivacyNotice),
+                (EnjoyIcons.cloud, l10n.settingsAiProvidersCraftCloudNotice),
+              ],
+            ),
+            SizedBox(height: t.space20),
+            ModalityProviderCard(
+              modality: ModalityKind.llm,
+              title: l10n.settingsAiProvidersModalityLlm,
+              subtitle: l10n.settingsAiProvidersModalityLlmHint,
+              config: configs.llm,
+              paneWidth: cardWidth,
+            ),
+            SizedBox(height: t.space12),
+            ModalityProviderCard(
+              modality: ModalityKind.asr,
+              title: l10n.settingsAiProvidersModalityAsr,
+              subtitle: l10n.settingsAiProvidersModalityAsrHint,
+              config: configs.asr,
+              paneWidth: cardWidth,
+            ),
+            SizedBox(height: t.space12),
+            ModalityProviderCard(
+              modality: ModalityKind.tts,
+              title: l10n.settingsAiProvidersModalityTts,
+              subtitle: l10n.settingsAiProvidersModalityTtsHint,
+              config: configs.tts,
+              paneWidth: cardWidth,
+            ),
+            SizedBox(height: t.space12),
+            ModalityProviderCard(
+              modality: ModalityKind.assessment,
+              title: l10n.settingsAiProvidersModalityAssessment,
+              subtitle: l10n.settingsAiProvidersModalityAssessmentHint,
+              config: configs.assessment,
+              paneWidth: cardWidth,
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
 class _PrivacyCallout extends StatelessWidget {
-  const _PrivacyCallout({required this.text, this.icon = EnjoyIcons.shield});
+  const _PrivacyCallout({required this.entries});
 
-  final String text;
-  final IconData icon;
+  final List<(IconData, String)> entries;
 
   @override
   Widget build(BuildContext context) {
@@ -97,24 +99,41 @@ class _PrivacyCallout extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, color: t.originalInk, size: 17),
-            ),
-            SizedBox(width: t.space12),
-            Expanded(
-              child: Text(
-                text,
-                style: tt.bodySmall?.copyWith(
-                  fontSize: 13,
-                  color: t.originalInk,
-                  height: 1.45,
+            for (var i = 0; i < entries.length; i++) ...[
+              if (i > 0) ...[
+                SizedBox(height: t.space8 + 2),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: t.originalInk.withValues(alpha: 0.14),
                 ),
+                SizedBox(height: t.space8 + 2),
+              ],
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(entries[i].$1, color: t.originalInk, size: 17),
+                  ),
+                  SizedBox(width: t.space12),
+                  Expanded(
+                    child: Text(
+                      entries[i].$2,
+                      style: tt.bodySmall?.copyWith(
+                        fontSize: 13,
+                        color: t.originalInk,
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
+            ],
           ],
         ),
       ),
